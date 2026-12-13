@@ -152,6 +152,13 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .fold b{font-size:16px;line-height:1.2;overflow-wrap:anywhere}
 .fold .pill{white-space:normal;max-width:100%}
 .fold.add{border-style:dashed;border-top-width:1px;justify-content:center;color:var(--mute)}
+.mbtn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;flex:none}
+.brow{padding:10px 14px}.brow .bl{display:flex;align-items:center;gap:8px;margin-bottom:6px}.brow .track{display:block;height:10px;background:var(--chip);border-radius:5px;overflow:hidden;margin-bottom:4px}
+.track{height:8px;background:var(--chip);border-radius:4px;overflow:hidden}.track .fill{height:100%;border-radius:inherit}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.ybars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:104px}
+.ybars button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;border-radius:6px}
+.ybars button.on{background:var(--chip)}.ybars span{display:flex;gap:2px;align-items:flex-end}.ybars i{display:block;width:7px;border-radius:3px 3px 0 0;min-height:2px}.ybars small{font-size:11px;color:var(--mute)}
 .warnbox{background:var(--warnsoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:500;margin-top:12px}
 </style>
 </head>
@@ -187,6 +194,7 @@ cal:P+'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M
 user:P+'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
 gear:P+'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
 folder:P+'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>',
+wallet:P+'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/><path d="M6 6l10-3 1 3"/></svg>',
 lock:P+'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
 bell:P+'<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 004 0"/></svg>',
 paint:P+'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 010-6h2"/></svg>',
@@ -314,6 +322,8 @@ const fx=Object.entries(by).sort((a,b)=>b[1]-a[1]),tot=fx.reduce((s,x)=>s+x[1],0
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
 <div class="hero"><div><b>${over.length}</b><span>überfällig</span></div><div><b>${week.length}</b><span>diese Woche</span></div><div><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
 <div class="sec"><h2>Als Nächstes</h2><div class="card list">${items.map(i=>i.k==='b'?billRow(i.b):fristRow(i.f)).join('')||(S.bills.length?'<p class="empty">Alles erledigt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
+${(()=>{const bm=iso(today()).slice(0,7),I=monthItems(bm),ii=sumK(I,'in'),oo=sumK(I,'out');if(!ii&&!oo&&!Object.keys(S.budget||{}).length)return '';const B=S.budget||{},bc={};I.filter(x=>x.kind==='out').forEach(x=>bc[x.cat]=(bc[x.cat]||0)+x.amt);const over=Object.keys(B).filter(c=>(bc[c]||0)>B[c]);
+return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button class="card" data-go="budget" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.wallet}</span><span class="grow"><span class="t">Rest ${chf(ii-oo)}</span><br><span class="s">Einnahmen ${chf(ii)} · Ausgaben ${chf(oo)}${over.length?' · '+over.length+' Budget'+(over.length>1?'s':'')+' überschritten':''}</span></span><span class="chev">›</span></button></div>`})()}
 <div class="sec"><h2>Fixkosten pro Monat</h2><div class="card bars" style="padding:8px 0">${fx.map(([c,v])=>`<div class="b"><span>${c}</span><span class="track"><span class="fill" style="display:block;width:${(v/mx*100).toFixed(0)}%"></span></span><span class="amt" style="font-size:14px">${chf(v)}</span></div>`).join('')}
 <div class="b" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><b>Total</b><span></span><b class="amt">${chf(tot)}</b></div></div>
 <p class="note">Aus wiederkehrenden Rechnungen geschätzt. Strom pro Quartal ist auf den Monat umgerechnet.</p></div>
@@ -724,6 +734,120 @@ app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;sa
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
 
+/* ---------- Budget ---------- */
+const BOUT=['Wohnen','Versicherung','Gesundheit','Telekom','Energie','Steuern','Abgaben','Lebensmittel','Mobilität','Restaurant','Freizeit','Kleidung','Ferien','Haushalt','Sparen','Sonstiges'];
+const BIN=['Lohn','13. Monatslohn','Nebenerwerb','Zulagen','Rückerstattung','Sonstiges'];
+const BCOL={Wohnen:'#0d5c63',Versicherung:'#3b82f6',Gesundheit:'#10b981',Telekom:'#8b5cf6',Energie:'#f59e0b',Steuern:'#64748b',Abgaben:'#94a3b8',Lebensmittel:'#e8553a',Mobilität:'#0ea5e9',Restaurant:'#e05297',Freizeit:'#a855f7',Kleidung:'#f97316',Ferien:'#14b8a6',Haushalt:'#84cc16',Sparen:'#22c55e',Sonstiges:'#6b7280'};
+const outCats=()=>[...BOUT,...(S.bcats||[]).filter(c=>!BOUT.includes(c))];
+const ym=d=>d.slice(0,7);
+const curM=()=>S.bm||iso(today()).slice(0,7);
+const mLabel=m=>{const [y,mo]=m.split('-').map(Number);return MONL[mo-1]+' '+y};
+const mAdd=(m,n)=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+function occurs(t,m){const s=ym(t.date);if(s>m)return false;if(t.end&&t.end<m)return false;if(!t.rep||t.rep==='none')return s===m;
+const [y1,m1]=s.split('-').map(Number),[y2,m2]=m.split('-').map(Number);const diff=(y2-y1)*12+(m2-m1);
+return t.rep==='m'||(t.rep==='q'&&diff%3===0)||(t.rep==='y'&&diff%12===0)}
+function monthItems(m){
+const L=(S.tx||[]).filter(t=>occurs(t,m)).map(t=>({...t,day:t.rep&&t.rep!=='none'?m+'-'+t.date.slice(8):t.date,src:'tx'}));
+if(S.billsInBudget!==false)S.bills.filter(b=>ym(b.paid||b.due)===m).forEach(b=>L.push({id:'bill_'+b.id,kind:'out',amt:b.amt,cat:BOUT.includes(b.cat)?b.cat:'Sonstiges',day:b.paid||b.due,note:b.who,src:'bill',open:!b.paid}));
+return L.sort((a,b)=>a.day<b.day?1:-1);
+}
+const sumK=(L,k)=>L.filter(x=>x.kind===k).reduce((s,x)=>s+x.amt,0);
+function budget(){
+const m=curM(),L=monthItems(m),inc=sumK(L,'in'),out=sumK(L,'out'),rest=inc-out,B=S.budget||{};
+const byCat={};L.filter(x=>x.kind==='out').forEach(x=>byCat[x.cat]=(byCat[x.cat]||0)+x.amt);
+const cats=outCats().filter(c=>B[c]||byCat[c]);
+const planned=cats.reduce((s,c)=>s+(+B[c]||0),0);
+const empty=!(S.tx||[]).length&&!Object.keys(B).length;
+const yr=m.slice(0,4),months=Array.from({length:12},(_,i)=>yr+'-'+String(i+1).padStart(2,'0')).map(mm=>{const I=monthItems(mm);return{m:mm,i:sumK(I,'in'),o:sumK(I,'out')}});
+const mxY=Math.max(1,...months.map(x=>Math.max(x.i,x.o)));
+const yi=months.reduce((s,x)=>s+x.i,0),yo=months.reduce((s,x)=>s+x.o,0);
+const days={};L.forEach(x=>{(days[x.day]=days[x.day]||[]).push(x)});
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div>
+<div style="display:flex;align-items:center;gap:8px"><button class="mbtn" id="mprev" aria-label="Vormonat">‹</button><h1 class="grow" style="text-align:center;font-size:clamp(26px,7vw,34px)">${mLabel(m)}</h1><button class="mbtn" id="mnext" aria-label="Nächster Monat">›</button></div>
+<div class="hero"><div><b style="font-size:22px">${chf(inc).replace('CHF ','')}</b><span>Einnahmen</span></div><div><b style="font-size:22px">${chf(out).replace('CHF ','')}</b><span>Ausgaben</span></div><div><b style="font-size:22px;${rest<0?'color:#ffb4a6':''}">${chf(rest).replace('CHF ','')}</b><span>${inc>0?'Rest · '+Math.round(rest/inc*100)+' % gespart':'Rest'}</span></div></div></div>
+${empty?`<div class="sec"><div class="card" style="padding:18px"><h3>Budget einrichten</h3><p class="s" style="margin:6px 0 14px;font-size:15px">Trage deinen Lohn und deine Monatsbudgets ein. Rechnungen aus der Ablage zählen automatisch als Ausgaben.</p><button class="btn w" id="setup">In 1 Minute einrichten</button></div></div>`:''}
+<div class="sec"><div class="row-btns" style="margin-top:0"><button class="btn" id="addout">− Ausgabe</button><button class="btn alt" id="addin">+ Einnahme</button></div></div>
+<div class="sec"><div style="display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 12px"><h2>Budget</h2><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" id="editb">Budgets anpassen</button></div>
+<div class="card" style="padding:6px 0">${cats.map(c=>{const ist=byCat[c]||0,soll=+B[c]||0,p=soll?ist/soll:1,over=soll&&ist>soll;return `<div class="brow"><div class="bl"><span class="dot" style="background:${BCOL[c]||'#6b7280'}"></span><span class="grow t">${esc(c)}</span><span class="amt" style="font-size:14px;${over?'color:light-dark(#c62828,#ff8a80)':''}">${chf(ist).replace('CHF ','')}${soll?` <span class="s">/ ${chf(soll).replace('CHF ','')}</span>`:''}</span></div><div class="track"><span class="fill" style="display:block;width:${Math.min(100,p*100).toFixed(0)}%;background:${over?'light-dark(#c62828,#ff8a80)':BCOL[c]||'#6b7280'}"></span></div>${soll?`<span class="s">${over?'überschritten um '+chf(ist-soll):'noch '+chf(soll-ist)+' verfügbar'}</span>`:'<span class="s">kein Budget festgelegt</span>'}</div>`}).join('')||'<p class="empty">Noch keine Ausgaben oder Budgets in diesem Monat.</p>'}
+${planned?`<div class="brow" style="border-top:1px solid var(--line)"><div class="bl"><b class="grow">Kategorien mit Budget</b><b class="amt">${chf(cats.filter(c=>B[c]).reduce((s,c)=>s+(byCat[c]||0),0))} <span class="s">/ ${chf(planned)}</span></b></div></div>`:''}</div></div>
+<div class="sec"><h2>Sparziele</h2><div class="card list">${(S.goals||[]).map(g=>`<button class="row" data-goal="${g.id}"><span class="grow"><span class="t">${esc(g.name)}</span><br><span class="track" style="display:block;margin:6px 0"><span class="fill" style="display:block;width:${Math.min(100,g.saved/g.target*100).toFixed(0)}%;background:var(--red)"></span></span><span class="s">${chf(g.saved)} von ${chf(g.target)}${g.until?' · bis '+fmtD(g.until):''}</span></span><span class="amt">${Math.round(g.saved/g.target*100)} %</span></button>`).join('')}<button class="row" id="addgoal"><span class="ic">${IC.Vorsorge}</span><span class="grow t">Sparziel hinzufügen</span><span class="chev">›</span></button></div></div>
+<div class="sec"><h2>Jahr ${yr}</h2><div class="card" style="padding:14px"><div class="ybars">${months.map(x=>`<button data-ym="${x.m}" class="${x.m===m?'on':''}" aria-label="${mLabel(x.m)}"><span><i style="height:${(x.i/mxY*80).toFixed(0)}px;background:var(--head)"></i><i style="height:${(x.o/mxY*80).toFixed(0)}px;background:var(--red)"></i></span><small>${MON[+x.m.slice(5)-1].slice(0,1)}</small></button>`).join('')}</div>
+<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:10px"><span><span class="dot" style="background:var(--head)"></span> Einnahmen ${chf(yi)}</span><span><span class="dot" style="background:var(--red)"></span> Ausgaben ${chf(yo)}</span><b>Saldo ${chf(yi-yo)}</b></div></div></div>
+<div class="sec"><h2>Buchungen</h2>${Object.entries(days).map(([d,v])=>`<p class="mhead">${fmtD(d)}</p><div class="card list">${v.map(x=>`<button class="row" ${x.src==='bill'?`data-bill="${x.id.slice(5)}"`:`data-tx="${x.id}"`}><span class="ic" style="background:${x.kind==='in'?'var(--oksoft)':'var(--chip)'};color:${x.kind==='in'?'var(--ok)':(BCOL[x.cat]||'inherit')}">${x.kind==='in'?'+':IC[x.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(x.note||x.cat)}</span><br><span class="s">${esc(x.cat)}${x.src==='bill'?' · aus Rechnung'+(x.open?' (offen)':''):''}${x.rep&&x.rep!=='none'?' · '+{m:'monatlich',q:'vierteljährlich',y:'jährlich'}[x.rep]:''}</span></span><span class="amt" style="color:${x.kind==='in'?'var(--ok)':'inherit'}">${x.kind==='in'?'+':'−'}${chf(x.amt).replace('CHF ','')}</span></button>`).join('')}</div>`).join('')||'<p class="empty">Keine Buchungen in diesem Monat.</p>'}
+<label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="bib" ${S.billsInBudget!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Rechnungen aus der Ablage automatisch als Ausgaben zählen</label>
+<button class="btn ghost w" style="margin-top:12px" id="csv">Monat als CSV exportieren</button></div>`;
+const q=x=>app.querySelector(x);
+q('#mprev').onclick=()=>{S.bm=mAdd(m,-1);save();render()};q('#mnext').onclick=()=>{S.bm=mAdd(m,1);save();render()};
+app.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{S.bm=b.dataset.ym;save();render();window.scrollTo(0,0)});
+q('#addout').onclick=()=>txSheet({kind:'out'});q('#addin').onclick=()=>txSheet({kind:'in'});
+q('#editb').onclick=()=>budgetSheet();const su=q('#setup');if(su)su.onclick=()=>setupSheet();
+q('#addgoal').onclick=()=>goalSheet();
+app.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>goalSheet(b.dataset.goal));
+app.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>txSheet((S.tx||[]).find(t=>t.id===b.dataset.tx)));
+q('#bib').onchange=e=>{S.billsInBudget=e.target.checked;save();render()};
+q('#csv').onclick=()=>{const rows=[['Datum','Art','Kategorie','Beschreibung','Betrag'],...L.map(x=>[x.day,x.kind==='in'?'Einnahme':'Ausgabe',x.cat,x.note||'',(x.kind==='in'?'':'-')+x.amt.toFixed(2)])];
+dl(new Blob(['﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n')],{type:'text/csv'}),'budget-'+m+'.csv')};
+}
+function txSheet(t){
+const ed=!!t.id,kind=t.kind,cats=kind==='in'?BIN:outCats();
+sheet(`<h2>${ed?'Buchung bearbeiten':kind==='in'?'Einnahme erfassen':'Ausgabe erfassen'}</h2>
+<div class="card" style="margin-top:14px">
+<div class="field"><label for="t_amt">Betrag CHF</label><input id="t_amt" inputmode="decimal" value="${t.amt?t.amt.toFixed(2):''}" placeholder="0.00" style="font-size:24px"></div>
+<div class="field"><label for="t_cat">Kategorie</label><select id="t_cat">${cats.map(c=>`<option ${c===t.cat?'selected':''}>${esc(c)}</option>`).join('')}${kind==='out'?'<option value="__new">Neue Kategorie …</option>':''}</select></div>
+<div class="field"><label for="t_note">Beschreibung</label><input id="t_note" value="${esc(t.note||'')}" placeholder="${kind==='in'?'z. B. Lohn Dezember':'z. B. Migros, Tankstelle'}"></div>
+<div class="field"><label for="t_date">Datum${ed&&t.rep&&t.rep!=='none'?' (Start)':''}</label><input id="t_date" type="date" value="${t.date||iso(today()).slice(0,8)+(curM()===iso(today()).slice(0,7)?iso(today()).slice(8):'01')}"></div>
+<div class="field"><label for="t_rep">Wiederholen</label><select id="t_rep">${[['none','Einmalig'],['m','Monatlich'],['q','Vierteljährlich'],['y','Jährlich']].map(([k,l])=>`<option value="${k}" ${k===(t.rep||'none')?'selected':''}>${l}</option>`).join('')}</select></div>
+</div>
+<button class="btn w" style="margin-top:14px" id="t_ok">Speichern</button>${ed?'<button class="btn ghost w" style="margin-top:10px" id="t_del">Löschen</button>':''}`);
+const q=x=>layer.querySelector(x);if(!ed)q('#t_amt').focus();
+if(!ed&&curM()!==iso(today()).slice(0,7))q('#t_date').value=curM()+'-01';
+q('#t_cat').onchange=e=>{if(e.target.value!=='__new')return;const box=document.createElement('div');box.className='field';box.innerHTML='<label for="t_nc">Name der neuen Kategorie</label><input id="t_nc" placeholder="z. B. Hund">';e.target.closest('.field').after(box);box.querySelector('input').focus()};
+q('#t_ok').onclick=()=>{const amt=parseFloat(q('#t_amt').value.replace(/[^0-9.,]/g,'').replace(',','.'));if(!(amt>0)){toast('Bitte einen Betrag eingeben');return}
+let cat=q('#t_cat').value;if(cat==='__new'){cat=(q('#t_nc')?.value||'').trim();if(!cat){toast('Bitte Kategorie benennen');return}(S.bcats=S.bcats||[]).includes(cat)||S.bcats.push(cat)}
+const rec={kind,amt,cat,note:q('#t_note').value.trim(),date:q('#t_date').value||iso(today()),rep:q('#t_rep').value};
+S.tx=S.tx||[];if(ed)Object.assign(S.tx.find(x=>x.id===t.id),rec);else S.tx.push({id:'t'+Date.now(),...rec});save();close();render();toast('Gespeichert')};
+const d=q('#t_del');if(d)d.onclick=()=>{S.tx=S.tx.filter(x=>x.id!==t.id);save();close();render();toast('Gelöscht')};
+}
+function budgetSheet(){
+const B=S.budget||{};
+sheet(`<h2>Monatsbudgets</h2><p class="s" style="margin:6px 0 14px">Wie viel möchtest du pro Monat höchstens ausgeben? Leer lassen = kein Budget.</p>
+<div class="card">${outCats().map((c,i)=>`<div class="field" style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${BCOL[c]||'#6b7280'}"></span><label for="bb${i}" style="flex:1;margin:0;font-size:15px;color:var(--ink)">${esc(c)}</label><input id="bb${i}" data-c="${esc(c)}" inputmode="decimal" value="${B[c]||''}" placeholder="CHF" style="width:110px;text-align:right"></div>`).join('')}</div>
+<button class="btn w" style="margin-top:14px" id="bb_ok">Speichern</button>`);
+layer.querySelector('#bb_ok').onclick=()=>{const nb={};layer.querySelectorAll('[data-c]').forEach(i=>{const v=parseFloat(i.value.replace(/[^0-9.,]/g,'').replace(',','.'));if(v>0)nb[i.dataset.c]=v});S.budget=nb;save();close();render();toast('Budgets gespeichert')};
+}
+function setupSheet(){
+const sug={Lebensmittel:600,Mobilität:200,Restaurant:150,Freizeit:150,Kleidung:80,Haushalt:60,Sonstiges:100};
+sheet(`<h2>Budget einrichten</h2>
+<div class="card" style="margin-top:14px"><div class="field"><label for="s_lohn">Nettolohn pro Monat (CHF)</label><input id="s_lohn" inputmode="decimal" placeholder="z. B. 5800"></div>
+<div class="field"><label for="s_day">Zahltag (Tag im Monat)</label><input id="s_day" inputmode="numeric" value="25"></div>
+<label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="s_13" style="width:22px;height:22px;accent-color:var(--red)"> 13. Monatslohn im Dezember</label></div>
+<p class="mhead">Monatsbudgets für Alltagsausgaben</p><p class="s" style="margin:-4px 4px 10px">Vorschläge, bitte an dich anpassen. Fixkosten wie Miete und Krankenkasse kommen aus deinen Rechnungen.</p>
+<div class="card">${Object.entries(sug).map(([c,v],i)=>`<div class="field" style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${BCOL[c]}"></span><label for="sg${i}" style="flex:1;margin:0;font-size:15px;color:var(--ink)">${c}</label><input id="sg${i}" data-c="${c}" inputmode="decimal" value="${v}" style="width:110px;text-align:right"></div>`).join('')}</div>
+<button class="btn w" style="margin-top:14px" id="s_ok">Fertig</button>`);
+layer.querySelector('#s_ok').onclick=()=>{const l=parseFloat(layer.querySelector('#s_lohn').value.replace(/[^0-9.,]/g,'').replace(',','.'));const day=Math.min(28,Math.max(1,parseInt(layer.querySelector('#s_day').value)||25));
+S.tx=S.tx||[];const m=iso(today()).slice(0,7);
+if(l>0){S.tx.push({id:'t'+Date.now(),kind:'in',amt:l,cat:'Lohn',note:'Nettolohn',date:m+'-'+String(day).padStart(2,'0'),rep:'m'});
+if(layer.querySelector('#s_13').checked)S.tx.push({id:'t'+(Date.now()+1),kind:'in',amt:l,cat:'13. Monatslohn',note:'13. Monatslohn',date:m.slice(0,4)+'-12-'+String(day).padStart(2,'0'),rep:'y'})}
+const nb={...(S.budget||{})};layer.querySelectorAll('[data-c]').forEach(i=>{const v=parseFloat(i.value);if(v>0)nb[i.dataset.c]=v});S.budget=nb;save();close();render();toast('Budget eingerichtet')};
+}
+function goalSheet(id){
+const g=id?(S.goals||[]).find(x=>x.id===id):null;
+sheet(`<h2>${g?esc(g.name):'Neues Sparziel'}</h2>
+${g?`<div class="card" style="margin-top:14px;padding:14px"><span class="s">Bisher gespart</span><p style="font-size:30px;font-weight:800;margin:2px 0">${chf(g.saved)}</p><span class="s">von ${chf(g.target)}${g.until?` · noch ${Math.max(0,Math.ceil((parse(g.until)-today())/MS/30.4))} Monate, also etwa ${chf(Math.max(0,(g.target-g.saved)/Math.max(1,Math.ceil((parse(g.until)-today())/MS/30.4))))} pro Monat`:''}</span></div>
+<div class="card" style="margin-top:12px"><div class="field"><label for="g_add">Betrag einzahlen oder abheben (−)</label><input id="g_add" inputmode="decimal" placeholder="z. B. 200"></div></div>
+<button class="btn w" style="margin-top:12px" id="g_put">Buchen</button>`:''}
+<p class="mhead">${g?'Ziel ändern':''}</p><div class="card">
+<div class="field"><label for="g_name">Name</label><input id="g_name" value="${g?esc(g.name):''}" placeholder="z. B. Ferien Sardinien, Notgroschen"></div>
+<div class="field"><label for="g_t">Zielbetrag CHF</label><input id="g_t" inputmode="decimal" value="${g?g.target:''}"></div>
+<div class="field"><label for="g_u">Bis wann (optional)</label><input id="g_u" type="date" value="${g&&g.until||''}"></div></div>
+<button class="btn ${g?'alt':''} w" style="margin-top:12px" id="g_ok">Speichern</button>${g?'<button class="btn ghost w" style="margin-top:10px" id="g_del">Sparziel löschen</button>':''}`);
+const q=x=>layer.querySelector(x);
+q('#g_ok').onclick=()=>{const n=q('#g_name').value.trim(),t=parseFloat(q('#g_t').value.replace(/[^0-9.,]/g,'').replace(',','.'));if(!n||!(t>0)){toast('Bitte Name und Zielbetrag eingeben');return}
+S.goals=S.goals||[];if(g)Object.assign(g,{name:n,target:t,until:q('#g_u').value});else S.goals.push({id:'g'+Date.now(),name:n,target:t,saved:0,until:q('#g_u').value});save();close();render();toast('Gespeichert')};
+const p=q('#g_put');if(p)p.onclick=()=>{const v=parseFloat(q('#g_add').value.replace(/[^0-9.,-]/g,'').replace(',','.'));if(!v){toast('Bitte Betrag eingeben');return}g.saved=Math.max(0,Math.round((g.saved+v)*100)/100);save();close();render();toast(g.saved>=g.target?'Ziel erreicht!':'Gebucht')};
+const d=q('#g_del');if(d)d.onclick=()=>{S.goals=S.goals.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')};
+}
+
 /* ---------- Einstellungen ---------- */
 function profil(){
 const o=S.onb,D=S.docs||{};
@@ -834,12 +958,12 @@ function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="she
 function close(){layer.innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-const TABS=[['home','Start',IC.home],['bills','Ablage',IC.folder],['scan','Scannen',IC.scan],['frist','Fristen',IC.cal],['profil','Einstellungen',IC.gear]];
+const TABS=[['home','Start',IC.home],['bills','Ablage',IC.folder],['scan','Scannen',IC.scan],['budget','Budget',IC.wallet],['frist','Fristen',IC.cal]];
 function render(){
 if(!S.onb){onboarding();return}
 tabs.hidden=false;
 tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''}><span>${i}</span><span>${l}</span></button>`).join('');
-({home,bills,scan,frist,profil}[S.tab]||home)();
+({home,bills,scan,frist,profil,budget}[S.tab]||home)();
 }
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
