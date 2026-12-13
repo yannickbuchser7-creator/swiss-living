@@ -274,7 +274,7 @@ const avatar=(m,i)=>`<span class="ic" style="background:${MCOL[i%MCOL.length]};c
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.v)S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(userKey(),JSON.stringify(S))}catch(e){}};
 applyTheme();
 const app=document.getElementById('app'),tabs=document.getElementById('tabs'),layer=document.getElementById('layer');
 
@@ -893,7 +893,8 @@ function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Einstellungen</h1></div>
-<div class="sec"><div class="card list menu">${[['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec" id="s-konto"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
 <div class="sec" id="s-ausweise"><h2>Ausweise</h2><div class="card list">${[['id','Identitätskarte'],['pass','Pass'],['bew','Aufenthaltsbewilligung']].map(([k,l])=>`<div class="row"><span class="grow t">${l}</span><span class="s">${D[k]?'gültig bis '+fmtD(D[k]):'nicht erfasst'}</span></div>`).join('')}</div>
@@ -911,12 +912,13 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 <div class="sec" id="s-design"><h2>Design-Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Petrol')}"><span><i style="background:${h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
 <label class="pick" for="ph">Eigene Hauptfarbe<input type="color" id="ph" value="${(S.theme||{}).head||'#0d5c63'}"></label><label class="pick" for="pa">Eigene Akzentfarbe<input type="color" id="pa" value="${(S.theme||{}).acc||'#e8553a'}"></label></div></div>
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
-<div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Daten liegen nur auf diesem Gerät, nicht auf einem Server.</span></span></div>
+<div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Inhalte liegen nur auf diesem Gerät. Der Server in Zürich kennt nur dein Login.</span></span></div>
 <button class="row" id="exp"><span class="grow"><span class="t">Sicherung exportieren</span><br><span class="s">Alle Rechnungen und Fristen als Datei</span></span><span class="chev">›</span></button>
 <label class="row" for="imp" style="cursor:pointer"><span class="grow"><span class="t">Sicherung importieren</span><br><span class="s">Zum Beispiel auf einem neuen Handy</span></span><span class="chev">›</span></label><input type="file" id="imp" accept="application/json,.json" hidden>
 <button class="row" id="smp"><span class="grow"><span class="t">${S.bills.some(b=>!b.real)?'Beispielrechnungen entfernen':'Beispielrechnungen laden'}</span><br><span class="s">${S.bills.some(b=>!b.real)?'Deine echten Rechnungen bleiben':'Zum Ausprobieren, später wieder entfernbar'}</span></span><span class="chev">›</span></button>
 <button class="row" id="reset"><span class="grow"><span class="t" style="color:light-dark(#c62828,#ff8a80)">Alle Daten löschen</span></span><span class="chev">›</span></button></div></div>
 <p class="legal">Die App gibt allgemeine Hinweise und keine konkrete Finanz-, Steuer- oder Versicherungsberatung. Fristen ohne Gewähr, bitte bei Kanton, Versicherer oder Vermieter prüfen.</p>`;
+accountSection();
 const q=x=>app.querySelector(x);
 app.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth',block:'start'}));
 q('#docs2').onclick=()=>docsSheet();
@@ -936,7 +938,7 @@ ph.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eige
 pa.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',acc:pa.value};applyTheme();save()};
 ph.onchange=pa.onchange=()=>render();
 q('#edit').onclick=()=>{S.draft={...o};S.step=1;S.onb=null;save();render()};
-q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Belege und Einstellungen auf diesem Gerät werden gelöscht. Exportiere vorher eine Sicherung, wenn du sie behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};applyTheme();close();render()});
+q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Belege und Einstellungen auf diesem Gerät werden gelöscht. Exportiere vorher eine Sicherung, wenn du sie behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=()=>{try{localStorage.removeItem(userKey())}catch(e){}S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};applyTheme();close();render()});
 }
 function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function member(id){
@@ -993,6 +995,90 @@ const title=due.length?`${due.length} Rechnung${due.length>1?'en':''} fällig`:'
 try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)reg.showNotification(title,{body,icon:'icon-192.png',tag:'sl-'+key});else new Notification(title,{body,icon:'icon-192.png'})}catch(e){}
 }
 
+/* ---------- Konto (Login über Supabase, Server Zürich). Daten bleiben auf dem Gerät. ---------- */
+const SB_URL='https://mpvakzsztrbrbthglyop.supabase.co',SB_KEY='sb_publishable_D8iYPvu6V9i1VniSdXacwg_dgiTP5cC';
+let sb=null,USER=null;
+const authMode=()=>{try{return localStorage.getItem('sl-auth-mode')||''}catch(e){return ''}};
+const setAuthMode=v=>{try{v?localStorage.setItem('sl-auth-mode',v):localStorage.removeItem('sl-auth-mode')}catch(e){}};
+async function sbInit(){if(sb||SB_URL.startsWith('__'))return sb;try{await loadJS('lib/supabase.js');sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}return sb}
+function userKey(){return USER?KEY+':'+USER.id:KEY}
+function loadLocal(){let x=null;try{x=JSON.parse(localStorage.getItem(userKey()))}catch(e){}return x&&x.v?x:{v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}}}
+async function afterLogin(user){
+USER=user;setAuthMode('account');try{localStorage.setItem('sl-last-user',user.id)}catch(e){}
+let local=loadLocal();
+if(!local.onb){let guest=null;try{guest=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(guest&&guest.onb&&!localStorage.getItem('sl-guest-taken')){local=guest;try{localStorage.setItem('sl-guest-taken','1')}catch(e){}}}
+S=local;save();applyTheme();render();
+}
+async function bootAuth(){
+const c=await sbInit();
+if(!c){let last='';try{last=localStorage.getItem('sl-last-user')||''}catch(e){}if(authMode()==='account'&&last){USER={id:last,email:''};S=loadLocal();applyTheme();render()}else if(!authMode()){render()}return}
+const {data}=await c.auth.getSession();
+if(data.session){const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel().catch(()=>({data:{}}));if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){mfaPrompt();return}await afterLogin(data.session.user)}
+else if(authMode()==='account'){setAuthMode('');render()}
+c.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){USER=null;S=loadLocal();applyTheme();render()}if(ev==='PASSWORD_RECOVERY')newPwSheet()});
+}
+function authScreen(){
+tabs.hidden=true;const mode=authScreen.m||'login';
+app.innerHTML=`<div class="top" style="min-height:34vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:30px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${mode==='login'?'Willkommen zurück':mode==='reset'?'Passwort vergessen':'Konto erstellen'}</h1><p style="margin-top:10px;opacity:.92">Jede Person hat ihr eigenes Konto. Deine Rechnungen, Dokumente und dein Budget bleiben auf deinem Handy.</p></div>
+<form class="sec" id="af">${mode!=='reset'?`<div class="seg" style="margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="${mode==='login'}" data-am="login">Anmelden</button><button type="button" aria-pressed="${mode==='signup'}" data-am="signup">Registrieren</button></div>`:''}
+<div class="card"><div class="field"><label for="a_mail">E-Mail</label><input id="a_mail" type="email" autocomplete="email" inputmode="email" required></div>
+${mode!=='reset'?`<div class="field"><label for="a_pw">Passwort${mode==='signup'?' (mind. 10 Zeichen)':''}</label><input id="a_pw" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" required></div>`:''}</div>
+<p id="a_msg" class="note" style="padding:10px 4px 0"></p>
+<button class="btn w" type="submit" style="margin-top:6px">${mode==='login'?'Anmelden':mode==='reset'?'Link zum Zurücksetzen senden':'Konto erstellen'}</button>
+${mode==='login'?'<button type="button" class="btn ghost w" style="margin-top:10px" id="a_fg">Passwort vergessen?</button>':mode==='reset'?'<button type="button" class="btn ghost w" style="margin-top:10px" data-am="login">Zurück zur Anmeldung</button>':''}
+<button type="button" class="btn alt w" style="margin-top:22px" id="a_guest">Ohne Konto nutzen (nur auf diesem Gerät)</button></form>
+<p class="legal">Für das Konto speichern wir nur E-Mail und Passwort (verschlüsselt) auf einem Server in Zürich. Alle Inhalte bleiben auf dem Gerät. Sichere sie regelmässig unter Einstellungen › Sicherung.</p>`;
+const q=x=>app.querySelector(x),msg=t=>{q('#a_msg').textContent=t};
+app.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{authScreen.m=b.dataset.am;authScreen()});
+const fg=q('#a_fg');if(fg)fg.onclick=()=>{authScreen.m='reset';authScreen()};
+q('#a_guest').onclick=()=>{setAuthMode('guest');render()};
+q('#af').onsubmit=async e=>{e.preventDefault();const email=q('#a_mail').value.trim(),pw=q('#a_pw')?.value||'';const btn=q('#af button[type=submit]');btn.disabled=true;msg('Bitte warten …');
+try{const c=await sbInit();if(!c)throw new Error('Keine Verbindung zum Server');
+if(mode==='reset'){const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;msg('Falls ein Konto existiert, ist ein Link unterwegs. Prüfe dein Postfach.');btn.disabled=false;return}
+if(mode==='signup'){if(pw.length<10)throw new Error('Das Passwort braucht mindestens 10 Zeichen.');const {data,error}=await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+if(!data.session){msg('Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin, dann kannst du dich anmelden.');btn.disabled=false;return}await afterLogin(data.user);return}
+const {data,error}=await c.auth.signInWithPassword({email,password:pw});if(error)throw error;
+const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel();if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){mfaPrompt();return}
+await afterLogin(data.user)}
+catch(err){btn.disabled=false;const m=String(err.message||err);msg(/Invalid login/i.test(m)?'E-Mail oder Passwort stimmt nicht.':/not confirmed/i.test(m)?'Bitte bestätige zuerst deine E-Mail-Adresse.':/already registered/i.test(m)?'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.':m)}};
+}
+function mfaPrompt(){
+tabs.hidden=true;
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Bestätigungscode</h1><p style="margin-top:8px;opacity:.92">Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p></div>
+<form class="sec" id="mf"><div class="card"><div class="field"><label for="m_code">Code</label><input id="m_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-size:28px;letter-spacing:6px"></div></div><p id="m_msg" class="note" style="padding:10px 4px 0"></p><button class="btn w" type="submit">Bestätigen</button><button type="button" class="btn ghost w" style="margin-top:10px" id="m_out">Abbrechen</button></form>`;
+app.querySelector('#m_code').focus();
+app.querySelector('#m_out').onclick=async()=>{await sb.auth.signOut();authScreen()};
+app.querySelector('#mf').onsubmit=async e=>{e.preventDefault();try{const f=await sb.auth.mfa.listFactors();const fac=(f.data.totp||[])[0];const {error}=await sb.auth.mfa.challengeAndVerify({factorId:fac.id,code:app.querySelector('#m_code').value.trim()});if(error)throw error;const {data}=await sb.auth.getUser();await afterLogin(data.user)}catch(err){app.querySelector('#m_msg').textContent='Code falsch oder abgelaufen. Bitte nochmals.'}};
+}
+async function mfaSetup(){
+try{const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Swiss Living '+Date.now()});if(error)throw error;
+const img=document.createElement('img');img.src=data.totp.qr_code;img.alt='QR-Code für die Authenticator-App';img.style.cssText='width:200px;height:200px;background:#fff;border-radius:12px;padding:8px';
+sheet(`<h2>Zwei-Faktor-Login</h2><p style="margin:10px 0">1. Scanne den QR-Code mit einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 1Password).</p><div id="mq" style="display:flex;justify-content:center"></div><p class="s" style="text-align:center;margin:6px 0 12px;overflow-wrap:anywhere">Oder Schlüssel eingeben: ${esc(data.totp.secret)}</p><p>2. Gib den Code aus der App ein:</p><div class="card" style="margin-top:8px"><div class="field"><label for="mc">Code</label><input id="mc" inputmode="numeric" maxlength="6" style="font-size:24px;letter-spacing:5px"></div></div><button class="btn w" style="margin-top:12px" id="mok">Aktivieren</button>`);
+layer.querySelector('#mq').append(img);
+layer.querySelector('#mok').onclick=async()=>{const {error}=await sb.auth.mfa.challengeAndVerify({factorId:data.id,code:layer.querySelector('#mc').value.trim()});if(error){toast('Code stimmt nicht');return}close();render();toast('Zwei-Faktor-Login aktiv')};
+}catch(e){toast('Konnte nicht gestartet werden: '+(e.message||e))}
+}
+function newPwSheet(){sheet(`<h2>Neues Passwort</h2><div class="card" style="margin-top:14px"><div class="field"><label for="np">Neues Passwort (mind. 10 Zeichen)</label><input id="np" type="password" autocomplete="new-password"></div></div><button class="btn w" style="margin-top:12px" id="npok">Speichern</button>`);
+layer.querySelector('#npok').onclick=async()=>{const v=layer.querySelector('#np').value;if(v.length<10){toast('Mindestens 10 Zeichen');return}const {error}=await sb.auth.updateUser({password:v});if(error){toast(error.message);return}close();toast('Passwort geändert')}}
+async function accountSection(){
+const el=document.getElementById('s-konto');if(!el)return;
+if(!USER){el.innerHTML=`<h2>Konto</h2><div class="card" style="padding:14px"><p class="s" style="font-size:15px">Du nutzt die App ohne Konto. Deine Daten sind nur auf diesem Gerät.</p><button class="btn w" style="margin-top:12px" id="k_login">Anmelden oder Konto erstellen</button></div>`;
+el.querySelector('#k_login').onclick=()=>{setAuthMode('');authScreen.m='signup';render()};return}
+let mfa=false;try{const f=await sb.auth.mfa.listFactors();mfa=(f.data.totp||[]).some(x=>x.status==='verified')}catch(e){}
+el.innerHTML=`<h2>Konto</h2><div class="card list"><div class="row"><span class="grow"><span class="t">${esc(USER.email||'')}</span><br><span class="s">Deine Daten liegen nur auf diesem Gerät</span></span><span class="pill g">angemeldet</span></div>
+<button class="row" id="k_mfa"><span class="grow"><span class="t">Zwei-Faktor-Login</span><br><span class="s">${mfa?'Aktiv':'Zusätzlicher Schutz mit Authenticator-App'}</span></span>${mfa?'<span class="pill g">aktiv</span>':'<span class="chev">›</span>'}</button>
+<button class="row" id="k_pw"><span class="grow t">Passwort ändern</span><span class="chev">›</span></button>
+<button class="row" id="k_out"><span class="grow t">Abmelden</span><span class="chev">›</span></button>
+<button class="row" id="k_del"><span class="grow"><span class="t" style="color:light-dark(#c62828,#ff8a80)">Konto löschen</span><br><span class="s">Löscht dein Konto und alle Daten auf diesem Gerät</span></span><span class="chev">›</span></button></div>`;
+const q=x=>el.querySelector(x);
+if(!mfa)q('#k_mfa').onclick=()=>mfaSetup();
+q('#k_pw').onclick=()=>newPwSheet();
+q('#k_out').onclick=async()=>{await sb.auth.signOut();setAuthMode('');USER=null;S=loadLocal();render()};
+q('#k_del').onclick=()=>sheet(`<h2>Konto löschen?</h2><p style="margin:12px 0 18px">Dein Konto wird endgültig gelöscht, ebenso alle Rechnungen, Dokumente und Budgetdaten dieses Kontos auf diesem Gerät. Das kann nicht rückgängig gemacht werden. Exportiere vorher eine Sicherung, falls du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Endgültig löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{const {error}=await sb.rpc('delete_my_account');if(error){toast('Löschen fehlgeschlagen: '+error.message);return}
+const files=[...(S.files||[]),...S.bills].map(x=>x.fileKey).filter(Boolean);files.forEach(k=>idbDel(k));try{localStorage.removeItem(userKey())}catch(e){}
+close();await sb.auth.signOut().catch(()=>{});setAuthMode('');USER=null;S=loadLocal();render();toast('Konto gelöscht')});
+}
+
 /* ---------- Rahmen ---------- */
 function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${h}</div></div>`;layer.querySelector('#bg').onclick=e=>{if(e.target.id==='bg')close()}}
 function close(){layer.innerHTML=''}
@@ -1000,6 +1086,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 const TABS=[['home','Start',IC.home],['bills','Ablage',IC.folder],['scan','Scannen',IC.scan],['budget','Budget',IC.wallet],['frist','Fristen',IC.cal]];
 function render(){
+if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){onboarding();return}
 tabs.hidden=false;
 tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''}><span>${i}</span><span>${l}</span></button>`).join('');
@@ -1014,6 +1101,7 @@ const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
 });
 render();
+bootAuth();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>checkReminders(false),1500);
 }
