@@ -414,7 +414,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><
 <div class="opt">${allTypes().map(t=>`<button data-ty="${esc(t)}" style="display:flex;gap:10px;align-items:center"><span class="ic" style="width:34px;height:34px">${typeIcon(t)}</span><span>${esc(t)}</span></button>`).join('')}</div>
 <div class="card" style="margin-top:12px;display:flex;gap:8px;padding:8px 8px 8px 14px;align-items:center"><input id="nt" placeholder="Eigene Kategorie, z. B. Hund" style="flex:1;border:0;background:none;font-size:16px;min-height:44px" aria-label="Eigene Kategorie"><button class="btn" id="nta" style="min-height:44px">Hinzufügen</button></div>
 <button class="btn ghost w" style="margin-top:12px" id="cx">Abbrechen</button></div>`;
-app.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const t=b.dataset.ty;if(t==='Rechnung'){SC.kind='bill'}else{SC.kind='doc';SC.dtype=t}render();window.scrollTo(0,0)});
+app.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const t=b.dataset.ty;if(t==='Rechnung'){SC.kind='bill'}else{SC.kind='doc';SC.dtype=t;SC.auto=false;if(SC.fields&&SC.fields.type){SC.fields={...SC.fields,type:t,cat:TYPECAT[t]||SC.fields.cat}}}render();window.scrollTo(0,0)});
 app.querySelector('#nta').onclick=()=>{const t=app.querySelector('#nt').value.trim();if(!t)return;if(!allTypes().includes(t)){(S.ctypes=S.ctypes||[]).push(t);save()}SC.kind='doc';SC.dtype=t;render()};
 app.querySelector('#cx').onclick=()=>{SC=null;render()};
 }
@@ -423,7 +423,7 @@ const F=SC.fields||{},ed=SC.edit;
 const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
 const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
 const cats=[...new Set([...DCATS,...(S.ccats||[])])];
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':'Kurz beschreiben und ablegen.'}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
 <form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="z. B. Hausratversicherung Mobilia" autocomplete="off"></div>
@@ -438,7 +438,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><
 <div class="card" style="margin-top:12px"><div class="field"><label for="d_note">Notiz</label><input id="d_note" value="${esc(F.note||'')}" placeholder="optional, z. B. Policennummer"></div></div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="d_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax||/Lohnausweis|Steuer|Arzt/.test(SC.dtype||'')?'checked':''}> Für die Steuern markieren</label>
 <button class="btn w" type="submit">Speichern</button>
-<button class="btn ghost w" type="button" id="dback" style="margin-top:10px">${ed?'Abbrechen':'Anderen Typ wählen'}</button></form>`;
+<button class="btn ghost w" type="button" id="dback" style="margin-top:10px">${ed?'Abbrechen':SC.auto?'Falsch erkannt? Anderen Typ wählen':'Anderen Typ wählen'}</button></form>`;
 const q=x=>app.querySelector(x);
 q('#d_cat').onchange=e=>{if(e.target.value!=='__new')return;sheet(`<h2>Neue Kategorie</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nc">Name</label><input id="nc" placeholder="z. B. Hobby"></div></div><button class="btn w" style="margin-top:14px" id="nco">Hinzufügen</button>`);
 layer.querySelector('#nc').focus();layer.querySelector('#nco').onclick=()=>{const n=layer.querySelector('#nc').value.trim();if(!n)return;(S.ccats=S.ccats||[]).includes(n)||S.ccats.push(n);save();const sel=q('#d_cat');const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n;close()}};
@@ -449,6 +449,64 @@ const rec={title,type:v('d_type'),cat,date:v('d_date'),fristLabel:v('d_fl'),fris
 S.files=S.files||[];
 if(ed){const d=S.files.find(x=>x.id===ed);Object.assign(d,rec)}else S.files.push({id:'d'+Date.now(),...rec,fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null});
 SC=null;S.tab='bills';S.bf='docs';save();render();window.scrollTo(0,0);toast('Dokument gespeichert')};
+}
+
+/* ---------- Texterkennung und Dokumenterkennung (auf dem Gerät) ---------- */
+const OCR={js:'lib/ocr/tesseract.min.js',worker:'lib/ocr/worker.min.js',core:'lib/ocr/',lang:'lib/ocr/'};
+let ocrWorker=null;
+async function ocrText(canvas,onP){
+await loadJS(OCR.js);
+if(!ocrWorker){const base=new URL('.',location.href).href;
+ocrWorker=await window.Tesseract.createWorker(['deu','fra'],1,{workerPath:base+OCR.worker,corePath:base+OCR.core,langPath:base+OCR.lang,gzip:true,logger:m=>{if(m.status==='recognizing text'&&onP)onP(m.progress)}});}
+const {data}=await ocrWorker.recognize(canvas);return data.text||'';
+}
+const MONN={januar:1,janvier:1,februar:2,février:2,fevrier:2,märz:3,maerz:3,mars:3,april:4,avril:4,mai:5,juni:6,juin:6,juli:7,juillet:7,august:8,août:8,aout:8,september:9,septembre:9,oktober:10,octobre:10,november:11,novembre:11,dezember:12,décembre:12,decembre:12};
+function findDates(t){
+const out=[];let m;
+const re1=/(\d{1,2})\s*[.\/]\s*(\d{1,2})\s*[.\/]\s*(\d{4}|\d{2})(?!\d)/g;
+while(m=re1.exec(t)){let[_,d,mo,y]=m;d=+d;mo=+mo;y=+y;if(y<100)y+=2000;if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=1990&&y<=2100)out.push({i:m.index,d:`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`})}
+const re2=/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöüéû]+)\s+(\d{4})/g;
+while(m=re2.exec(t)){const mo=MONN[m[2].toLowerCase()];if(mo){const d=+m[1];if(d>=1&&d<=31)out.push({i:m.index,d:`${m[3]}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`})}}
+return out.sort((a,b)=>a.i-b.i);
+}
+function dateNear(t,dates,re){let best=null;let m;const r=new RegExp(re.source,'gi');while(m=r.exec(t)){for(const d of dates){const dist=d.i-m.index;if(dist>=0&&dist<120&&(!best||dist<best.dist))best={...d,dist}}}return best&&best.d}
+const RULES=[
+['Rechnung',['rechnung','facture','zahlbar','fällig','zahlungsfrist','empfangsschein','zahlteil','rechnungsbetrag','rechnungsnummer','mahnung','zahlungserinnerung','montant','total chf','mwst','tva','bitte überweisen','zu bezahlen']],
+['Versicherungspolice',['police','versicherungspolice','versicherungsnachweis','versicherungsnehmer','policennummer','deckung','versicherungssumme','vertragsbeginn','selbstbehalt','assurance','preneur']],
+['Vertrag',['vertrag','vertragsparteien','vereinbarung','laufzeit','kündigungsfrist','unterzeichnet','abonnement','vertragsdauer','contrat','allgemeine geschäftsbedingungen']],
+['Lohnausweis / Lohn',['lohnausweis','lohnabrechnung','bruttolohn','nettolohn','ahv-nr','ahv/iv','arbeitgeber','salaire','gehaltsabrechnung','auszahlung lohn','bvg-beitrag']],
+['Steuerdokument',['steuererklärung','steuerverwaltung','veranlagung','steuerausweis','steuerbares einkommen','steueramt','steuerperiode','déclaration d\'impôt','wertschriftenverzeichnis']],
+['Arzt & Gesundheit',['arzt','ärztin','praxis','patient','diagnose','rezept','tarmed','tardoc','spital','behandlung','apotheke','leistungsabrechnung','zahnarzt','physiotherapie','médecin']],
+['Quittung & Garantie',['quittung','kassenbon','kaufbeleg','garantie','bar bezahlt','kartenzahlung','vielen dank für ihren einkauf','retour','ticket','beleg nr']],
+['Bank & Vorsorge',['kontoauszug','saldo','säule 3a','vorsorgekonto','pensionskasse','vorsorgeausweis','zinsausweis','depot','freizügigkeit','bvg','kontonummer']],
+['Ausweis & Behörde',['gemeinde','einwohnerkontrolle','ausweis','bewilligung','migrationsamt','verfügung','betreibung','amtlich','kanton','bundesamt','passbüro','autorité']],
+['Wohnen & Miete',['mietzins','vermieter','mieterin','mieter','nebenkosten','liegenschaft','wohnung','referenzzinssatz','mietvertrag','hauswart','verwaltung','loyer']],
+['Fahrzeug',['fahrzeug','kontrollschild','strassenverkehrsamt','fahrzeugausweis','motorfahrzeug','leasing','fahrzeugprüfung','garage','pneu','véhicule']]
+];
+const TYPECAT={'Rechnung':'Wohnen','Versicherungspolice':'Versicherung','Vertrag':'Sonstiges','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Quittung & Garantie':'Sonstiges','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug','Brief & Sonstiges':'Sonstiges'};
+const BILLCAT=[['Versicherung',['versicherung','krankenkasse','prämie','assurance']],['Telekom',['swisscom','sunrise','salt','internet','mobile','abo','telefon']],['Energie',['strom','energie','elektrizität','gas','wasser','ewz','fernwärme']],['Steuern',['steuer','steueramt','impôt']],['Gesundheit',['arzt','praxis','apotheke','spital','zahnarzt','therapie']],['Wohnen',['miete','mietzins','nebenkosten','verwaltung','liegenschaft']],['Abgaben',['serafe','abgabe','gebühr','gemeinde']]];
+function analyze(raw){
+const t=raw.replace(/\r/g,''),lo=t.toLowerCase();
+const score=RULES.map(([ty,kw])=>[ty,kw.reduce((s,k)=>s+(lo.split(k).length-1)*(k.length>8?2:1),0)]).sort((a,b)=>b[1]-a[1]);
+let type=score[0][1]>=2?score[0][0]:'Brief & Sonstiges';
+if(type!=='Rechnung'&&score.find(x=>x[0]==='Rechnung')[1]>=score[0][1]&&/zahlbar|empfangsschein|zahlteil/.test(lo))type='Rechnung';
+const lines=t.split('\n').map(l=>l.trim()).filter(l=>l.length>2&&/[A-Za-zÄÖÜäöü]{3}/.test(l));
+const org=lines.find(l=>/\b(AG|GmbH|SA|Sàrl|Versicherung|Krankenkasse|Bank|Kasse|Gemeinde|Stadt|Kanton|Praxis|Verwaltung|Genossenschaft|Stiftung|Amt)\b/.test(l)&&l.length<60);
+const issuer=(org||lines[0]||'').replace(/[|_*•]+/g,'').replace(/^[A-Za-zÄÖÜäöüé .-]{3,24}:\s*/,'').trim().slice(0,60);
+const dates=findDates(t);
+const docDate=dateNear(t,dates,/datum|date|ausgestellt|den\b|,\s*den|le\b/)||(dates[0]&&dates[0].d)||'';
+const due=dateNear(t,dates,/zahlbar bis|fällig am|fällig|zahlungsfrist|bis zum|payable jusqu|échéance|zahlbar am/);
+let due2=due;if(!due2){const m=lo.match(/(?:innert|innerhalb(?: von)?|dans les)\s+(\d{1,3})\s+(?:tagen|jours)/);if(m&&docDate){const d=parse(docDate);d.setDate(d.getDate()+ +m[1]);due2=iso(d)}}
+const frist=dateNear(t,dates,/gültig bis|ablauf|läuft ab|vertragsende|endet am|kündigung|kündbar|garantie bis|garantie|valable jusqu|expire/);
+const amts=[...t.matchAll(/(?:CHF|Fr\.?|SFr\.?)\s*([0-9'’ ]{1,9}[.,]\d{2})|([0-9'’]{1,9}[.,]\d{2})\s*(?:CHF|Fr\.)/g)].map(m=>parseFloat((m[1]||m[2]).replace(/['’ ]/g,'').replace(',','.'))).filter(x=>x>0&&x<1e6);
+const tot=lo.match(/(?:total|rechnungsbetrag|zu bezahlen|zu zahlen|betrag|montant)[^0-9]{0,25}([0-9'’]{1,9}[.,]\d{2})/);
+const amt=tot?parseFloat(tot[1].replace(/['’]/g,'').replace(',','.')):(amts.length?Math.max(...amts):null);
+const ib=t.replace(/[  ]/g,'').match(/CH\d{2}[0-9A-Z]{17}/);
+let cat=TYPECAT[type]||'Sonstiges';
+if(type==='Rechnung'){const bc=BILLCAT.find(([c,kw])=>kw.some(k=>lo.includes(k)));cat=bc?bc[0]:'Wohnen'}
+const tax=type==='Lohnausweis / Lohn'||type==='Arzt & Gesundheit'||/spende|don |säule 3a|3a-bescheinigung|weiterbildung|lohnausweis/.test(lo);
+const fl=type==='Quittung & Garantie'?'Garantie bis':/kündigen bis|kündigung bis|kündbar/.test(lo)?'Kündigen bis':type==='Ausweis & Behörde'||/gültig bis|ablauf|läuft ab|vertragsende|endet am/.test(lo)?'Läuft ab am':/kündig/.test(lo)?'Kündigen bis':'Frist bis';
+return {type,score:score[0][1],issuer,docDate,due:due2||'',frist:frist&&frist!==docDate?frist:'',fristLabel:fl,amt,iban:ib?fmtIban(ib[0]):'',cat,tax,mahnung:/mahnung|zahlungserinnerung|rappel/.test(lo),text:t};
 }
 
 /* ---------- Scannen (echt) ---------- */
@@ -465,7 +523,7 @@ if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
 await loadJS(LIB.pdfw);await loadJS(LIB.pdf);
 const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
 const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
-for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:2.6});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c)}
+out.text='';for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i);try{const tc=await pg.getTextContent();let y=null;for(const it of tc.items){const yy=it.transform&&it.transform[5];out.text+=(y!==null&&Math.abs(yy-y)>3?'\n':' ')+it.str;y=yy}out.text+='\n'}catch(e){}const vp=pg.getViewport({scale:2.6});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c)}
 }else{
 const url=URL.createObjectURL(f);
 const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Bild konnte nicht gelesen werden'));i.src=url});
@@ -510,18 +568,21 @@ step(1,qr?'ok':'none');
 if(qr){const F=SC.fields,R=SC.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])R[k]='qr';if(qr.msg)R.what='qr'}
 SC.steps[2]='run';render();
 const blob=await smallJpeg(cs[0]);SC.blob=blob;
-let ai=null;try{ai=await askAI(blob,qr)}catch(e){SC.aiErr=e.message||'KI nicht erreichbar'}
-if(ai){const F=SC.fields,R=SC.src;const set=(k,v)=>{if(v!==undefined&&v!==null&&v!==''&&!F[k]){F[k]=String(v);R[k]='ki'}};
-set('who',ai.rechnungssteller);if(/^\d{4}-\d{2}-\d{2}$/.test(ai.faelligkeit||''))set('due',ai.faelligkeit);set('what',ai.art);
-if(typeof ai.betrag==='number')set('amt',ai.betrag.toFixed(2));if(ai.iban)set('iban',fmtIban(ai.iban));set('ref',ai.referenz);
-F.cat=CATS.includes(ai.kategorie)?ai.kategorie:'';if(F.cat)R.cat='ki';F.mahnung=!!ai.mahnung;F.tax=!!ai.steuerrelevant}
-step(2,ai?'ok':'none');
+let txt=(cs.text||'').trim();
+if(txt.length<40){try{txt=await ocrText(region(cs[0],0,0,cs[0].width,cs[0].height,2000),p=>{SC.ocrP=Math.round(p*100);if(S.tab==='scan'&&!SC.done){const el=document.getElementById('ocrp');if(el)el.textContent=SC.ocrP+' %'}})}catch(e){SC.ocrErr=e.message||'Texterkennung nicht möglich';txt=''}}
+const A=txt.length>20?analyze(txt):null;SC.ana=A;
+if(A){const F=SC.fields,R=SC.src;const set=(k,v)=>{if(v!==undefined&&v!==null&&v!==''&&!F[k]){F[k]=String(v);R[k]='ki'}};
+if(qr||A.type==='Rechnung'){set('who',A.issuer);set('due',A.due);if(A.amt)set('amt',A.amt.toFixed(2));set('iban',A.iban);if(!F.cat){F.cat=A.cat;R.cat='ki'}F.mahnung=A.mahnung;F.tax=A.tax}}
+step(2,A?'ok':'none');
 SC.steps[3]='run';render();
 const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
 SC.fileKey='f'+Date.now();SC.fileType=isPdf?'pdf':'img';
 try{await idbPut(SC.fileKey,isPdf?f:blob)}catch(e){SC.fileKey=null}
 try{SC.thumb=region(cs[0],0,0,cs[0].width,cs[0].height,320).toDataURL('image/jpeg',.7)}catch(e){}
-SC.kind=qr?'bill':null;
+const A2=SC.ana;
+if(qr||(A2&&A2.type==='Rechnung'&&A2.score>=3))SC.kind='bill';
+else if(A2&&A2.type!=='Brief & Sonstiges'||A2&&A2.score>=1){SC.kind='doc';SC.dtype=A2.type;SC.auto=true;SC.fields={title:[A2.issuer,A2.type==='Brief & Sonstiges'?'':A2.type].filter(Boolean).join(' – '),type:A2.type,cat:A2.cat,date:A2.docDate,frist:A2.frist,fristLabel:A2.fristLabel,tax:A2.tax}}
+else SC.kind=null;
 step(3,'ok');
 SC.done=true;render();
 }catch(e){SC.err=e.message||String(e);render()}
@@ -534,7 +595,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><
 <label class="btn ghost w" for="file1" style="margin-top:10px;cursor:pointer">PDF oder Bild auswählen</label>
 <input type="file" id="file1" accept="image/*,application/pdf" hidden>
 <button class="btn ghost w" style="margin-top:10px" id="man">Von Hand erfassen</button></div>
-<div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Bei einer QR-Rechnung liest die App Empfänger, IBAN, Betrag und Referenz automatisch.</div><div class="on"><i>2</i>Bei anderen Dokumenten wählst du den Typ und die Kategorie, auch eigene.</div><div class="on"><i>3</i>Mit einer Frist (z. B. Kündigung oder Garantie) erinnert dich die App rechtzeitig.</div></div>
+<div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Bei einer QR-Rechnung liest die App Empfänger, IBAN, Betrag und Referenz automatisch.</div><div class="on"><i>2</i>Andere Dokumente erkennt die App selbst (Police, Vertrag, Lohnausweis …), direkt auf dem Handy und ohne Internet.</div><div class="on"><i>3</i>Mit einer Frist (z. B. Kündigung oder Garantie) erinnert dich die App rechtzeitig.</div></div>
 <p class="note" style="padding:10px 4px 0">Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild. </p></div>`;
 const pick=e=>{const f=e.target.files[0];if(f)runScan(f)};
 app.querySelector('#cam1').onchange=pick;app.querySelector('#file1').onchange=pick;
@@ -543,18 +604,18 @@ return}
 if(SC.err){app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Das hat nicht geklappt</h1></div><div class="sec"><div class="warnbox">${esc(SC.err)}</div><div class="row-btns"><button class="btn ghost" id="x">Zurück</button><button class="btn" id="m">Von Hand erfassen</button></div></div>`;
 app.querySelector('#x').onclick=()=>{SC=null;render()};app.querySelector('#m').onclick=()=>{SC={...SC,err:null,done:true,manual:true,kind:null};render()};return}
 if(!SC.done){
-const lab=['Datei öffnen','QR-Code der QR-Rechnung suchen','Text auslesen (KI)','Beleg auf dem Gerät ablegen'];
+const lab=['Datei öffnen','QR-Code der QR-Rechnung suchen','Text erkennen (auf dem Handy) <span class="s" id="ocrp"></span>','Beleg auf dem Gerät ablegen'];
 const st={ok:['on',IC.check.replace('<svg','<svg width="14" height="14"')],none:['','–'],run:['','…'],wait:['','']};
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Wird gelesen …</h1><p style="margin-top:8px;opacity:.92;overflow-wrap:anywhere">${esc(SC.name)}</p></div>
 <div class="sec"><div class="card steps">${lab.map((l,i)=>`<div class="${st[SC.steps[i]][0]}"><i>${st[SC.steps[i]][1]||i+1}</i>${l}${SC.steps[i]==='none'?' <span class="s">(nichts gefunden)</span>':''}</div>`).join('')}</div>
-<p class="note" style="padding:10px 4px 0">Das dauert meist 5 bis 20 Sekunden.</p></div>`;return}
+<p class="note" style="padding:10px 4px 0">Das dauert meist 5 bis 30 Sekunden. Alles läuft auf deinem Handy, auch ohne Internet.</p></div>`;return}
 if(!SC.kind){typeChooser();return}
 if(SC.kind==='doc'){docForm();return}
 const F=SC.fields,R=SC.src;
-const tag=k=>R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">KI, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
+const tag=k=>R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">erkannt, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
 const qrOk=SC.steps[1]==='ok',aiOk=SC.steps[2]==='ok';
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und KI haben gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Kein QR-Code gefunden, die KI hat die Rechnung gelesen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
-<form class="sec" id="cf">${SC.aiErr&&!SC.manual?`<div class="warnbox" style="margin:0 0 12px">KI nicht verfügbar: ${esc(SC.aiErr)}</div>`:''}${F.mahnung?'<div class="warnbox" style="margin:0 0 12px">Die KI hält das für eine Mahnung.</div>':''}
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und Text gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Als Rechnung erkannt (ohne QR-Code). Bitte prüfen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
+<form class="sec" id="cf">${F.mahnung?'<div class="warnbox" style="margin:0 0 12px">Das sieht nach einer Mahnung aus.</div>':''}
 ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field"><label for="c_who">Rechnungssteller ${tag('who')}</label><input id="c_who" value="${esc(F.who||'')}" autocomplete="off"></div>
@@ -720,7 +781,7 @@ const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
 });
 render();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>checkReminders(false),1500);
 }
 </script>
