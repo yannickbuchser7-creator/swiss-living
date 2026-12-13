@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swiss Living</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d5c63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Swiss Living">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f6f8,#0b1416);--card:light-dark(#fff,#132024);--ink:light-dark(#10201f,#eef4f3);--mute:light-dark(#5a6668,#9fb0b2);
+--line:light-dark(#e2e6e8,#22353a);--red:light-dark(#e8553a,#ff7a5c);--redsoft:color-mix(in srgb,var(--red) 15%,var(--card));--head:light-dark(#0d5c63,#0f3f45);--chip:light-dark(#eef1f3,#1c2c30);--ok:light-dark(#0f7a3d,#5fd18f);--oksoft:light-dark(#e3f4ea,#0f2a1a);
+--warn:light-dark(#a35a00,#f0b45a);--warnsoft:light-dark(#fdf0dc,#33240c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,8vw,40px);font-weight:800}
+h2{font-size:22px;font-weight:800}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media(min-width:520px){#app{box-shadow:0 0 0 1px var(--line)}}
+.top{background:var(--head);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 30px;border-radius:0 0 28px 28px}
+.top small{opacity:.85;font-size:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:22px}
+.cross{width:28px;height:28px;background:var(--red);border-radius:50% 50% 50% 8px;position:relative;flex:none}
+.cross::after{content:"";position:absolute;left:9px;top:7px;width:7px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.sec{padding:20px 16px 4px}
+.sec>h2{margin:0 4px 12px}
+.card{background:var(--card);border-radius:16px;border:1px solid var(--line)}
+.list .row{display:flex;gap:12px;align-items:center;padding:14px 14px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;min-height:64px}
+.list .row:last-child{border-bottom:0}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--chip)}
+.ic svg{width:20px;height:20px}
+.grow{flex:1}
+.t{font-weight:600;font-size:15px;line-height:1.3}
+.s{font-size:13px;color:var(--mute);line-height:1.35}
+.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-size:15px}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.pill.r{background:light-dark(#fde8e8,#3a1414);color:light-dark(#c62828,#ff8a80)}
+.pill.w{background:var(--warnsoft);color:var(--warn)}
+.pill.g{background:var(--oksoft);color:var(--ok)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:16px}
+.btn.alt{background:var(--chip);color:var(--ink)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.w{width:100%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 4px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--chip);padding:4px;border-radius:14px;margin:0 16px}
+.seg button{min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;justify-content:center}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current=page]{color:var(--red)}
+nav.tabs .scan{color:#fff}
+nav.tabs .scan span:first-child{color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px rgba(232,85,58,.35)}
+nav.tabs .scan span:last-child{color:var(--mute)}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
+.hero div{background:rgba(255,255,255,.12);border-radius:14px;padding:12px 12px 10px}
+.hero b{display:block;font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;font-size:30px;line-height:1;font-weight:800}
+.hero span{font-size:13px;opacity:.9}
+.note{font-size:13px;color:var(--mute);padding:10px 20px 0}
+.bars .b{display:grid;grid-template-columns:92px minmax(0,1fr) 104px;gap:10px;align-items:center;padding:7px 14px;font-size:14px}
+.bars .track{height:12px;background:var(--chip);border-radius:6px;overflow:hidden}
+.bars .fill{height:100%;border-radius:6px;background:var(--head)}
+.bars .b:first-child .fill{background:var(--red)}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:92px;padding:12px 14px 0}
+.months button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.months i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--head);opacity:1;min-height:3px}
+.months button.now i{background:var(--red);opacity:1}
+.months small{font-size:11px;color:var(--mute)}
+.mhead{font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;font-weight:800;font-size:15px;margin:18px 4px 8px;color:var(--mute)}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;padding:0}
+.chk[aria-checked=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk svg{width:16px;height:16px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:4px 12px;padding:14px;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.field{display:block;padding:10px 14px;border-bottom:1px solid var(--line)}
+.field:last-child{border-bottom:0}
+.field label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:2px}
+.field input,.field select{width:100%;border:0;background:none;font-size:16px;font-weight:600;padding:4px 0;outline-offset:4px}
+.src{font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px}
+.src.qr{background:var(--oksoft);color:var(--ok)}
+.src.ki{background:var(--warnsoft);color:var(--warn)}
+.cam{margin:16px;aspect-ratio:3/4;border-radius:22px;background:linear-gradient(160deg,#2b2b2b,#0b0b0b);position:relative;overflow:hidden;display:grid;place-items:center}
+.paper{width:72%;aspect-ratio:210/297;background:#fbfbf8;border-radius:4px;transform:rotate(-3deg);box-shadow:0 18px 40px rgba(0,0,0,.5);position:relative;padding:9% 8%}
+.paper .ln{height:6px;background:#d9d9d4;border-radius:3px;margin-bottom:7px}
+.paper .slip{position:absolute;left:0;right:0;bottom:0;height:36%;border-top:1.5px dashed #bbb;display:flex;gap:8%;padding:6% 8%}
+.qrc{width:38%;aspect-ratio:1;background:#111;position:relative;flex:none;
+background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5px 9px,#fff 9px 10px),repeating-linear-gradient(0deg,#111 0 4px,#fff 4px 6px,#111 6px 7px,#fff 7px 10px);background-blend-mode:multiply}
+.qrc::after{content:"";position:absolute;width:26%;height:26%;left:37%;top:37%;background:#fff;box-shadow:inset 0 0 0 3px #111}
+.qrc::before{content:"";position:absolute;width:12%;height:12%;left:44%;top:44%;background:var(--red);z-index:1}
+.frame{position:absolute;inset:12% 10%;border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.25)}
+.frame::before,.frame::after{content:"";position:absolute;inset:0;border:3px solid #fff;border-radius:18px;clip-path:polygon(0 0,22% 0,22% 3px,3px 3px,3px 22%,0 22%,0 78%,3px 78%,3px calc(100% - 3px),22% calc(100% - 3px),22% 100%,78% 100%,78% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 78%,100% 78%,100% 22%,calc(100% - 3px) 22%,calc(100% - 3px) 3px,78% 3px,78% 0,100% 0,100% 100%,0 100%)}
+.scanline{position:absolute;left:10%;right:10%;height:3px;background:var(--red);box-shadow:0 0 12px var(--red);top:12%;animation:sc 2s ease-in-out infinite alternate}
+@keyframes sc{to{top:86%}}
+@media(prefers-reduced-motion:reduce){.scanline{animation:none;top:50%}}
+.camtxt{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:14px;font-weight:600}
+.steps{padding:6px 14px}
+.steps div{display:flex;gap:12px;align-items:center;padding:10px 0;font-weight:600;font-size:15px;color:var(--mute)}
+.steps div.on{color:var(--ink)}
+.steps div i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;flex:none}
+.steps div.on i{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt button{min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:600;padding:10px;text-align:left;font-size:15px}
+.opt button[aria-pressed=true]{border-color:var(--red);background:var(--redsoft)}
+.prog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 26px}
+.prog i{height:5px;border-radius:3px;background:rgba(255,255,255,.35)}
+.prog i.on{background:var(--red)}
+.sel{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:20;max-width:90%;text-align:center}
+.search{margin:12px 16px 0;display:block}
+.search input{width:100%;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);font-size:15px}
+.invoice{background:#fff;color:#111;border-radius:10px;padding:20px;font-size:13px;line-height:1.45;border:1px solid var(--line)}
+.invoice .slip{display:flex;gap:16px;border-top:1.5px dashed #bbb;margin-top:18px;padding-top:14px;align-items:flex-start}
+.invoice .qrc{width:96px}
+.legal{font-size:13px;color:var(--mute);padding:18px 20px 8px;line-height:1.45}
+.row-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px}
+.sw button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;min-height:44px}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.sw span{display:flex;width:44px;height:28px;border-radius:8px;overflow:hidden}.sw span i{flex:1}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-weight:600}
+.pick input{width:52px;height:40px;border:0;padding:0;background:none;cursor:pointer}
+.av{display:flex}.av .ic{width:30px;height:30px;font-size:13px;border:2px solid var(--card);margin-left:-8px}.av .ic:first-child{margin-left:0}
+.brand .gear{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;margin-block:-8px}.brand .gear svg{width:22px;height:22px}
+.menu .row .t{font-weight:600}.chev{color:var(--mute);font-size:20px}
+.src{background:var(--chip);color:var(--mute)}.src.qr,.src.ki{}
+.warnbox{background:var(--warnsoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:500;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"><p class="empty">Wird geladen …</p></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<div id="layer"></div>
+<script>
+{
+const KEY='swissliving-proto-v1';
+const MS=864e5;
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const plus=n=>iso(new Date(today().getTime()+n*MS));
+const days=s=>Math.round((parse(s)-today())/MS);
+const nextDate=(m,d)=>{const t=today();let x=new Date(t.getFullYear(),m-1,d);if(x<t)x=new Date(t.getFullYear()+1,m-1,d);return iso(x)};
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const fmtD=s=>{const d=parse(s);return `${d.getDate()}. ${MON[d.getMonth()]}${d.getMonth()===4?'':'.'} ${d.getFullYear()}`};
+const chf=n=>'CHF '+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rel=s=>{const n=days(s);if(n===0)return'heute';if(n===1)return'morgen';if(n===-1)return'gestern';return n>0?`in ${n} Tagen`:`vor ${-n} Tagen`};
+
+const KANTONE=['Aargau','Appenzell Ausserrhoden','Appenzell Innerrhoden','Basel-Landschaft','Basel-Stadt','Bern','Freiburg','Genf','Glarus','Graubünden','Jura','Luzern','Neuenburg','Nidwalden','Obwalden','Schaffhausen','Schwyz','Solothurn','St. Gallen','Tessin','Thurgau','Uri','Waadt','Wallis','Zug','Zürich'];
+
+const P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+const IC={
+home:P+'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
+bill:P+'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+scan:P+'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 12h8"/></svg>',
+cal:P+'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+user:P+'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+gear:P+'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+lock:P+'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
+bell:P+'<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 004 0"/></svg>',
+paint:P+'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 010-6h2"/></svg>',
+globe:P+'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+Wohnen:P+'<path d="M3 11l9-7 9 7"/><path d="M9 21v-6h6v6"/></svg>',
+Versicherung:P+'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg>',
+Gesundheit:P+'<path d="M12 6v12M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>',
+Telekom:P+'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+Energie:P+'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+Steuern:P+'<path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6"/></svg>',
+Abgaben:P+'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg>',
+Vorsorge:P+'<path d="M12 21c5-3 8-6 8-10a4 4 0 00-8-2 4 4 0 00-8 2c0 4 3 7 8 10z"/></svg>',
+Krankenkasse:P+'<path d="M12 6v12M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>',
+Ausweise:P+'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg>',
+Fahrzeug:P+'<path d="M5 16l1.5-6h11L19 16"/><rect x="3" y="16" width="18" height="3" rx="1"/><circle cx="7" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>',
+Familie:P+'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c1-4 3-6 6-6s5 2 6 6M14 20c.5-3 2-4.5 3-4.5s3 1.5 4 4.5"/></svg>'
+};
+const CATS=['Wohnen','Versicherung','Gesundheit','Telekom','Energie','Steuern','Abgaben'];
+
+/* Beispiel-Rechnungen, Daten relativ zu heute */
+function seedBills(onb){
+const b=[
+{id:'b1',who:'NetzPlus AG',what:'Internet & Mobile, Dezember',cat:'Telekom',amt:79.90,due:plus(3),rec:true},
+{id:'b2',who:'Energie Rheintal AG',what:'Strom, 4. Quartal',cat:'Energie',amt:186.35,due:plus(-2),rec:true},
+{id:'b3',who:'Zahnarztpraxis am Rhein',what:'Kontrolle und Dentalhygiene',cat:'Gesundheit',amt:240.00,due:plus(-9),mahnung:true,tax:true},
+{id:'b4',who:'Alpina Krankenkasse',what:'Prämie Januar (Grund- und Zusatzversicherung)',cat:'Versicherung',amt:389.40,due:plus(17),rec:true},
+{id:'b5',who:'Gemeinde Steueramt',what:'Provisorische Steuerrate',cat:'Steuern',amt:1200.00,due:plus(25)},
+{id:'b6',who:'Haushaltabgabe Radio/TV',what:'Jahresrechnung',cat:'Abgaben',amt:335.00,due:plus(40)},
+{id:'p1',who:'Alpina Krankenkasse',what:'Prämie Dezember',cat:'Versicherung',amt:389.40,due:plus(-14),paid:plus(-16),rec:true},
+{id:'p2',who:'NetzPlus AG',what:'Internet & Mobile, November',cat:'Telekom',amt:79.90,due:plus(-27),paid:plus(-29),rec:true},
+{id:'p3',who:'Mobilia Versicherung',what:'Hausrat und Privathaftpflicht',cat:'Versicherung',amt:318.60,due:plus(-35),paid:plus(-38)},
+{id:'p4',who:'Apotheke Dorfplatz',what:'Medikamente',cat:'Gesundheit',amt:64.80,due:plus(-44),paid:plus(-50),tax:true},
+{id:'p5',who:'Energie Rheintal AG',what:'Strom, 3. Quartal',cat:'Energie',amt:171.20,due:plus(-72),paid:plus(-75),rec:true}
+];
+if(onb.wohnen==='Miete'){b.unshift({id:'b0',who:'Muster Immobilien AG',what:'Mietzins Januar inkl. Nebenkosten',cat:'Wohnen',amt:1650.00,due:plus(18),rec:true});b.push({id:'p0',who:'Muster Immobilien AG',what:'Mietzins Dezember inkl. Nebenkosten',cat:'Wohnen',amt:1650.00,due:plus(-13),paid:plus(-15),rec:true})}
+if(onb.wohnen==='Eigentum'){b.unshift({id:'b0',who:'Regionalbank Hypotheken',what:'Hypothekarzins, Semester',cat:'Wohnen',amt:2140.00,due:plus(18)})}
+if(onb.auto){b.push({id:'b7',who:'Strassenverkehrsamt',what:'Motorfahrzeugsteuer',cat:'Steuern',amt:412.00,due:plus(33)})}
+return b.map(x=>({iban:'CH44 3199 9123 0008 8901 2',ref:'21 00000 00003 13947 14300 09017',...x}));
+}
+
+/* Persönlicher Fristenkalender aus den Onboarding-Angaben */
+function fristen(o){
+const y=today().getFullYear();
+const ag=o.kanton==='Aargau';
+const L=[
+{id:'f3a',cat:'Vorsorge',t:'Säule 3a einzahlen',d:nextDate(12,31),n:`Gutschrift muss im laufenden Jahr erfolgen; Banken haben oft einen früheren Annahmeschluss. Maximalbetrag 2026 mit Pensionskasse: CHF 7'258.`},
+{id:'fbel',cat:'Steuern',t:'Belege für die Steuererklärung sammeln',d:nextDate(2,15),n:'Lohnausweis, 3a-Bescheinigung, Krankheitskosten, Spenden, Weiterbildung.',ex:true},
+{id:'fst',cat:'Steuern',t:'Steuererklärung einreichen',d:nextDate(3,31),n:ag?'Kanton Aargau, Unselbstständige: 31. März. Bis 30. Juni gibt es laut Kanton keine Mahnung, ein Gesuch ist bis dahin nicht nötig.':`Kanton ${o.kanton}: Frist ist je Kanton verschieden. Datum hier ist ein Beispiel und muss noch geprüft werden.`,ex:!ag},
+{id:'fkkp',cat:'Krankenkasse',t:'Neue Krankenkassenprämien vergleichen',d:nextDate(10,1),n:'Die neuen Prämien werden jeweils Ende September bekannt. Guter Moment für Franchise und Modell.'},
+{id:'fkkk',cat:'Krankenkasse',t:'Letzter Termin: Kündigung Grundversicherung',d:nextDate(11,30),n:'Die Kündigung muss bis 30. November beim Versicherer eintreffen (Wechsel per 1. Januar). Bedingungen je Modell prüfen.'},
+];
+const D=S.docs||{};
+[['id','Identitätskarte läuft ab'],['pass','Pass läuft ab'],['bew','Aufenthaltsbewilligung läuft ab']].forEach(([k,t])=>{if(D[k])L.push({id:'fd_'+k+D[k],cat:'Ausweise',t,d:D[k],n:'Erneuerung früh genug bei Gemeinde oder Passbüro beantragen.'})});
+(S.custom||[]).forEach(c=>L.push({id:c.id,cat:c.cat||'Eigene',t:c.t,d:c.d,n:c.n||'Eigene Frist',own:true}));
+if(o.wohnen==='Miete'){
+L.push({id:'fref',cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(3,2),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich. Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true});
+}
+if(o.auto){
+L.push({id:'fvig',cat:'Fahrzeug',t:`Autobahnvignette ${new Date(parse(nextDate(1,31))).getFullYear()}`,d:nextDate(1,31),n:'Die Vignette des Vorjahres gilt bis 31. Januar.'});
+L.push({id:'frs',cat:'Fahrzeug',t:'Sommerreifen montieren',d:nextDate(4,10),n:'Faustregel «von O bis O»: Oktober bis Ostern Winterreifen.',ex:true});
+L.push({id:'frw',cat:'Fahrzeug',t:'Winterreifen montieren',d:nextDate(10,15),n:'Faustregel «von O bis O».',ex:true});
+}
+
+if(o.familie==='Paar'||o.familie==='Familie mit Kindern')L.push({id:'fp3a',cat:'Vorsorge',t:'Säule 3a der Partnerin oder des Partners',d:nextDate(12,31),n:'Jede erwerbstätige Person kann ein eigenes 3a-Konto füllen.'});
+return L.filter(f=>days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
+}
+
+const THEMES=[['Petrol','#0d5c63','#e8553a'],['Ozean','#1d4ed8','#f97316'],['Aubergine','#5b2a5e','#f0629a'],['Wald','#1f5137','#f2b705'],['Graphit','#2b2f36','#3fb8af'],['Bordeaux','#7a1f2b','#f4a259']];
+const applyTheme=()=>{const t=S.theme||{};const st=document.documentElement.style;if(t.head){st.setProperty('--head',t.head)}else st.removeProperty('--head');if(t.acc){st.setProperty('--red',t.acc)}else st.removeProperty('--red')};
+const ROLES={'Verwalten':'Sieht und bearbeitet alle Rechnungen und Fristen','Ansehen':'Sieht alles, kann nichts ändern','Kind':'Sieht nur eigene Fristen, z. B. Ausweise'};
+const MCOL=['#3b82f6','#e05297','#f59e0b','#10b981','#8b5cf6'];
+const mem=()=>S.members||(S.members=[{id:'me',name:'Du',role:'Verwalten',st:'aktiv'}]);
+const avatar=(m,i)=>`<span class="ic" style="background:${MCOL[i%MCOL.length]};color:#fff;font-weight:800;border-radius:50%">${esc(m.name.slice(0,1).toUpperCase())}</span>`;
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.v)S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+applyTheme();
+const app=document.getElementById('app'),tabs=document.getElementById('tabs'),layer=document.getElementById('layer');
+
+function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2400)}
+
+const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
+const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)} · ${rel(f.d)}${f.ex?' · <span class="pill">Beispiel</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
+
+/* ---------- Onboarding ---------- */
+const OQ=[
+{k:'kanton',q:'In welchem Kanton wohnst du?',h:'Steuerfristen und einige Regeln sind je Kanton verschieden.'},
+{k:'wohnen',q:'Wie wohnst du?',h:'Daraus entstehen Erinnerungen zu Miete, Kündigung und Nebenkosten.',o:['Miete','Eigentum','Bei den Eltern','WG']},
+{k:'auto',q:'Hast du ein Auto?',h:'Dann erinnern wir an Vignette, MFK und Reifenwechsel.',o:['Ja','Nein']},
+{k:'familie',q:'Wie lebst du?',h:'Für Paare und Familien gibt es zusätzliche Fristen.',o:['Allein','Paar','Familie mit Kindern']}
+];
+function onboarding(){
+tabs.hidden=true;
+const st=S.step,d=S.draft;
+if(st===0){app.innerHTML=`<div class="top" style="min-height:62vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Rechnungen und Fristen an einem Ort.</h1><p style="margin-top:14px;font-size:17px;opacity:.92">Rechnung fotografieren, bestätigen, fertig. Dazu dein persönlicher Kalender für Krankenkasse, 3a, Steuern und Ausweise.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
+app.querySelector('#go').onclick=()=>{S.step=1;save();render()};return}
+const Q=OQ[st-1];
+const val=Q.k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[Q.k]||'');
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><div class="prog">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div><small>Schritt ${st} von 4</small><h1 style="margin-top:6px">${Q.q}</h1></div>
+<div class="sec"><p class="s" style="margin:0 4px 14px;font-size:15px">${Q.h}</p>
+${Q.o?`<div class="opt">${Q.o.map(x=>`<button aria-pressed="${val===x}" data-v="${x}">${x}</button>`).join('')}</div>`:`<select class="sel" id="kt" aria-label="Kanton"><option value="">Kanton wählen</option>${KANTONE.map(k=>`<option ${val===k?'selected':''}>${k}</option>`).join('')}</select>`}
+<div class="row-btns" style="margin-top:28px"><button class="btn ghost" id="back">Zurück</button><button class="btn" id="next" ${val?'':'disabled style="opacity:.45"'}>${st===4?'Kalender erstellen':'Weiter'}</button></div></div>`;
+const set=v=>{if(Q.k==='auto')d.auto=v==='Ja';else d[Q.k]=v;save();render()};
+app.querySelectorAll('.opt button').forEach(b=>b.onclick=()=>set(b.dataset.v));
+const kt=app.querySelector('#kt');if(kt)kt.onchange=()=>set(kt.value);
+app.querySelector('#back').onclick=()=>{S.step--;save();render()};
+app.querySelector('#next').onclick=()=>{if(!val)return;if(st<4){S.step++;save();render();return}
+S.onb={...d};S.bills=S.bills||[];S.tab='home';save();render();toast(`${fristen(S.onb).length} Fristen für dich angelegt`)};
+}
+
+/* ---------- Start ---------- */
+function home(){
+const o=S.onb,open=S.bills.filter(b=>!b.paid);
+const over=open.filter(b=>days(b.due)<0),week=open.filter(b=>days(b.due)>=0&&days(b.due)<=7);
+const F=fristen(o).filter(f=>!S.done[f.id]);
+const items=[...open.map(b=>({k:'b',d:b.due,b})),...F.filter(f=>days(f.d)<=45).map(f=>({k:'f',d:f.d,f}))].sort((a,b)=>a.d<b.d?-1:1).slice(0,7);
+const t=today(),m=t.getMonth(),yy=t.getFullYear();
+const inMonth=S.bills.filter(b=>{const d=parse(b.due);return b.rec&&d.getMonth()===m&&d.getFullYear()===yy||b.rec&&b.cat==='Wohnen'&&!b.paid});
+const by={};S.bills.filter(b=>b.rec).forEach(b=>{by[b.cat]=Math.max(by[b.cat]||0,b.cat==='Energie'?b.amt/3:b.amt)});
+const fx=Object.entries(by).sort((a,b)=>b[1]-a[1]),tot=fx.reduce((s,x)=>s+x[1],0),mx=fx.length?fx[0][1]:1;
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
+<div class="hero"><div><b>${over.length}</b><span>überfällig</span></div><div><b>${week.length}</b><span>diese Woche</span></div><div><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
+<div class="sec"><h2>Als Nächstes</h2><div class="card list">${items.map(i=>i.k==='b'?billRow(i.b):fristRow(i.f)).join('')||(S.bills.length?'<p class="empty">Alles erledigt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
+<div class="sec"><h2>Fixkosten pro Monat</h2><div class="card bars" style="padding:8px 0">${fx.map(([c,v])=>`<div class="b"><span>${c}</span><span class="track"><span class="fill" style="display:block;width:${(v/mx*100).toFixed(0)}%"></span></span><span class="amt" style="font-size:14px">${chf(v)}</span></div>`).join('')}
+<div class="b" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><b>Total</b><span></span><b class="amt">${chf(tot)}</b></div></div>
+<p class="note">Aus wiederkehrenden Rechnungen geschätzt. Strom pro Quartal ist auf den Monat umgerechnet.</p></div>
+<div class="sec"><div class="card" style="padding:16px;display:flex;gap:14px;align-items:center"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.Vorsorge}</span><span class="grow"><span class="t">Hinweis Säule 3a</span><br><span class="s">Einzahlungen zählen nur, wenn sie bis Ende Jahr gutgeschrieben sind. ${rel(nextDate(12,31))[0].toUpperCase()+rel(nextDate(12,31)).slice(1)} ist Jahresende.</span></span></div>
+<p class="note">Allgemeine Hinweise, keine Finanz-, Steuer- oder Versicherungsberatung.</p></div>`;
+}
+
+/* ---------- Rechnungen ---------- */
+function bills(){
+const f=S.bf,q=(S.q||'').toLowerCase();
+let L=S.bills.filter(b=>f==='offen'?!b.paid:f==='bezahlt'?b.paid:b.tax);
+if(q)L=L.filter(b=>(b.who+' '+b.what+' '+b.cat).toLowerCase().includes(q));
+L.sort((a,b)=>f==='offen'?(a.due<b.due?-1:1):((b.paid||b.due)<(a.paid||a.due)?-1:1));
+const sum=L.reduce((s,b)=>s+b.amt,0);
+let body='';
+if(f==='offen')body=`<div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>`;
+else{const g={};L.forEach(b=>{const d=parse(b.paid||b.due),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
+body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join('')||'<p class="empty">Noch nichts hier.</p>'}
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Rechnungen</h1><p style="margin-top:8px;opacity:.92">${L.length} ${f==='offen'?'offen':f==='bezahlt'?'im Archiv':'für die Steuern markiert'} · ${chf(sum)}</p></div>
+<div style="height:14px"></div><div class="seg" role="group" aria-label="Ansicht">${[['offen','Offen'],['bezahlt','Archiv'],['steuer','Steuer-Ordner']].map(([k,l])=>`<button aria-pressed="${f===k}" data-bf="${k}">${l}</button>`).join('')}</div>
+<label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Rechnungen suchen"></label>
+<div class="sec" style="padding-top:12px">${body}</div>
+${f==='steuer'?'<p class="note">Belege mit Steuer-Markierung werden später als Jahres-Export angeboten. Ob ein Abzug möglich ist, hängt von Kanton und Situation ab.</p>':''}`;
+app.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{S.bf=b.dataset.bf;save();render()});
+const qi=app.querySelector('#q');qi.oninput=()=>{S.q=qi.value;const p=qi.selectionStart;render();const n=app.querySelector('#q');n.focus();n.setSelectionRange(p,p)};
+}
+
+function openBill(id){
+const b=S.bills.find(x=>x.id===id);if(!b)return;const [l,c]=status(b);
+const sameWho=S.bills.filter(x=>x.who===b.who&&x.id!==b.id&&x.paid);
+const prev=sameWho.length?sameWho[0]:null;
+const dev=prev&&Math.abs(prev.amt-b.amt)/prev.amt>0.05;
+sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${IC[b.cat]||IC.bill}</span><div class="grow"><h2>${esc(b.who)}</h2><p class="s">${esc(b.what||'')}</p></div></div>
+<p style="font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;font-weight:800;font-size:40px;margin:16px 0 4px">${chf(b.amt)}</p><span class="pill ${c}">${l}</span>${b.rec?' <span class="pill">wiederkehrend</span>':''}${b.tax?' <span class="pill">Steuer-Ordner</span>':''}
+${b.mahnung?'<div class="warnbox">Das ist eine Mahnung. Bitte möglichst rasch bezahlen, damit keine weiteren Gebühren anfallen.</div>':''}
+${dev?`<div class="warnbox">Betrag weicht vom letzten Mal ab (${chf(prev.amt)}).</div>`:''}
+<div class="card" style="margin-top:14px"><dl class="kv"><dt>Fällig</dt><dd>${fmtD(b.due)} (${rel(b.due)})</dd>${b.paid?`<dt>Bezahlt</dt><dd>${fmtD(b.paid)}${b.via?' mit '+b.via:''}</dd>`:''}<dt>Zuständig</dt><dd>${esc((mem().find(m=>m.id===(b.who2||'me'))||mem()[0]).name)}</dd><dt>Kategorie</dt><dd>${b.cat}</dd><dt>IBAN</dt><dd>${esc(b.iban||'–')}</dd><dt>Referenz</dt><dd>${esc(b.ref||'–')}</dd></dl>${b.paid?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px">${[['IBAN',b.iban],['Referenz',b.ref],['Betrag',b.amt.toFixed(2)]].filter(x=>x[1]).map(([l,v])=>`<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-copy="${esc(v)}">${l} kopieren</button>`).join('')}</div>`}</div>
+${b.paid?'':`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow"><span class="t">Erinnerung</span><br><span class="s">Mitteilung auf diesem Gerät</span></span><select class="sel" id="rem" style="width:auto;min-height:44px" aria-label="Erinnerung">${['3 Tage vorher','1 Tag vorher','Am Fälligkeitstag','Keine'].map(x=>`<option ${b.rem===x?'selected':''}>${x}</option>`).join('')}</select></div></div>`}
+${mem().length>1&&!b.paid?`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Wer bezahlt?</span><select class="sel" id="asg" style="width:auto;min-height:44px" aria-label="Zuständig">${mem().filter(m=>m.role==='Verwalten').map(m=>`<option value="${m.id}" ${(b.who2||'me')===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>`:''}
+<div class="row-btns"><button class="btn alt" id="pdf">Beleg ansehen</button><button class="btn alt" id="tax">${b.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
+${b.paid?'':'<div class="row-btns"><button class="btn" id="pay_e">Bezahlt (E-Banking)</button><button class="btn" style="background:#111;color:#fff" id="pay_t">Bezahlt (TWINT)</button></div>'}
+${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als offen markieren</button>':''}<button class="btn ghost w" style="margin-top:10px" id="rmb">Rechnung löschen</button>
+${b.paid?'':'<p class="note" style="padding:10px 4px 0">Die App überweist kein Geld. Kopiere IBAN, Referenz und Betrag oder scanne die Rechnung direkt in TWINT bzw. im E-Banking und hake sie danach hier ab.</p>'}`);
+layer.querySelectorAll('[data-copy]').forEach(c=>c.onclick=()=>{navigator.clipboard?.writeText(c.dataset.copy.replace(/ /g,'')).then(()=>toast('Kopiert, im E-Banking einfügen'),()=>toast('Kopieren nicht möglich'))});
+const ag=layer.querySelector('#asg');if(ag)ag.onchange=()=>{b.who2=ag.value;save();toast('Zuständig: '+ag.selectedOptions[0].textContent)};
+const r=layer.querySelector('#rem');if(r)r.onchange=()=>{b.rem=r.value;save();toast('Erinnerung: '+r.value)};
+layer.querySelector('#tax').onclick=()=>{b.tax=!b.tax;save();close();render();openBill(id)};
+const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefined:iso(today());b.via=undefined;save();close();render();toast(b.paid?'Als bezahlt markiert und archiviert':'Wieder offen')};
+const markPaid=v=>{b.paid=iso(today());b.via=v;save();close();render();toast('Als bezahlt archiviert')};
+const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid('E-Banking');const pt=layer.querySelector('#pay_t');if(pt)pt.onclick=()=>markPaid('TWINT');
+layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
+layer.querySelector('#pdf').onclick=()=>{if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
+<div class="slip"><div class="qrc"></div><div style="font-size:12px"><b>Konto / Zahlbar an</b><br>${b.iban}<br>${esc(b.who)}<br><b>Referenz</b><br>${b.ref}<br><b>Betrag</b><br>${chf(b.amt)}</div></div></div><p class="note" style="padding:10px 4px 0">Beispielrechnung, kein echter Beleg.</p><button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)}};
+}
+
+/* ---------- Scannen (echt) ---------- */
+const LIB={qr:'lib/jsQR.js',pdf:'lib/pdf.min.js',pdfw:'lib/pdf.worker.min.js'};
+const loaded={};
+const loadJS=u=>loaded[u]||(loaded[u]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete loaded[u];no(new Error('Bibliothek nicht geladen'))};document.head.append(e)}));
+let SC=null; /* laufender Scan: {name,steps,fields,src,blob,assetId,err} */
+const cap={};
+const useCap=n=>cap[n]||(cap[n]=(window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null)));
+
+async function fileToCanvases(f){
+const out=[];
+if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+await loadJS(LIB.pdfw);await loadJS(LIB.pdf);
+const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
+const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:2.6});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c)}
+}else{
+const url=URL.createObjectURL(f);
+const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Bild konnte nicht gelesen werden'));i.src=url});
+const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));
+const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);out.push(c);
+}
+return out;
+}
+function region(c,x,y,w,h,max){const k=Math.min(1,max/Math.max(w,h));const o=document.createElement('canvas');o.width=Math.round(w*k);o.height=Math.round(h*k);o.getContext('2d').drawImage(c,x,y,w,h,0,0,o.width,o.height);return o}
+function findQR(cs){
+for(const c of cs){const W=c.width,H=c.height;
+const tries=[[0,0,W,H,1600],[0,H*.45,W,H*.55,1600],[0,H*.55,W*.5,H*.45,1400],[0,0,W,H,900],[0,H*.5,W,H*.5,2400]];
+for(const [x,y,w,h,m] of tries){const r=region(c,x,y,w,h,m);const d=r.getContext('2d').getImageData(0,0,r.width,r.height);const q=window.jsQR(d.data,r.width,r.height,{inversionAttempts:'attemptBoth'});if(q&&q.data&&q.data.startsWith('SPC'))return q.data;}
+}
+return null;
+}
+const fmtIban=s=>s.replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim();
+const fmtRef=(t,s)=>{s=(s||'').replace(/\s/g,'');if(t==='QRR'&&s.length===27)return s.slice(0,2)+' '+s.slice(2).replace(/(.{5})/g,'$1 ').trim();return s.replace(/(.{4})/g,'$1 ').trim()};
+function parseSPC(txt){
+const L=txt.split(/\r?\n/);if(L[0]!=='SPC')return null;
+const name=L[5]||'',amt=parseFloat(L[18]);
+return {iban:fmtIban(L[3]||''),who:name,town:[L[8],L[9]].filter(Boolean).join(' '),amt:isNaN(amt)?null:amt,ccy:L[19]||'CHF',ref:fmtRef(L[27],L[28]),msg:L[29]||'',bill:L[31]||''};
+}
+async function smallJpeg(c){const r=region(c,0,0,c.width,c.height,1600);return await new Promise(ok=>r.toBlob(ok,'image/jpeg',.85))}
+async function askAI(blob,qr){
+const sample=await useCap('sample');if(!sample)return null;/* KI folgt über eigenen Server */
+try{const lim=await sample.limits?.();if(lim&&!lim.images)return null}catch(e){}
+const prompt=`Du liest eine Schweizer Rechnung auf dem Bild. ${qr?'Aus dem QR-Code sind bereits bekannt: Empfänger '+qr.who+', Betrag '+(qr.amt??'offen')+'. ':''}Antworte NUR mit JSON, ohne weiteren Text, in diesem Format:
+{"rechnungssteller":"Firmenname","faelligkeit":"YYYY-MM-DD oder leer","art":"kurze Beschreibung, z. B. Strom 4. Quartal","kategorie":"eine von: Wohnen, Versicherung, Gesundheit, Telekom, Energie, Steuern, Abgaben","betrag":Zahl oder null,"iban":"IBAN oder leer","referenz":"Referenz oder leer","mahnung":true oder false,"steuerrelevant":true oder false}
+Fälligkeit: nimm das Datum «zahlbar bis» oder «fällig am». Steht nur «zahlbar innert 30 Tagen», rechne ab Rechnungsdatum. Heute ist ${iso(today())}. Steuerrelevant sind z. B. Arzt-, Zahnarzt- und Apothekenrechnungen, Spenden, Weiterbildung.`;
+const r=await sample(prompt,{images:[blob],modelTier:'default'});
+const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('KI-Antwort nicht lesbar');
+return JSON.parse(m[0]);
+}
+async function runScan(f){
+SC={name:f.name||'Foto',steps:['run','wait','wait','wait'],fields:{},src:{}};render();
+const step=(i,v)=>{SC.steps[i]=v;if(S.tab==='scan')render()};
+try{
+const cs=await fileToCanvases(f);step(0,'ok');
+let qr=null;try{await loadJS(LIB.qr);const t=findQR(cs);qr=t&&parseSPC(t)}catch(e){}
+step(1,qr?'ok':'none');
+if(qr){const F=SC.fields,R=SC.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])R[k]='qr';if(qr.msg)R.what='qr'}
+SC.steps[2]='run';render();
+const blob=await smallJpeg(cs[0]);SC.blob=blob;
+let ai=null;try{ai=await askAI(blob,qr)}catch(e){SC.aiErr=e.message||'KI nicht erreichbar'}
+if(ai){const F=SC.fields,R=SC.src;const set=(k,v)=>{if(v!==undefined&&v!==null&&v!==''&&!F[k]){F[k]=String(v);R[k]='ki'}};
+set('who',ai.rechnungssteller);if(/^\d{4}-\d{2}-\d{2}$/.test(ai.faelligkeit||''))set('due',ai.faelligkeit);set('what',ai.art);
+if(typeof ai.betrag==='number')set('amt',ai.betrag.toFixed(2));if(ai.iban)set('iban',fmtIban(ai.iban));set('ref',ai.referenz);
+F.cat=CATS.includes(ai.kategorie)?ai.kategorie:'';if(F.cat)R.cat='ki';F.mahnung=!!ai.mahnung;F.tax=!!ai.steuerrelevant}
+step(2,ai?'ok':'none');
+SC.steps[3]='run';render();
+const assets=await useCap('assets');
+if(assets){try{const a=await assets.upload(f.type==='application/pdf'?f:blob);SC.asset=a.id;SC.assetType=f.type==='application/pdf'?'pdf':'img'}catch(e){}}
+if(!SC.asset){try{SC.thumb=region(cs[0],0,0,cs[0].width,cs[0].height,700).toDataURL('image/jpeg',.7)}catch(e){}}
+step(3,'ok');
+SC.done=true;render();
+}catch(e){SC.err=e.message||String(e);render()}
+}
+function scan(){
+if(!SC){
+app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Rechnung erfassen</h1><p style="margin-top:8px;opacity:.92">Fotografiere die ganze Rechnung mit dem Zahlteil, oder wähle ein PDF.</p></div>
+<div class="sec"><label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>
+<input type="file" id="cam1" accept="image/*" capture="environment" hidden>
+<label class="btn ghost w" for="file1" style="margin-top:10px;cursor:pointer">PDF oder Bild auswählen</label>
+<input type="file" id="file1" accept="image/*,application/pdf" hidden>
+<button class="btn ghost w" style="margin-top:10px" id="man">Von Hand erfassen</button></div>
+<div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Der QR-Code der QR-Rechnung liefert Empfänger, IBAN, Betrag und Referenz.</div><div class="on"><i>2</i>Fälligkeit und Kategorie ergänzt du kurz selbst. Automatisches Auslesen per KI wird als Nächstes aktiviert.</div><div class="on"><i>3</i>Du prüfst alles und bestätigst mit einem Tipp.</div></div>
+<p class="note" style="padding:10px 4px 0">Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild. </p></div>`;
+const pick=e=>{const f=e.target.files[0];if(f)runScan(f)};
+app.querySelector('#cam1').onchange=pick;app.querySelector('#file1').onchange=pick;
+app.querySelector('#man').onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true};render()};
+return}
+if(SC.err){app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Das hat nicht geklappt</h1></div><div class="sec"><div class="warnbox">${esc(SC.err)}</div><div class="row-btns"><button class="btn ghost" id="x">Zurück</button><button class="btn" id="m">Von Hand erfassen</button></div></div>`;
+app.querySelector('#x').onclick=()=>{SC=null;render()};app.querySelector('#m').onclick=()=>{SC={...SC,err:null,done:true,manual:true};render()};return}
+if(!SC.done){
+const lab=['Datei öffnen','QR-Code der QR-Rechnung suchen','Text auslesen (KI)','Beleg ablegen'];
+const st={ok:['on',IC.check.replace('<svg','<svg width="14" height="14"')],none:['','–'],run:['','…'],wait:['','']};
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Wird gelesen …</h1><p style="margin-top:8px;opacity:.92;overflow-wrap:anywhere">${esc(SC.name)}</p></div>
+<div class="sec"><div class="card steps">${lab.map((l,i)=>`<div class="${st[SC.steps[i]][0]}"><i>${st[SC.steps[i]][1]||i+1}</i>${l}${SC.steps[i]==='none'?' <span class="s">(nichts gefunden)</span>':''}</div>`).join('')}</div>
+<p class="note" style="padding:10px 4px 0">Das dauert meist 5 bis 20 Sekunden.</p></div>`;return}
+const F=SC.fields,R=SC.src;
+const tag=k=>R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">KI, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
+const qrOk=SC.steps[1]==='ok',aiOk=SC.steps[2]==='ok';
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und KI haben gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Kein QR-Code gefunden, die KI hat die Rechnung gelesen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
+<form class="sec" id="cf">${SC.aiErr&&!SC.manual?`<div class="warnbox" style="margin:0 0 12px">KI nicht verfügbar: ${esc(SC.aiErr)}</div>`:''}${F.mahnung?'<div class="warnbox" style="margin:0 0 12px">Die KI hält das für eine Mahnung.</div>':''}
+${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
+<div class="card">
+<div class="field"><label for="c_who">Rechnungssteller ${tag('who')}</label><input id="c_who" value="${esc(F.who||'')}" autocomplete="off"></div>
+<div class="field"><label for="c_amt">Betrag CHF ${tag('amt')}</label><input id="c_amt" inputmode="decimal" value="${esc(F.amt||'')}"></div>
+<div class="field"><label for="c_due">Fällig am ${tag('due')}</label><input id="c_due" type="date" value="${esc(F.due||'')}"></div>
+<div class="field"><label for="c_what">Art ${tag('what')}</label><input id="c_what" value="${esc(F.what||'')}"></div>
+<div class="field"><label for="c_cat">Kategorie ${tag('cat')}</label><select id="c_cat">${CATS.map(c=>`<option ${c===(F.cat||'Wohnen')?'selected':''}>${c}</option>`).join('')}</select></div>
+<div class="field"><label for="c_iban">IBAN ${tag('iban')}</label><input id="c_iban" value="${esc(F.iban||'')}" autocomplete="off"></div>
+<div class="field"><label for="c_ref">Referenz ${tag('ref')}</label><input id="c_ref" value="${esc(F.ref||'')}" autocomplete="off"></div>
+</div>
+<label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="c_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax?'checked':''}> Für die Steuern markieren</label>
+<button class="btn w" type="submit">Bestätigen und speichern</button>
+<button class="btn ghost w" type="button" id="again" style="margin-top:10px">Abbrechen</button></form>`;
+app.querySelector('#again').onclick=()=>{SC=null;render()};
+app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
+const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
+if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
+S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',asset:SC.asset||null,assetType:SC.assetType||null,thumb:SC.asset?null:(SC.thumb||null),real:true});
+SC=null;S.tab='bills';S.bf='offen';save();render();toast('Gespeichert')};
+}
+
+/* ---------- Fristen ---------- */
+function frist(){
+const all=fristen(S.onb),cats=['Alle',...new Set(all.map(f=>f.cat))],ff=cats.includes(S.ff)?S.ff:'Alle';
+const L=all.filter(f=>ff==='Alle'||f.cat===ff);
+const t=today(),start=new Date(t.getFullYear(),t.getMonth(),1);
+const cnt=Array.from({length:12},(_,i)=>{const d=new Date(start.getFullYear(),start.getMonth()+i,1);return{m:d.getMonth(),y:d.getFullYear(),n:L.filter(f=>{const x=parse(f.d);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear()}).length}});
+const mx=Math.max(1,...cnt.map(c=>c.n));
+const g={};L.forEach(f=>{const d=parse(f.d),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(f)});
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Dein Admin-Jahr</h1><p style="margin-top:8px;opacity:.92">${S.onb.kanton} · ${S.onb.wohnen} · ${S.onb.auto?'mit Auto':'ohne Auto'} · ${S.onb.familie}</p></div>
+<div class="card" style="margin:16px 16px 0;padding-bottom:10px"><div class="months">${cnt.map((c,i)=>`<button class="${i===0?'now':''}" data-m="${MONL[c.m]} ${c.y}" aria-label="${MONL[c.m]}: ${c.n} Fristen"><i style="height:${c.n?Math.max(10,c.n/mx*60):3}px;${c.n?'':'opacity:.25'}"></i><small>${MON[c.m].slice(0,1)}</small></button>`).join('')}</div></div>
+<div style="height:12px"></div><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>
+<div class="sec" style="padding-top:4px">${Object.entries(g).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
+<div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button></div>
+<p class="legal">Fristen mit «Beispiel» sind ungefähre Werte. Konkrete Fristen hängen von Kanton, Versicherer und Vertrag ab. Hinweise ersetzen keine Beratung.</p>`;
+app.querySelector('#addf').onclick=()=>addFrist();app.querySelector('#docs').onclick=()=>docsSheet();
+app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;save();render()});
+app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
+}
+
+/* ---------- Einstellungen ---------- */
+function profil(){
+const o=S.onb,D=S.docs||{};
+const notif=('Notification' in window)?Notification.permission:'unsupported';
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Einstellungen</h1></div>
+<div class="sec"><div class="card list menu">${[['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
+<button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
+<div class="sec" id="s-ausweise"><h2>Ausweise</h2><div class="card list">${[['id','Identitätskarte'],['pass','Pass'],['bew','Aufenthaltsbewilligung']].map(([k,l])=>`<div class="row"><span class="grow t">${l}</span><span class="s">${D[k]?'gültig bis '+fmtD(D[k]):'nicht erfasst'}</span></div>`).join('')}</div>
+<button class="btn alt w" style="margin-top:10px" id="docs2">Ablaufdaten eintragen</button></div>
+<div class="sec" id="s-familie"><h2>Haushalt</h2><div class="card list">${mem().map((m,i)=>`<div class="row">${avatar(m,i)}<span class="grow"><span class="t">${esc(m.name)}</span></span>${m.id==='me'?'<span class="pill g">du</span>':`<button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-mem="${m.id}">Ändern</button>`}</div>`).join('')}</div>
+<button class="btn alt w" style="margin-top:10px" id="inv">Person hinzufügen</button>
+<p class="note" style="padding:8px 4px 0">Pro Rechnung legst du fest, wer bezahlt. Gemeinsamer Zugriff von mehreren Handys folgt mit dem Login.</p></div>
+<div class="sec" id="s-kalender"><h2>Kalender</h2><div class="card list">${[['f','Fristen (Steuern, Krankenkasse, 3a, Ausweise …)'],['b','Fälligkeiten offener Rechnungen']].map(([id,l])=>`<label class="row" style="cursor:pointer"><span class="grow t">${l}</span><input type="checkbox" id="cal_${id}" ${(S.calSel||{f:1,b:1})[id]?'checked':''} style="width:24px;height:24px;accent-color:var(--red)"></label>`).join('')}
+<div class="row"><span class="grow t">Erinnerung im Kalender</span><select class="sel" id="cal_r" style="width:auto;min-height:44px">${['1 Tag vorher','3 Tage vorher','1 Woche vorher'].map(x=>`<option ${(S.calR||'3 Tage vorher')===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+<button class="btn w" style="margin-top:10px" id="ics">Kalenderdatei herunterladen</button>
+<p class="note" style="padding:8px 4px 0">Öffne die Datei auf dem Handy: Apple Kalender, Google Kalender und Outlook übernehmen alle Termine mit Erinnerung. Nach neuen Rechnungen einfach erneut herunterladen.</p></div>
+<div class="sec" id="s-erinn"><h2>Erinnerungen</h2><div class="card list">
+<div class="row"><span class="grow"><span class="t">Mitteilungen auf diesem Gerät</span><br><span class="s">${notif==='granted'?'Erlaubt. Du wirst beim Öffnen der App an fällige Rechnungen erinnert.':notif==='denied'?'Blockiert. In den Handy-Einstellungen erlauben.':notif==='unsupported'?'Auf dem iPhone zuerst die App zum Home-Bildschirm hinzufügen.':'Noch nicht erlaubt'}</span></span>${notif==='default'?'<button class="btn" style="min-height:40px;padding:0 12px;font-size:14px" id="nperm">Erlauben</button>':''}</div>
+<div class="row"><span class="grow t">Standard-Erinnerung neuer Rechnungen</span><select class="sel" id="defrem" style="width:auto;min-height:44px">${['3 Tage vorher','1 Tag vorher','Am Fälligkeitstag','Keine'].map(x=>`<option ${(S.defRem||'3 Tage vorher')===x?'selected':''}>${x}</option>`).join('')}</select></div></div></div>
+<div class="sec" id="s-design"><h2>Design-Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Petrol')}"><span><i style="background:${h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
+<label class="pick" for="ph">Eigene Hauptfarbe<input type="color" id="ph" value="${(S.theme||{}).head||'#0d5c63'}"></label><label class="pick" for="pa">Eigene Akzentfarbe<input type="color" id="pa" value="${(S.theme||{}).acc||'#e8553a'}"></label></div></div>
+<div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
+<div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Daten liegen nur auf diesem Gerät, nicht auf einem Server.</span></span></div>
+<button class="row" id="exp"><span class="grow"><span class="t">Sicherung exportieren</span><br><span class="s">Alle Rechnungen und Fristen als Datei</span></span><span class="chev">›</span></button>
+<label class="row" for="imp" style="cursor:pointer"><span class="grow"><span class="t">Sicherung importieren</span><br><span class="s">Zum Beispiel auf einem neuen Handy</span></span><span class="chev">›</span></label><input type="file" id="imp" accept="application/json,.json" hidden>
+<button class="row" id="smp"><span class="grow"><span class="t">${S.bills.some(b=>!b.real)?'Beispielrechnungen entfernen':'Beispielrechnungen laden'}</span><br><span class="s">${S.bills.some(b=>!b.real)?'Deine echten Rechnungen bleiben':'Zum Ausprobieren, später wieder entfernbar'}</span></span><span class="chev">›</span></button>
+<button class="row" id="reset"><span class="grow"><span class="t" style="color:light-dark(#c62828,#ff8a80)">Alle Daten löschen</span></span><span class="chev">›</span></button></div></div>
+<p class="legal">Die App gibt allgemeine Hinweise und keine konkrete Finanz-, Steuer- oder Versicherungsberatung. Fristen ohne Gewähr, bitte bei Kanton, Versicherer oder Vermieter prüfen.</p>`;
+const q=x=>app.querySelector(x);
+app.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth',block:'start'}));
+q('#docs2').onclick=()=>docsSheet();
+q('#inv').onclick=()=>member();
+app.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>member(b.dataset.mem));
+['f','b'].forEach(k=>q('#cal_'+k).onchange=e=>{S.calSel={...(S.calSel||{f:1,b:1}),[k]:e.target.checked?1:0};save()});
+q('#cal_r').onchange=e=>{S.calR=e.target.value;save()};
+q('#ics').onclick=()=>downloadICS();
+const np=q('#nperm');if(np)np.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render();checkReminders(true)};
+q('#defrem').onchange=e=>{S.defRem=e.target.value;save()};
+q('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'swiss-living',v:1,exported:new Date().toISOString(),data:S},null,1)],{type:'application/json'});dl(blob,'swiss-living-sicherung-'+iso(today())+'.json')};
+q('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.data||!j.data.v)throw 0;S=j.data;applyTheme();save();render();toast('Sicherung importiert')}catch(err){toast('Diese Datei ist keine gültige Sicherung')}};
+q('#smp').onclick=()=>{if(S.bills.some(b=>!b.real)){S.bills=S.bills.filter(b=>b.real);toast('Beispielrechnungen entfernt')}else{S.bills=[...S.bills,...seedBills(S.onb)];toast('Beispielrechnungen geladen')}save();render()};
+app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);S.theme={name:t[0],head:t[1],acc:t[2]};applyTheme();save();render();toast('Farbe: '+t[0])});
+const ph=q('#ph'),pa=q('#pa');
+ph.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',head:ph.value};applyTheme();save()};
+pa.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',acc:pa.value};applyTheme();save()};
+ph.onchange=pa.onchange=()=>render();
+q('#edit').onclick=()=>{S.draft={...o};S.step=1;S.onb=null;save();render()};
+q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Belege und Einstellungen auf diesem Gerät werden gelöscht. Exportiere vorher eine Sicherung, wenn du sie behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};applyTheme();close();render()});
+}
+function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function member(id){
+const m=id?mem().find(x=>x.id===id):null;
+sheet(`<h2>${m?'Person bearbeiten':'Person hinzufügen'}</h2>
+<div class="card" style="margin-top:14px"><div class="field"><label for="iv_n">Name</label><input id="iv_n" value="${m?esc(m.name):''}" placeholder="z. B. Lena"></div></div>
+<button class="btn w" style="margin-top:14px" id="iv_ok">Speichern</button>
+${m?'<button class="btn ghost w" style="margin-top:10px" id="iv_del">Entfernen</button>':''}`);
+const n0=layer.querySelector('#iv_n');n0.focus();
+layer.querySelector('#iv_ok').onclick=()=>{const n=n0.value.trim();if(!n){toast('Bitte einen Namen eingeben');return}
+if(m)m.name=n;else mem().push({id:'m'+Date.now(),name:n,role:'Verwalten',st:'aktiv'});save();close();render();toast('Gespeichert')};
+const d=layer.querySelector('#iv_del');if(d)d.onclick=()=>{S.members=mem().filter(x=>x.id!==id);S.bills.forEach(b=>{if(b.who2===id)b.who2='me'});save();close();render();toast('Entfernt')};
+}
+function docsSheet(){
+const D=S.docs||{};
+sheet(`<h2>Ausweise</h2><p class="s" style="margin:6px 0 14px">Trage das Ablaufdatum ein. Die App legt dafür eine Frist an.</p>
+<div class="card">${[['id','Identitätskarte'],['pass','Pass'],['bew','Aufenthaltsbewilligung']].map(([k,l])=>`<div class="field"><label for="d_${k}">${l}</label><input type="date" id="d_${k}" value="${D[k]||''}"></div>`).join('')}</div>
+<button class="btn w" style="margin-top:14px" id="d_ok">Speichern</button>`);
+layer.querySelector('#d_ok').onclick=()=>{const v=k=>layer.querySelector('#d_'+k).value;S.docs={id:v('id'),pass:v('pass'),bew:v('bew')};save();close();render();toast('Gespeichert')};
+}
+function addFrist(){
+sheet(`<h2>Eigene Frist</h2>
+<div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" placeholder="z. B. Kündigung Fitnessabo"></div>
+<div class="field"><label for="a_d">Datum</label><input type="date" id="a_d"></div>
+<div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Familie','Eigene'].map(c=>`<option ${c==='Eigene'?'selected':''}>${c}</option>`).join('')}</select></div>
+<div class="field"><label for="a_n">Notiz</label><input id="a_n" placeholder="optional"></div></div>
+<button class="btn w" style="margin-top:14px" id="a_ok">Speichern</button>`);
+layer.querySelector('#a_ok').onclick=()=>{const v=k=>layer.querySelector('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
+(S.custom=S.custom||[]).push({id:'c'+Date.now(),t:v('t'),d:v('d'),cat:v('c'),n:v('n')});save();close();render();toast('Frist gespeichert')};
+}
+function downloadICS(){
+const sel=S.calSel||{f:1,b:1},off={'1 Tag vorher':'-P1D','3 Tage vorher':'-P3D','1 Woche vorher':'-P7D'}[S.calR||'3 Tage vorher'];
+const e=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+const ymd=d=>d.replace(/-/g,'');const next=d=>{const x=parse(d);x.setDate(x.getDate()+1);return ymd(iso(x))};
+const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+const ev=[];
+const add=(uid,d,title,desc)=>ev.push(['BEGIN:VEVENT','UID:'+uid+'@swissliving','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+next(d),'SUMMARY:'+e(title),'DESCRIPTION:'+e(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(title),'TRIGGER:'+off,'END:VALARM','END:VEVENT'].join('\r\n'));
+if(sel.f)fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0).forEach(f=>add('f-'+f.id+'-'+f.d,f.d,f.t,f.n));
+if(sel.b)S.bills.filter(b=>!b.paid).forEach(b=>add('b-'+b.id,b.due,'Rechnung fällig: '+b.who+' '+chf(b.amt),(b.what||'')+(b.iban?'\nIBAN '+b.iban:'')+(b.ref?'\nReferenz '+b.ref:'')));
+if(!ev.length){toast('Keine Termine zum Exportieren');return}
+const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Swiss Living//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Swiss Living',...ev,'END:VCALENDAR'].join('\r\n');
+dl(new Blob([txt],{type:'text/calendar'}),'swiss-living-termine.ics');toast(ev.length+' Termine exportiert');
+}
+async function checkReminders(force){
+if(!('Notification' in window)||Notification.permission!=='granted'||!S.onb)return;
+const key=iso(today());if(!force&&S.lastNotif===key)return;
+const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
+const due=S.bills.filter(b=>!b.paid&&lead[b.rem||'3 Tage vorher']>=0&&days(b.due)<=lead[b.rem||'3 Tage vorher']);
+const fr=fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0&&days(f.d)<=7);
+if(!due.length&&!fr.length)return;
+S.lastNotif=key;save();
+const body=[...due.map(b=>`${b.who}: ${chf(b.amt)} ${days(b.due)<0?'überfällig':'fällig '+rel(b.due)}`),...fr.map(f=>`${f.t} ${rel(f.d)}`)].slice(0,4).join('\n');
+const title=due.length?`${due.length} Rechnung${due.length>1?'en':''} fällig`:'Fristen diese Woche';
+try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)reg.showNotification(title,{body,icon:'icon-192.png',tag:'sl-'+key});else new Notification(title,{body,icon:'icon-192.png'})}catch(e){}
+}
+
+/* ---------- Rahmen ---------- */
+function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${h}</div></div>`;layer.querySelector('#bg').onclick=e=>{if(e.target.id==='bg')close()}}
+function close(){layer.innerHTML=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+const TABS=[['home','Start',IC.home],['bills','Rechnungen',IC.bill],['scan','Scannen',IC.scan],['frist','Fristen',IC.cal],['profil','Einstellungen',IC.gear]];
+function render(){
+if(!S.onb){onboarding();return}
+tabs.hidden=false;
+tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''}><span>${i}</span><span>${l}</span></button>`).join('');
+({home,bills,scan,frist,profil}[S.tab]||home)();
+}
+tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
+app.addEventListener('click',e=>{
+const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
+const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt');return}
+const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
+});
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+setTimeout(()=>checkReminders(false),1500);
+}
+</script>
+</body>
+</html>
