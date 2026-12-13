@@ -159,6 +159,7 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .ybars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:104px}
 .ybars button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;border-radius:6px}
 .ybars button.on{background:var(--chip)}.ybars span{display:flex;gap:2px;align-items:flex-end}.ybars i{display:block;width:7px;border-radius:3px 3px 0 0;min-height:2px}.ybars small{font-size:11px;color:var(--mute)}
+.cp .cpi{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}.cp.copied .cpi{color:var(--ok)}.cp.copied .cpi::before{content:'✓ '}
 .warnbox{background:var(--warnsoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:500;margin-top:12px}
 </style>
 </head>
@@ -364,6 +365,7 @@ const prev=sameWho.length?sameWho[0]:null;
 const dev=prev&&Math.abs(prev.amt-b.amt)/prev.amt>0.05;
 sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${IC[b.cat]||IC.bill}</span><div class="grow"><h2>${esc(b.who)}</h2><p class="s">${esc(b.what||'')}</p></div></div>
 <p style="font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;font-weight:800;font-size:40px;margin:16px 0 4px">${chf(b.amt)}</p><span class="pill ${c}">${l}</span>${b.rec?' <span class="pill">wiederkehrend</span>':''}${b.tax?' <span class="pill">Steuer-Ordner</span>':''}
+${b.paid?'':'<button class="btn w" style="margin-top:14px;min-height:56px;font-size:17px" id="paynow">Jetzt bezahlen: Daten kopieren</button>'}
 ${b.mahnung?'<div class="warnbox">Das ist eine Mahnung. Bitte möglichst rasch bezahlen, damit keine weiteren Gebühren anfallen.</div>':''}
 ${dev?`<div class="warnbox">Betrag weicht vom letzten Mal ab (${chf(prev.amt)}).</div>`:''}
 <div class="card" style="margin-top:14px"><dl class="kv"><dt>Fällig</dt><dd>${fmtD(b.due)} (${rel(b.due)})</dd>${b.paid?`<dt>Bezahlt</dt><dd>${fmtD(b.paid)}${b.via?' mit '+b.via:''}</dd>`:''}<dt>Zuständig</dt><dd>${esc((mem().find(m=>m.id===(b.who2||'me'))||mem()[0]).name)}</dd><dt>Kategorie</dt><dd>${b.cat}</dd><dt>IBAN</dt><dd>${esc(b.iban||'–')}</dd><dt>Referenz</dt><dd>${esc(b.ref||'–')}</dd></dl>${b.paid?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px">${[['IBAN',b.iban],['Referenz',b.ref],['Betrag',b.amt.toFixed(2)]].filter(x=>x[1]).map(([l,v])=>`<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-copy="${esc(v)}">${l} kopieren</button>`).join('')}</div>`}</div>
@@ -378,11 +380,49 @@ const ag=layer.querySelector('#asg');if(ag)ag.onchange=()=>{b.who2=ag.value;save
 const r=layer.querySelector('#rem');if(r)r.onchange=()=>{b.rem=r.value;save();toast('Erinnerung: '+r.value)};
 layer.querySelector('#tax').onclick=()=>{b.tax=!b.tax;save();close();render();openBill(id)};
 const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefined:iso(today());b.via=undefined;save();close();render();toast(b.paid?'Als bezahlt markiert und archiviert':'Wieder offen')};
+const pn=layer.querySelector('#paynow');if(pn)pn.onclick=()=>payBill(b);
 const markPaid=v=>{b.paid=iso(today());b.via=v;save();close();render();toast('Als bezahlt archiviert')};
 const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid('E-Banking');const pt=layer.querySelector('#pay_t');if(pt)pt.onclick=()=>markPaid('TWINT');
 layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
 layer.querySelector('#pdf').onclick=()=>{if(b.fileKey){showFile(b,()=>openBill(id));return}if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
 <div class="slip"><div class="qrc"></div><div style="font-size:12px"><b>Konto / Zahlbar an</b><br>${b.iban}<br>${esc(b.who)}<br><b>Referenz</b><br>${b.ref}<br><b>Betrag</b><br>${chf(b.amt)}</div></div></div><p class="note" style="padding:10px 4px 0">Beispielrechnung, kein echter Beleg.</p><button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)}};
+}
+
+/* ---------- Schnell bezahlen ---------- */
+async function copyTxt(v,label,el){
+try{await navigator.clipboard.writeText(v);if(el){el.classList.add('copied');setTimeout(()=>el.classList.remove('copied'),1600)}toast(label+' kopiert')}
+catch(e){/* Fallback für ältere Browser */const ta=document.createElement('textarea');ta.value=v;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();toast(ok?label+' kopiert':'Kopieren nicht möglich, bitte lange drücken')}
+}
+function qrCanvas(payload,px){
+const q=window.qrcode(0,'M');window.qrcode.stringToBytes=window.qrcode.stringToBytesFuncs['UTF-8'];q.addData(payload,'Byte');q.make();
+const n=q.getModuleCount(),cell=Math.floor(px/(n+8)),size=cell*(n+8),c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+x.fillStyle='#fff';x.fillRect(0,0,size,size);x.fillStyle='#000';for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))x.fillRect((j+4)*cell,(i+4)*cell,cell,cell);
+const cs=Math.round(size*7/46),cx=(size-cs)/2;x.fillStyle='#fff';x.fillRect(cx-cell/2,cx-cell/2,cs+cell,cs+cell);x.fillStyle='#000';x.fillRect(cx,cx,cs,cs);
+x.fillStyle='#fff';const a=cs*0.18,l=cs*0.6;x.fillRect(cx+(cs-a)/2,cx+(cs-l)/2,a,l);x.fillRect(cx+(cs-l)/2,cx+(cs-a)/2,l,a);
+return c;
+}
+async function payBill(b){
+const iban=(b.iban||'').replace(/\s/g,''),ref=(b.ref||'').replace(/\s/g,''),amt=b.amt.toFixed(2);
+const F=[['Empfänger',b.who,b.who],['IBAN',b.iban,iban],['Betrag CHF',chf(b.amt).replace('CHF ',''),amt],['Referenz',b.ref,ref],['Mitteilung',b.msg||'',b.msg||'']].filter(x=>x[2]);
+const all=[`Empfänger: ${b.who}`,iban&&`IBAN: ${iban}`,`Betrag: CHF ${amt}`,ref&&`Referenz: ${ref}`,b.msg&&`Mitteilung: ${b.msg}`].filter(Boolean).join('\n');
+sheet(`<h2>Jetzt bezahlen</h2><p class="s" style="margin:6px 0 14px">Tippe auf ein Feld zum Kopieren und füge es im E-Banking ein.</p>
+${b.qrRaw?`<div class="card" style="padding:14px;text-align:center"><div id="qrbox" style="display:flex;justify-content:center"></div><p class="s" style="margin:8px 0 10px">QR-Code der Rechnung. In vielen E-Banking-Apps kannst du ihn aus den Fotos importieren oder mit einem zweiten Gerät scannen.</p><div class="row-btns" style="margin-top:0"><button class="btn alt" id="qrshare">Teilen / sichern</button><button class="btn alt" id="qrbig">Gross anzeigen</button></div></div>`:''}
+<div class="card list" style="margin-top:12px">${F.map(([l,show,v],i)=>`<button class="row cp" data-cp="${i}"><span class="grow"><span class="s">${l}</span><br><span class="t" style="font-size:17px;overflow-wrap:anywhere">${esc(show)}</span></span><span class="cpi">Kopieren</span></button>`).join('')}</div>
+<button class="btn w" style="margin-top:12px" id="cpall">Alles kopieren</button>
+${navigator.share?'<button class="btn alt w" style="margin-top:10px" id="shall">An E-Banking-App teilen</button>':''}
+<p class="mhead">Danach als bezahlt markieren</p><div class="row-btns" style="margin-top:0"><button class="btn alt" id="pd_e">E-Banking</button><button class="btn alt" id="pd_t">TWINT</button></div>
+<p class="note" style="padding:10px 4px 0">Tipp: Kopiere zuerst die IBAN, dann Betrag und Referenz. Die App überweist kein Geld.</p>`);
+const q=x=>layer.querySelector(x);
+layer.querySelectorAll('[data-cp]').forEach(el=>el.onclick=()=>{const f=F[+el.dataset.cp];copyTxt(f[2],f[0],el)});
+q('#cpall').onclick=()=>copyTxt(all,'Alle Zahlungsdaten');
+const sa=q('#shall');if(sa)sa.onclick=()=>navigator.share({title:'Zahlung '+b.who,text:all}).catch(()=>{});
+const done=v=>{b.paid=iso(today());b.via=v;save();close();render();toast('Als bezahlt archiviert')};
+q('#pd_e').onclick=()=>done('E-Banking');q('#pd_t').onclick=()=>done('TWINT');
+if(b.qrRaw){try{await loadJS(LIB.qrgen);const c=qrCanvas(b.qrRaw,560);c.style.width='220px';c.style.height='220px';c.style.borderRadius='8px';q('#qrbox').append(c);
+q('#qrbig').onclick=()=>{const big=qrCanvas(b.qrRaw,900);big.style.width='min(92vw,520px)';big.style.height='auto';const ov=document.createElement('div');ov.className='sheet-bg';ov.style.alignItems='center';ov.style.background='#fff';ov.append(big);ov.onclick=()=>ov.remove();document.body.append(ov)};
+q('#qrshare').onclick=()=>c.toBlob(async bl=>{const file=new File([bl],'qr-rechnung-'+b.who.replace(/[^\w]+/g,'-')+'.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'QR-Rechnung'}).catch(()=>{})}else dl(bl,file.name)},'image/png');
+}catch(e){q('#qrbox').textContent='QR-Code konnte nicht erstellt werden.'}}
 }
 
 /* ---------- Dokumente ---------- */
@@ -588,7 +628,7 @@ draw();
 }
 
 /* ---------- Scannen (echt) ---------- */
-const LIB={qr:'lib/jsQR.js',pdf:'lib/pdf.min.js',pdfw:'lib/pdf.worker.min.js'};
+const LIB={qrgen:'lib/qrcode.js',qr:'lib/jsQR.js',pdf:'lib/pdf.min.js',pdfw:'lib/pdf.worker.min.js'};
 const loaded={};
 const loadJS=u=>loaded[u]||(loaded[u]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete loaded[u];no(new Error('Bibliothek nicht geladen'))};document.head.append(e)}));
 let SC=null; /* laufender Scan: {name,steps,fields,src,blob,assetId,err} */
@@ -641,7 +681,7 @@ SC={name:f.name||'Foto',steps:['run','wait','wait','wait'],fields:{},src:{}};ren
 const step=(i,v)=>{SC.steps[i]=v;if(S.tab==='scan')render()};
 try{
 const cs=await fileToCanvases(f);step(0,'ok');
-let qr=null;try{await loadJS(LIB.qr);const t=findQR(cs);qr=t&&parseSPC(t)}catch(e){}
+let qr=null;try{await loadJS(LIB.qr);const t=findQR(cs);qr=t&&parseSPC(t);if(qr)SC.qrRaw=t}catch(e){}
 step(1,qr?'ok':'none');
 if(qr){const F=SC.fields,R=SC.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])R[k]='qr';if(qr.msg)R.what='qr'}
 SC.steps[2]='run';render();
@@ -711,7 +751,7 @@ app.querySelector('#again').onclick=()=>{SC=null;render()};app.querySelector('#o
 app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
 const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
 if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
-S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,real:true});
+S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,qrRaw:SC.qrRaw||null,msg:(SC.qrRaw&&parseSPC(SC.qrRaw)||{}).msg||'',real:true});
 SC=null;S.tab='bills';S.bf='offen';save();render();toast('Gespeichert')};
 }
 
@@ -969,6 +1009,7 @@ tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dat
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt');return}
+const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===py.dataset.pay);if(bb)payBill(bb);return}
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
 });
