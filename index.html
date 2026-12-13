@@ -147,6 +147,11 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .menu .row .t{font-weight:600}.chev{color:var(--mute);font-size:20px}
 .src{background:var(--chip);color:var(--mute)}.src.qr,.src.ki{}
 .opt button span:last-child{hyphens:auto;overflow-wrap:anywhere;font-size:14.5px;line-height:1.25}
+.folds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fold{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--fc,var(--line));border-radius:16px;padding:14px;min-height:118px}
+.fold b{font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.fold .pill{white-space:normal;max-width:100%}
+.fold.add{border-style:dashed;border-top-width:1px;justify-content:center;color:var(--mute)}
 .warnbox{background:var(--warnsoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:500;margin-top:12px}
 </style>
 </head>
@@ -328,11 +333,7 @@ body=`<div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine 
 else if(f==='bezahlt'){const L=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));sub=`${L.length} bezahlt`;
 const g={};L.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
 body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join('')||'<p class="empty">Noch keine bezahlten Rechnungen.</p>'}
-else if(f==='docs'){const types=[...new Set(files.map(d=>d.type))],tf=types.includes(S.tf)?S.tf:'Alle';
-const L=files.filter(d=>mD(d)&&(tf==='Alle'||d.type===tf)).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1);sub=`${L.length} Dokument${L.length===1?'':'e'}`;
-const g={};L.forEach(d=>{(g[d.cat]=g[d.cat]||[]).push(d)});
-body=(types.length>1?`<div class="chips" style="padding:0 0 10px" role="group" aria-label="Typ">${['Alle',...types].map(t=>`<button aria-pressed="${t===tf}" data-tf="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'')+
-(Object.entries(g).sort((a,b)=>a[0]<b[0]?-1:1).map(([k,v])=>`<p class="mhead">${esc(k)}</p><div class="card list">${v.map(docRow).join('')}</div>`).join('')||'<p class="empty">Noch keine Dokumente. Tippe auf Scannen und wähle z. B. Police, Vertrag oder Lohnausweis.</p>')}
+else if(f==='docs'){const V=docsView(q,mD);sub=V.sub;body=V.body}
 else{const B=S.bills.filter(b=>b.tax&&mB(b)),D=files.filter(d=>d.tax&&mD(d));sub=`${B.length+D.length} Belege für die Steuern`;
 body=(B.length?`<p class="mhead">Rechnungen</p><div class="card list">${B.map(billRow).join('')}</div>`:'')+(D.length?`<p class="mhead">Dokumente</p><div class="card list">${D.map(docRow).join('')}</div>`:'')||'<p class="empty">Noch nichts markiert.</p>'}
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Ablage</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
@@ -342,6 +343,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 ${f==='steuer'?'<p class="note">Ob ein Abzug möglich ist, hängt von Kanton und Situation ab.</p>':''}`;
 app.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{S.bf=b.dataset.bf;save();render()});
 app.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tf=b.dataset.tf;save();render()});
+if(f==='docs')bindDocsView();
 const qi=app.querySelector('#q');qi.oninput=()=>{S.q=qi.value;const p=qi.selectionStart;render();const n=app.querySelector('#q');n.focus();n.setSelectionRange(p,p)};
 }
 
@@ -401,9 +403,11 @@ sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${
 ${d.thumb?`<img src="${d.thumb}" alt="Vorschau" style="width:100%;max-height:240px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:14px">`:''}
 <div class="card" style="margin-top:14px"><dl class="kv"><dt>Typ</dt><dd>${esc(d.type)}</dd><dt>Kategorie</dt><dd>${esc(d.cat)}</dd>${d.date?`<dt>Datum</dt><dd>${fmtD(d.date)}</dd>`:''}${d.frist?`<dt>${esc(d.fristLabel||'Frist')}</dt><dd>${fmtD(d.frist)} (${rel(d.frist)})</dd>`:''}${d.note?`<dt>Notiz</dt><dd>${esc(d.note)}</dd>`:''}</dl></div>
 <div class="row-btns"><button class="btn alt" id="dv">Beleg ansehen</button><button class="btn alt" id="dt">${d.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
+<div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Ordner</span><select class="sel" id="dmv" style="width:auto;min-height:44px" aria-label="Ordner">${folders().map(f=>`<option ${f.name===d.cat?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div></div>
 <button class="btn w" style="margin-top:10px" id="de">Bearbeiten</button><button class="btn ghost w" style="margin-top:10px" id="dd">Löschen</button>`);
 const q=x=>layer.querySelector(x);
 q('#dv').onclick=()=>showFile(d,()=>openDoc(id));
+q('#dmv').onchange=e=>{d.cat=e.target.value;save();render();toast('Verschoben nach '+d.cat)};
 q('#dt').onclick=()=>{d.tax=!d.tax;save();close();render();openDoc(id)};
 q('#de').onclick=()=>{close();SC={done:true,kind:'doc',edit:id,dtype:d.type,fields:{...d},src:{}};S.tab='scan';save();render();window.scrollTo(0,0)};
 q('#dd').onclick=()=>sheet(`<h2>Dokument löschen?</h2><p style="margin:12px 0 18px">«${esc(d.title)}» und der Beleg werden von diesem Gerät gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openDoc(id)},layer.querySelector('#yes').onclick=()=>{if(d.fileKey)idbDel(d.fileKey);S.files=S.files.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
@@ -422,13 +426,13 @@ function docForm(){
 const F=SC.fields||{},ed=SC.edit;
 const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
 const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
-const cats=[...new Set([...DCATS,...(S.ccats||[])])];
+const cats=folders().map(x=>x.name);
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
 <form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="z. B. Hausratversicherung Mobilia" autocomplete="off"></div>
 <div class="field"><label for="d_type">Dokumenttyp</label><select id="d_type">${allTypes().filter(t=>t!=='Rechnung').map(t=>`<option ${t===(F.type||SC.dtype)?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
-<div class="field"><label for="d_cat">Kategorie</label><select id="d_cat">${cats.map(c=>`<option ${c===(F.cat||guess)?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">Neue Kategorie …</option></select></div>
+<div class="field"><label for="d_cat">Kategorie</label><select id="d_cat">${cats.map(c=>`<option ${c===(F.cat||S.presetCat||guess)?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">Neue Kategorie …</option></select></div>
 <div class="field"><label for="d_date">Datum des Dokuments</label><input id="d_date" type="date" value="${esc(F.date||iso(today()))}"></div>
 </div>
 <p class="mhead">Frist (optional)</p>
@@ -441,14 +445,14 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><
 <button class="btn ghost w" type="button" id="dback" style="margin-top:10px">${ed?'Abbrechen':SC.auto?'Falsch erkannt? Anderen Typ wählen':'Anderen Typ wählen'}</button></form>`;
 const q=x=>app.querySelector(x);
 q('#d_cat').onchange=e=>{if(e.target.value!=='__new')return;sheet(`<h2>Neue Kategorie</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nc">Name</label><input id="nc" placeholder="z. B. Hobby"></div></div><button class="btn w" style="margin-top:14px" id="nco">Hinzufügen</button>`);
-layer.querySelector('#nc').focus();layer.querySelector('#nco').onclick=()=>{const n=layer.querySelector('#nc').value.trim();if(!n)return;(S.ccats=S.ccats||[]).includes(n)||S.ccats.push(n);save();const sel=q('#d_cat');const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n;close()}};
+layer.querySelector('#nc').focus();layer.querySelector('#nco').onclick=()=>{const n=layer.querySelector('#nc').value.trim();if(!n)return;folders().some(x=>x.name===n)||folders().push({name:n,color:FCOL[folders().length%FCOL.length],icon:'folder'});save();const sel=q('#d_cat');const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n;close()}};
 q('#dback').onclick=()=>{if(ed){SC=null;S.tab='bills';save();render();return}SC.kind=null;render()};
 q('#df').onsubmit=e=>{e.preventDefault();const v=id=>q('#'+id).value.trim();
 const title=v('d_title')||v('d_type');let cat=v('d_cat');if(cat==='__new')cat='Sonstiges';
 const rec={title,type:v('d_type'),cat,date:v('d_date'),fristLabel:v('d_fl'),frist:v('d_fr'),note:v('d_note'),tax:q('#d_tax').checked};
 S.files=S.files||[];
 if(ed){const d=S.files.find(x=>x.id===ed);Object.assign(d,rec)}else S.files.push({id:'d'+Date.now(),...rec,fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null});
-SC=null;S.tab='bills';S.bf='docs';save();render();window.scrollTo(0,0);toast('Dokument gespeichert')};
+S.folder=cat;S.presetCat=null;SC=null;S.tab='bills';S.bf='docs';save();render();window.scrollTo(0,0);toast('Dokument gespeichert')};
 }
 
 /* ---------- Texterkennung und Dokumenterkennung (auf dem Gerät) ---------- */
@@ -507,6 +511,70 @@ if(type==='Rechnung'){const bc=BILLCAT.find(([c,kw])=>kw.some(k=>lo.includes(k))
 const tax=type==='Lohnausweis / Lohn'||type==='Arzt & Gesundheit'||/spende|don |säule 3a|3a-bescheinigung|weiterbildung|lohnausweis/.test(lo);
 const fl=type==='Quittung & Garantie'?'Garantie bis':/kündigen bis|kündigung bis|kündbar/.test(lo)?'Kündigen bis':type==='Ausweis & Behörde'||/gültig bis|ablauf|läuft ab|vertragsende|endet am/.test(lo)?'Läuft ab am':/kündig/.test(lo)?'Kündigen bis':'Frist bis';
 return {type,score:score[0][1],issuer,docDate,due:due2||'',frist:frist&&frist!==docDate?frist:'',fristLabel:fl,amt,iban:ib?fmtIban(ib[0]):'',cat,tax,mahnung:/mahnung|zahlungserinnerung|rappel/.test(lo),text:t};
+}
+
+/* ---------- Ordner ---------- */
+const FCOL=['#0d5c63','#e8553a','#3b82f6','#8b5cf6','#10b981','#f59e0b','#e05297','#64748b'];
+const FICONS=['Wohnen','Versicherung','Gesundheit','Steuern','Vorsorge','Fahrzeug','Familie','Telekom','Energie','Ausweise','folder','bill'];
+const FDEF={Wohnen:'Wohnen',Versicherung:'Versicherung',Gesundheit:'Gesundheit',Arbeit:'Steuern',Steuern:'Steuern',Vorsorge:'Vorsorge',Fahrzeug:'Fahrzeug',Familie:'Familie',Telekom:'Telekom',Energie:'Energie','Behörden':'Ausweise',Sonstiges:'folder'};
+function folders(){
+if(!S.folders){S.folders=DCATS.map((n,i)=>({name:n,color:FCOL[i%FCOL.length],icon:FDEF[n]||'folder'}));(S.ccats||[]).forEach((n,i)=>S.folders.push({name:n,color:FCOL[(i+3)%FCOL.length],icon:'folder'}))}
+(S.files||[]).forEach(d=>{if(d.cat&&!S.folders.some(f=>f.name===d.cat))S.folders.push({name:d.cat,color:FCOL[S.folders.length%FCOL.length],icon:'folder'})});
+return S.folders;
+}
+const folderIc=f=>`<span class="ic" style="background:${f.color};color:#fff">${IC[f.icon]||IC.folder}</span>`;
+function docsView(q,mD){
+const files=S.files||[],F=folders();
+if(q){const L=files.filter(mD);return {sub:`${L.length} Treffer`,body:`<div class="card list">${L.map(docRow).join('')||'<p class="empty">Nichts gefunden.</p>'}</div>`}}
+const cur=S.folder&&F.find(f=>f.name===S.folder);
+if(!cur){
+const cards=F.map(f=>{const L=files.filter(d=>d.cat===f.name);const nf=L.filter(d=>d.frist&&days(d.frist)>=0).sort((a,b)=>a.frist<b.frist?-1:1)[0];
+return `<button class="fold" data-fold="${esc(f.name)}" style="--fc:${f.color}">${folderIc(f)}<b>${esc(f.name)}</b><span class="s">${L.length} Dokument${L.length===1?'':'e'}</span>${nf?`<span class="pill ${days(nf.frist)<=30?'w':''}">${esc(nf.fristLabel||'Frist')} ${fmtD(nf.frist)}</span>`:''}</button>`}).join('');
+const hidden=S.hideEmpty?F.filter(f=>!files.some(d=>d.cat===f.name)).length:0;
+return {sub:`${files.length} Dokument${files.length===1?'':'e'} in ${F.filter(f=>files.some(d=>d.cat===f.name)).length} Ordnern`,body:`<div class="folds">${S.hideEmpty?F.filter(f=>files.some(d=>d.cat===f.name)).map(f=>cards.split('</button>').find(c=>c.includes(`data-fold="${esc(f.name)}"`))+'</button>').join(''):cards}<button class="fold add" id="newf"><span class="ic">${IC.folder}</span><b>Neuer Ordner</b><span class="s">Eigene Kategorie</span></button></div>
+<label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="hide" ${S.hideEmpty?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Leere Ordner ausblenden${hidden?` (${hidden})`:''}</label>`};
+}
+const sort=S.dsort||'neu';const types=[...new Set(files.filter(d=>d.cat===cur.name).map(d=>d.type))];const tf=types.includes(S.tf)?S.tf:'Alle';
+let L=files.filter(d=>d.cat===cur.name&&(tf==='Alle'||d.type===tf));
+L.sort(sort==='az'?(a,b)=>a.title.localeCompare(b.title,'de'):sort==='frist'?(a,b)=>(a.frist||'9999')<(b.frist||'9999')?-1:1:(a,b)=>(b.date||'')<(a.date||'')?-1:1);
+return {sub:`${L.length} Dokument${L.length===1?'':'e'}`,title:cur.name,body:`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" id="fback">‹ Alle Ordner</button><span class="grow"></span><button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" id="fedit">Ordner bearbeiten</button></div>
+<div class="card" style="display:flex;gap:12px;align-items:center;padding:14px;margin-bottom:10px;border-left:6px solid ${cur.color}">${folderIc(cur)}<span class="grow"><span class="t" style="font-size:18px">${esc(cur.name)}</span><br><span class="s">${files.filter(d=>d.cat===cur.name).length} Dokumente</span></span></div>
+<div class="chips" style="padding:0 0 8px" role="group" aria-label="Sortieren">${[['neu','Neueste'],['az','A–Z'],['frist','Nach Frist']].map(([k,l])=>`<button aria-pressed="${sort===k}" data-sort="${k}">${l}</button>`).join('')}</div>
+${types.length>1?`<div class="chips" style="padding:0 0 10px" role="group" aria-label="Typ">${['Alle',...types].map(t=>`<button aria-pressed="${t===tf}" data-tf="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
+<div class="card list">${L.map(docRow).join('')||'<p class="empty">Dieser Ordner ist noch leer.</p>'}</div>
+<button class="btn w" style="margin-top:12px" id="fadd">Dokument in «${esc(cur.name)}» scannen</button>`};
+}
+function bindDocsView(){
+const q=x=>app.querySelector(x);
+app.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{S.folder=b.dataset.fold;S.tf='Alle';save();render();window.scrollTo(0,0)});
+const nf=q('#newf');if(nf)nf.onclick=()=>folderSheet();
+const h=q('#hide');if(h)h.onchange=()=>{S.hideEmpty=h.checked;save();render()};
+const fb=q('#fback');if(fb)fb.onclick=()=>{S.folder=null;save();render()};
+const fe=q('#fedit');if(fe)fe.onclick=()=>folderSheet(S.folder);
+const fa=q('#fadd');if(fa)fa.onclick=()=>{S.presetCat=S.folder;S.tab='scan';SC=null;save();render();window.scrollTo(0,0)};
+app.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{S.dsort=b.dataset.sort;save();render()});
+}
+function folderSheet(name){
+const F=folders(),f=name?F.find(x=>x.name===name):null;let col=f?f.color:FCOL[F.length%FCOL.length],ico=f?f.icon:'folder';
+const draw=()=>{sheet(`<h2>${f?'Ordner bearbeiten':'Neuer Ordner'}</h2>
+<div class="card" style="margin-top:14px"><div class="field"><label for="fn">Name</label><input id="fn" value="${f?esc(f.name):''}" placeholder="z. B. Hund, Ferien, Velo"></div></div>
+<p class="mhead">Farbe</p><div class="sw" style="grid-template-columns:repeat(8,minmax(0,1fr));padding:0">${FCOL.map(c=>`<button data-col="${c}" aria-pressed="${c===col}" aria-label="Farbe" style="min-height:44px;padding:6px"><span style="width:100%;height:24px;background:${c};border-radius:8px"></span></button>`).join('')}</div>
+<p class="mhead">Symbol</p><div class="sw" style="grid-template-columns:repeat(6,minmax(0,1fr));padding:0">${FICONS.map(i=>`<button data-ico="${i}" aria-pressed="${i===ico}" aria-label="Symbol" style="min-height:48px">${IC[i]||IC.folder}</button>`).join('')}</div>
+<button class="btn w" style="margin-top:16px" id="fok">Speichern</button>
+${f?'<button class="btn ghost w" style="margin-top:10px" id="fdel">Ordner löschen</button>':''}`);
+const n=layer.querySelector('#fn');
+layer.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{const v=n.value;col=b.dataset.col;draw();layer.querySelector('#fn').value=v});
+layer.querySelectorAll('[data-ico]').forEach(b=>b.onclick=()=>{const v=n.value;ico=b.dataset.ico;draw();layer.querySelector('#fn').value=v});
+layer.querySelector('#fok').onclick=()=>{const nn=layer.querySelector('#fn').value.trim();if(!nn){toast('Bitte einen Namen eingeben');return}
+if(F.some(x=>x.name===nn&&x!==f)){toast('Diesen Ordner gibt es schon');return}
+if(f){if(f.name!==nn){(S.files||[]).forEach(d=>{if(d.cat===f.name)d.cat=nn});if(S.folder===f.name)S.folder=nn}f.name=nn;f.color=col;f.icon=ico}else{F.push({name:nn,color:col,icon:ico});S.folder=nn}
+save();close();render();toast('Ordner gespeichert')};
+const del=layer.querySelector('#fdel');if(del)del.onclick=()=>{const cnt=(S.files||[]).filter(d=>d.cat===f.name).length;
+sheet(`<h2>Ordner «${esc(f.name)}» löschen?</h2><p style="margin:12px 0 18px">${cnt?`Die ${cnt} Dokument${cnt===1?'':'e'} darin kommen in den Ordner «Sonstiges». Es wird kein Dokument gelöscht.`:'Der Ordner ist leer.'}</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`);
+layer.querySelector('#no').onclick=()=>draw();
+layer.querySelector('#yes').onclick=()=>{if(!F.some(x=>x.name==='Sonstiges')&&cnt)F.push({name:'Sonstiges',color:'#64748b',icon:'folder'});(S.files||[]).forEach(d=>{if(d.cat===f.name)d.cat='Sonstiges'});S.folders=F.filter(x=>x!==f);S.folder=null;save();close();render();toast('Ordner gelöscht')}};
+};
+draw();
 }
 
 /* ---------- Scannen (echt) ---------- */
