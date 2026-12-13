@@ -281,7 +281,7 @@ const app=document.getElementById('app'),tabs=document.getElementById('tabs'),la
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2400)}
 
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
-const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
+const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
 const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)} · ${rel(f.d)}${f.ex?' · <span class="pill">Beispiel</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
 
 /* ---------- Onboarding ---------- */
@@ -341,7 +341,7 @@ const mD=d=>!q||(d.title+' '+d.type+' '+d.cat+' '+(d.note||'')).toLowerCase().in
 let body='',sub='';
 if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.due?-1:1);sub=`${L.length} offen · ${chf(L.reduce((s,b)=>s+b.amt,0))}`;
 body=`<div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>`}
-else if(f==='bezahlt'){const L=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));sub=`${L.length} bezahlt`;
+else if(f==='bezahlt'){const L=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));const np=L.filter(b=>!(b.proofs||[]).length).length;sub=`${L.length} bezahlt`+(np?` · ${np} ohne Zahlungsnachweis`:'');
 const g={};L.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
 body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join('')||'<p class="empty">Noch keine bezahlten Rechnungen.</p>'}
 else if(f==='docs'){const V=docsView(q,mD);sub=V.sub;body=V.body}
@@ -364,13 +364,14 @@ const sameWho=S.bills.filter(x=>x.who===b.who&&x.id!==b.id&&x.paid);
 const prev=sameWho.length?sameWho[0]:null;
 const dev=prev&&Math.abs(prev.amt-b.amt)/prev.amt>0.05;
 sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${IC[b.cat]||IC.bill}</span><div class="grow"><h2>${esc(b.who)}</h2><p class="s">${esc(b.what||'')}</p></div></div>
-<p style="font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;font-weight:800;font-size:40px;margin:16px 0 4px">${chf(b.amt)}</p><span class="pill ${c}">${l}</span>${b.rec?' <span class="pill">wiederkehrend</span>':''}${b.tax?' <span class="pill">Steuer-Ordner</span>':''}
+<p style="font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.02em;font-weight:800;font-size:40px;margin:16px 0 4px">${chf(b.amt)}</p><span class="pill ${c}">${l}</span>${b.rec?' <span class="pill">wiederkehrend</span>':''}${b.tax?' <span class="pill">Steuer-Ordner</span>':''}
 ${b.paid?'':'<button class="btn w" style="margin-top:14px;min-height:56px;font-size:17px" id="paynow">Jetzt bezahlen: Daten kopieren</button>'}
 ${b.mahnung?'<div class="warnbox">Das ist eine Mahnung. Bitte möglichst rasch bezahlen, damit keine weiteren Gebühren anfallen.</div>':''}
 ${dev?`<div class="warnbox">Betrag weicht vom letzten Mal ab (${chf(prev.amt)}).</div>`:''}
 <div class="card" style="margin-top:14px"><dl class="kv"><dt>Fällig</dt><dd>${fmtD(b.due)} (${rel(b.due)})</dd>${b.paid?`<dt>Bezahlt</dt><dd>${fmtD(b.paid)}${b.via?' mit '+b.via:''}</dd>`:''}<dt>Zuständig</dt><dd>${esc((mem().find(m=>m.id===(b.who2||'me'))||mem()[0]).name)}</dd><dt>Kategorie</dt><dd>${b.cat}</dd><dt>IBAN</dt><dd>${esc(b.iban||'–')}</dd><dt>Referenz</dt><dd>${esc(b.ref||'–')}</dd></dl>${b.paid?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px">${[['IBAN',b.iban],['Referenz',b.ref],['Betrag',b.amt.toFixed(2)]].filter(x=>x[1]).map(([l,v])=>`<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-copy="${esc(v)}">${l} kopieren</button>`).join('')}</div>`}</div>
 ${b.paid?'':`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow"><span class="t">Erinnerung</span><br><span class="s">Mitteilung auf diesem Gerät</span></span><select class="sel" id="rem" style="width:auto;min-height:44px" aria-label="Erinnerung">${['3 Tage vorher','1 Tag vorher','Am Fälligkeitstag','Keine'].map(x=>`<option ${b.rem===x?'selected':''}>${x}</option>`).join('')}</select></div></div>`}
 ${mem().length>1&&!b.paid?`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Wer bezahlt?</span><select class="sel" id="asg" style="width:auto;min-height:44px" aria-label="Zuständig">${mem().filter(m=>m.role==='Verwalten').map(m=>`<option value="${m.id}" ${(b.who2||'me')===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>`:''}
+${b.paid?proofCard(b):''}
 <div class="row-btns"><button class="btn alt" id="pdf">Beleg ansehen</button><button class="btn alt" id="tax">${b.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
 ${b.paid?'':'<div class="row-btns"><button class="btn" id="pay_e">Bezahlt (E-Banking)</button><button class="btn" style="background:#111;color:#fff" id="pay_t">Bezahlt (TWINT)</button></div>'}
 ${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als offen markieren</button>':''}<button class="btn ghost w" style="margin-top:10px" id="rmb">Rechnung löschen</button>
@@ -381,9 +382,10 @@ const r=layer.querySelector('#rem');if(r)r.onchange=()=>{b.rem=r.value;save();to
 layer.querySelector('#tax').onclick=()=>{b.tax=!b.tax;save();close();render();openBill(id)};
 const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefined:iso(today());b.via=undefined;save();close();render();toast(b.paid?'Als bezahlt markiert und archiviert':'Wieder offen')};
 const pn=layer.querySelector('#paynow');if(pn)pn.onclick=()=>payBill(b);
-const markPaid=v=>{b.paid=iso(today());b.via=v;save();close();render();toast('Als bezahlt archiviert')};
+bindProof(b,()=>openBill(id));
+const markPaid=v=>{b.paid=iso(today());b.via=v;save();render();askProof(b)};
 const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid('E-Banking');const pt=layer.querySelector('#pay_t');if(pt)pt.onclick=()=>markPaid('TWINT');
-layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
+layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);(b.proofs||[]).forEach(p=>idbDel(p.key));S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
 layer.querySelector('#pdf').onclick=()=>{if(b.fileKey){showFile(b,()=>openBill(id));return}if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
 <div class="slip"><div class="qrc"></div><div style="font-size:12px"><b>Konto / Zahlbar an</b><br>${b.iban}<br>${esc(b.who)}<br><b>Referenz</b><br>${b.ref}<br><b>Betrag</b><br>${chf(b.amt)}</div></div></div><p class="note" style="padding:10px 4px 0">Beispielrechnung, kein echter Beleg.</p><button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)}};
 }
@@ -401,6 +403,31 @@ const cs=Math.round(size*7/46),cx=(size-cs)/2;x.fillStyle='#fff';x.fillRect(cx-c
 x.fillStyle='#fff';const a=cs*0.18,l=cs*0.6;x.fillRect(cx+(cs-a)/2,cx+(cs-l)/2,a,l);x.fillRect(cx+(cs-l)/2,cx+(cs-a)/2,l,a);
 return c;
 }
+
+/* ---------- Zahlungsnachweis ---------- */
+const PROOF_ACCEPT='image/*,application/pdf';
+async function imgThumb(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,320/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}catch(e){return null}}
+async function addProofs(b,files){
+let n=0;for(const f of files){if(!f)continue;const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);if(!pdf&&!/^image\//.test(f.type)){toast('Nur Bilder oder PDF');continue}
+if(f.size>25e6){toast('Datei zu gross (max. 25 MB)');continue}
+const key='proof_'+b.id+'_'+Date.now()+'_'+n;try{await idbPut(key,f)}catch(e){toast('Speichern nicht möglich');continue}
+(b.proofs=b.proofs||[]).push({key,fileType:pdf?'pdf':'img',name:(f.name||'Zahlungsbestätigung').slice(0,80),added:iso(today()),thumb:pdf?null:await imgThumb(f)});n++}
+if(n){save();render();toast(n>1?n+' Nachweise gespeichert':'Zahlungsnachweis gespeichert')}return n}
+const proofCard=b=>{const P=b.proofs||[];return `<div class="card list" style="margin-top:14px"><div class="row" style="cursor:default"><span class="grow"><span class="t">Zahlungsnachweis</span><br><span class="s">${P.length?P.length+(P.length>1?' Dateien':' Datei')+' gespeichert, nur auf diesem Gerät':'Screenshot oder PDF der Zahlungsbestätigung aus E-Banking oder TWINT'}</span></span>${P.length?'<span class="pill g">vorhanden</span>':'<span class="pill w">fehlt</span>'}</div>
+${P.map((p,i)=>`<div class="row"><button class="grow" data-pv="${i}" style="display:flex;gap:12px;align-items:center;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer"><span class="ic">${p.thumb?`<img src="${p.thumb}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:12px">`:IC.bill}</span><span><span class="t">${esc(p.name)}</span><br><span class="s">${p.fileType==='pdf'?'PDF':'Bild'} · hinzugefügt ${fmtD(p.added)}</span></span></button><button class="btn ghost" style="min-height:40px;padding:0 10px;font-size:14px" data-pdel="${i}" aria-label="Nachweis entfernen">Entfernen</button></div>`).join('')}
+<div style="padding:12px 14px 14px"><label class="btn alt w" for="prf" style="cursor:pointer">${P.length?'Weiteren Nachweis hinzufügen':'Zahlungsbestätigung hinzufügen'}</label><input type="file" id="prf" accept="${PROOF_ACCEPT}" multiple hidden></div></div>`};
+function bindProof(b,back){
+const inp=layer.querySelector('#prf');if(inp)inp.onchange=async e=>{const n=await addProofs(b,[...e.target.files]);if(n){close();back()}};
+layer.querySelectorAll('[data-pv]').forEach(x=>x.onclick=()=>{const p=b.proofs[+x.dataset.pv];showFile({fileKey:p.key,fileType:p.fileType,thumb:p.thumb,title:'Zahlungsnachweis',dlName:p.name},back)});
+layer.querySelectorAll('[data-pdel]').forEach(x=>x.onclick=()=>{const p=b.proofs[+x.dataset.pdel];sheet(`<h2>Nachweis entfernen?</h2><p style="margin:12px 0 18px">${esc(p.name)} wird von diesem Gerät gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Entfernen</button></div>`);layer.querySelector('#no').onclick=()=>{close();back()};layer.querySelector('#yes').onclick=()=>{idbDel(p.key);b.proofs=b.proofs.filter(z=>z!==p);save();render();close();back();toast('Nachweis entfernt')}});
+}
+function askProof(b){
+sheet(`<h2>Als bezahlt archiviert</h2><p style="margin:10px 0 16px">Möchtest du die Zahlungsbestätigung speichern? Mach einen Screenshot im E-Banking oder in TWINT, oder lade das PDF der Bestätigung hoch. So kannst du die Zahlung später belegen.</p>
+<label class="btn w" for="prf" style="cursor:pointer">Bestätigung hinzufügen</label><input type="file" id="prf" accept="${PROOF_ACCEPT}" multiple hidden>
+<button class="btn alt w" style="margin-top:10px" id="later">Später</button>`);
+layer.querySelector('#later').onclick=()=>{close();toast('Du findest es unter Ablage › Bezahlt')};
+layer.querySelector('#prf').onchange=async e=>{const n=await addProofs(b,[...e.target.files]);if(n){close();openBill(b.id)}};
+}
 async function payBill(b){
 const iban=(b.iban||'').replace(/\s/g,''),ref=(b.ref||'').replace(/\s/g,''),amt=b.amt.toFixed(2);
 const F=[['Empfänger',b.who,b.who],['IBAN',b.iban,iban],['Betrag CHF',chf(b.amt).replace('CHF ',''),amt],['Referenz',b.ref,ref],['Mitteilung',b.msg||'',b.msg||'']].filter(x=>x[2]);
@@ -416,7 +443,7 @@ const q=x=>layer.querySelector(x);
 layer.querySelectorAll('[data-cp]').forEach(el=>el.onclick=()=>{const f=F[+el.dataset.cp];copyTxt(f[2],f[0],el)});
 q('#cpall').onclick=()=>copyTxt(all,'Alle Zahlungsdaten');
 const sa=q('#shall');if(sa)sa.onclick=()=>navigator.share({title:'Zahlung '+b.who,text:all}).catch(()=>{});
-const done=v=>{b.paid=iso(today());b.via=v;save();close();render();toast('Als bezahlt archiviert')};
+const done=v=>{b.paid=iso(today());b.via=v;save();render();askProof(b)};
 q('#pd_e').onclick=()=>done('E-Banking');q('#pd_t').onclick=()=>done('TWINT');
 if(b.qrRaw){try{await loadJS(LIB.qrgen);const c=qrCanvas(b.qrRaw,560);c.style.width='220px';c.style.height='220px';c.style.borderRadius='8px';q('#qrbox').append(c);
 q('#qrbig').onclick=()=>{const big=qrCanvas(b.qrRaw,900);big.style.width='min(92vw,520px)';big.style.height='auto';const ov=document.createElement('div');ov.className='sheet-bg';ov.style.alignItems='center';ov.style.background='#fff';ov.append(big);ov.onclick=()=>ov.remove();document.body.append(ov)};
@@ -443,7 +470,7 @@ if(x.fileKey){try{const b=await idbGet(x.fileKey);if(b)u=URL.createObjectURL(b)}
 if(!u&&x.asset)u='/_blob/'+encodeURIComponent(x.asset);
 if(!u&&x.thumb){u=x.thumb;pdf=false}
 if(!u){toast('Kein Beleg gespeichert');return}
-sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${pdf?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);
+sheet(`<h2 style="margin-bottom:12px">${esc(x.title||'Beleg')}</h2>${pdf?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="${esc(x.title||'Beleg')}" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}${x.fileKey&&x.dlName?`<a class="btn alt w" style="margin-top:12px" href="${u}" download="${esc(x.dlName)}">Datei speichern</a>`:''}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);
 layer.querySelector('#bk').onclick=()=>{close();back()};
 }
 const docRow=d=>`<button class="row" data-doc="${d.id}"><span class="ic">${d.thumb?`<img src="${d.thumb}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:12px">`:typeIcon(d.type)}</span><span class="grow"><span class="t">${esc(d.title)}</span><br><span class="s">${esc(d.type)} · ${esc(d.cat)}${d.date?' · '+fmtD(d.date):''}</span>${d.frist?`<br><span class="pill ${days(d.frist)<0?'r':days(d.frist)<=30?'w':''}">${esc(d.fristLabel||'Frist')} ${fmtD(d.frist)}</span>`:''}</span>${d.tax?'<span class="pill">Steuern</span>':''}</button>`;
