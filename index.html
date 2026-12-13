@@ -151,6 +151,7 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .fold{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--fc,var(--line));border-radius:16px;padding:14px;min-height:118px}
 .fold b{font-size:16px;line-height:1.2;overflow-wrap:anywhere}
 .fold .pill{white-space:normal;max-width:100%}
+.fold{position:relative}.fcount{position:absolute;top:10px;right:10px;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--fc);color:#fff;font-weight:800;font-size:14px;line-height:26px;text-align:center;box-shadow:0 0 0 2px var(--card)}.fcount.zero{background:var(--line);color:var(--mute)}
 .fold.add{border-style:dashed;border-top-width:1px;justify-content:center;color:var(--mute)}
 .mbtn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;flex:none}
 .brow{padding:10px 14px}.brow .bl{display:flex;align-items:center;gap:8px;margin-bottom:6px}.brow .track{display:block;height:10px;background:var(--chip);border-radius:5px;overflow:hidden;margin-bottom:4px}
@@ -606,7 +607,7 @@ if(q){const L=files.filter(mD);return {sub:`${L.length} Treffer`,body:`<div clas
 const cur=S.folder&&F.find(f=>f.name===S.folder);
 if(!cur){
 const cards=F.map(f=>{const L=files.filter(d=>d.cat===f.name);const nf=L.filter(d=>d.frist&&days(d.frist)>=0).sort((a,b)=>a.frist<b.frist?-1:1)[0];
-return `<button class="fold" data-fold="${esc(f.name)}" style="--fc:${f.color}">${folderIc(f)}<b>${esc(f.name)}</b><span class="s">${L.length} Dokument${L.length===1?'':'e'}</span>${nf?`<span class="pill ${days(nf.frist)<=30?'w':''}">${esc(nf.fristLabel||'Frist')} ${fmtD(nf.frist)}</span>`:''}</button>`}).join('');
+return `<button class="fold" data-fold="${esc(f.name)}" style="--fc:${f.color}" aria-label="${esc(f.name)}, ${L.length} Dokument${L.length===1?'':'e'}"><span class="fcount${L.length?'':' zero'}" aria-hidden="true">${L.length>99?'99+':L.length}</span>${folderIc(f)}<b>${esc(f.name)}</b><span class="s">${L.length} Dokument${L.length===1?'':'e'}</span>${nf?`<span class="pill ${days(nf.frist)<=30?'w':''}">${esc(nf.fristLabel||'Frist')} ${fmtD(nf.frist)}</span>`:''}</button>`}).join('');
 const hidden=S.hideEmpty?F.filter(f=>!files.some(d=>d.cat===f.name)).length:0;
 return {sub:`${files.length} Dokument${files.length===1?'':'e'} in ${F.filter(f=>files.some(d=>d.cat===f.name)).length} Ordnern`,body:`<div class="folds">${S.hideEmpty?F.filter(f=>files.some(d=>d.cat===f.name)).map(f=>cards.split('</button>').find(c=>c.includes(`data-fold="${esc(f.name)}"`))+'</button>').join(''):cards}<button class="fold add" id="newf"><span class="ic">${IC.folder}</span><b>Neuer Ordner</b><span class="s">Eigene Kategorie</span></button></div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="hide" ${S.hideEmpty?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Leere Ordner ausblenden${hidden?` (${hidden})`:''}</label>`};
