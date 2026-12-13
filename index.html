@@ -146,6 +146,7 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .brand .gear{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;margin-block:-8px}.brand .gear svg{width:22px;height:22px}
 .menu .row .t{font-weight:600}.chev{color:var(--mute);font-size:20px}
 .src{background:var(--chip);color:var(--mute)}.src.qr,.src.ki{}
+.opt button span:last-child{hyphens:auto;overflow-wrap:anywhere;font-size:14.5px;line-height:1.25}
 .warnbox{background:var(--warnsoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:500;margin-top:12px}
 </style>
 </head>
@@ -180,6 +181,7 @@ scan:P+'<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h
 cal:P+'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
 user:P+'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
 gear:P+'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+folder:P+'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>',
 lock:P+'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
 bell:P+'<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 004 0"/></svg>',
 paint:P+'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 010-6h2"/></svg>',
@@ -234,6 +236,7 @@ const L=[
 ];
 const D=S.docs||{};
 [['id','Identitätskarte läuft ab'],['pass','Pass läuft ab'],['bew','Aufenthaltsbewilligung läuft ab']].forEach(([k,t])=>{if(D[k])L.push({id:'fd_'+k+D[k],cat:'Ausweise',t,d:D[k],n:'Erneuerung früh genug bei Gemeinde oder Passbüro beantragen.'})});
+(S.files||[]).filter(x=>x.frist).forEach(x=>L.push({id:'fx_'+x.id+x.frist,cat:'Dokumente',t:(x.fristLabel||'Frist')+': '+x.title,d:x.frist,n:x.type+(x.note?' · '+x.note:'')}));
 (S.custom||[]).forEach(c=>L.push({id:c.id,cat:c.cat||'Eigene',t:c.t,d:c.d,n:c.n||'Eigene Frist',own:true}));
 if(o.wohnen==='Miete'){
 L.push({id:'fref',cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(3,2),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich. Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true});
@@ -315,21 +318,30 @@ app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Sw
 
 /* ---------- Rechnungen ---------- */
 function bills(){
-const f=S.bf,q=(S.q||'').toLowerCase();
-let L=S.bills.filter(b=>f==='offen'?!b.paid:f==='bezahlt'?b.paid:b.tax);
-if(q)L=L.filter(b=>(b.who+' '+b.what+' '+b.cat).toLowerCase().includes(q));
-L.sort((a,b)=>f==='offen'?(a.due<b.due?-1:1):((b.paid||b.due)<(a.paid||a.due)?-1:1));
-const sum=L.reduce((s,b)=>s+b.amt,0);
-let body='';
-if(f==='offen')body=`<div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>`;
-else{const g={};L.forEach(b=>{const d=parse(b.paid||b.due),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
-body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join('')||'<p class="empty">Noch nichts hier.</p>'}
-app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Rechnungen</h1><p style="margin-top:8px;opacity:.92">${L.length} ${f==='offen'?'offen':f==='bezahlt'?'im Archiv':'für die Steuern markiert'} · ${chf(sum)}</p></div>
-<div style="height:14px"></div><div class="seg" role="group" aria-label="Ansicht">${[['offen','Offen'],['bezahlt','Archiv'],['steuer','Steuer-Ordner']].map(([k,l])=>`<button aria-pressed="${f===k}" data-bf="${k}">${l}</button>`).join('')}</div>
-<label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Rechnungen suchen"></label>
+const f=['offen','bezahlt','docs','steuer'].includes(S.bf)?S.bf:'offen',q=(S.q||'').toLowerCase();
+const files=S.files||[];
+const mB=b=>!q||(b.who+' '+(b.what||'')+' '+b.cat).toLowerCase().includes(q);
+const mD=d=>!q||(d.title+' '+d.type+' '+d.cat+' '+(d.note||'')).toLowerCase().includes(q);
+let body='',sub='';
+if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.due?-1:1);sub=`${L.length} offen · ${chf(L.reduce((s,b)=>s+b.amt,0))}`;
+body=`<div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>`}
+else if(f==='bezahlt'){const L=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));sub=`${L.length} bezahlt`;
+const g={};L.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
+body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join('')||'<p class="empty">Noch keine bezahlten Rechnungen.</p>'}
+else if(f==='docs'){const types=[...new Set(files.map(d=>d.type))],tf=types.includes(S.tf)?S.tf:'Alle';
+const L=files.filter(d=>mD(d)&&(tf==='Alle'||d.type===tf)).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1);sub=`${L.length} Dokument${L.length===1?'':'e'}`;
+const g={};L.forEach(d=>{(g[d.cat]=g[d.cat]||[]).push(d)});
+body=(types.length>1?`<div class="chips" style="padding:0 0 10px" role="group" aria-label="Typ">${['Alle',...types].map(t=>`<button aria-pressed="${t===tf}" data-tf="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'')+
+(Object.entries(g).sort((a,b)=>a[0]<b[0]?-1:1).map(([k,v])=>`<p class="mhead">${esc(k)}</p><div class="card list">${v.map(docRow).join('')}</div>`).join('')||'<p class="empty">Noch keine Dokumente. Tippe auf Scannen und wähle z. B. Police, Vertrag oder Lohnausweis.</p>')}
+else{const B=S.bills.filter(b=>b.tax&&mB(b)),D=files.filter(d=>d.tax&&mD(d));sub=`${B.length+D.length} Belege für die Steuern`;
+body=(B.length?`<p class="mhead">Rechnungen</p><div class="card list">${B.map(billRow).join('')}</div>`:'')+(D.length?`<p class="mhead">Dokumente</p><div class="card list">${D.map(docRow).join('')}</div>`:'')||'<p class="empty">Noch nichts markiert.</p>'}
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Ablage</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
+<div style="height:14px"></div><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Ansicht">${[['offen','Offen'],['bezahlt','Bezahlt'],['docs','Dokumente'],['steuer','Steuern']].map(([k,l])=>`<button aria-pressed="${f===k}" data-bf="${k}" style="font-size:13.5px">${l}</button>`).join('')}</div>
+<label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Ablage durchsuchen"></label>
 <div class="sec" style="padding-top:12px">${body}</div>
-${f==='steuer'?'<p class="note">Belege mit Steuer-Markierung werden später als Jahres-Export angeboten. Ob ein Abzug möglich ist, hängt von Kanton und Situation ab.</p>':''}`;
+${f==='steuer'?'<p class="note">Ob ein Abzug möglich ist, hängt von Kanton und Situation ab.</p>':''}`;
 app.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{S.bf=b.dataset.bf;save();render()});
+app.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tf=b.dataset.tf;save();render()});
 const qi=app.querySelector('#q');qi.oninput=()=>{S.q=qi.value;const p=qi.selectionStart;render();const n=app.querySelector('#q');n.focus();n.setSelectionRange(p,p)};
 }
 
@@ -356,9 +368,87 @@ layer.querySelector('#tax').onclick=()=>{b.tax=!b.tax;save();close();render();op
 const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefined:iso(today());b.via=undefined;save();close();render();toast(b.paid?'Als bezahlt markiert und archiviert':'Wieder offen')};
 const markPaid=v=>{b.paid=iso(today());b.via=v;save();close();render();toast('Als bezahlt archiviert')};
 const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid('E-Banking');const pt=layer.querySelector('#pay_t');if(pt)pt.onclick=()=>markPaid('TWINT');
-layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
-layer.querySelector('#pdf').onclick=()=>{if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
+layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
+layer.querySelector('#pdf').onclick=()=>{if(b.fileKey){showFile(b,()=>openBill(id));return}if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
 <div class="slip"><div class="qrc"></div><div style="font-size:12px"><b>Konto / Zahlbar an</b><br>${b.iban}<br>${esc(b.who)}<br><b>Referenz</b><br>${b.ref}<br><b>Betrag</b><br>${chf(b.amt)}</div></div></div><p class="note" style="padding:10px 4px 0">Beispielrechnung, kein echter Beleg.</p><button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)}};
+}
+
+/* ---------- Dokumente ---------- */
+const DTYPES=[['Rechnung','bill'],['Versicherungspolice','Versicherung'],['Vertrag','Abgaben'],['Lohnausweis / Lohn','Steuern'],['Steuerdokument','Steuern'],['Arzt & Gesundheit','Gesundheit'],['Quittung & Garantie','bill'],['Bank & Vorsorge','Vorsorge'],['Ausweis & Behörde','Ausweise'],['Wohnen & Miete','Wohnen'],['Fahrzeug','Fahrzeug'],['Brief & Sonstiges','Abgaben']];
+const allTypes=()=>[...DTYPES.map(x=>x[0]),...(S.ctypes||[])];
+const typeIcon=t=>{const d=DTYPES.find(x=>x[0]===t);return IC[d?d[1]:'bill']||IC.bill};
+const DCATS=['Wohnen','Versicherung','Gesundheit','Arbeit','Steuern','Vorsorge','Fahrzeug','Familie','Telekom','Energie','Behörden','Sonstiges'];
+const FLAB=['Läuft ab am','Kündigen bis','Garantie bis','Frist bis','Termin am'];
+/* Belege im Gerätespeicher (IndexedDB) */
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('swissliving',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const idbDo=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('files',mode);const st=tx.objectStore('files');const rq=fn(st);tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=()=>no(tx.error)})};
+const idbPut=(k,v)=>idbDo('readwrite',s=>s.put(v,k));
+const idbGet=k=>idbDo('readonly',s=>s.get(k));
+const idbDel=k=>idbDo('readwrite',s=>s.delete(k)).catch(()=>{});
+async function showFile(x,back){
+let u=null,pdf=x.fileType==='pdf';
+if(x.fileKey){try{const b=await idbGet(x.fileKey);if(b)u=URL.createObjectURL(b)}catch(e){}}
+if(!u&&x.asset)u='/_blob/'+encodeURIComponent(x.asset);
+if(!u&&x.thumb){u=x.thumb;pdf=false}
+if(!u){toast('Kein Beleg gespeichert');return}
+sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${pdf?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);
+layer.querySelector('#bk').onclick=()=>{close();back()};
+}
+const docRow=d=>`<button class="row" data-doc="${d.id}"><span class="ic">${d.thumb?`<img src="${d.thumb}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:12px">`:typeIcon(d.type)}</span><span class="grow"><span class="t">${esc(d.title)}</span><br><span class="s">${esc(d.type)} · ${esc(d.cat)}${d.date?' · '+fmtD(d.date):''}</span>${d.frist?`<br><span class="pill ${days(d.frist)<0?'r':days(d.frist)<=30?'w':''}">${esc(d.fristLabel||'Frist')} ${fmtD(d.frist)}</span>`:''}</span>${d.tax?'<span class="pill">Steuern</span>':''}</button>`;
+function openDoc(id){
+const d=(S.files||[]).find(x=>x.id===id);if(!d)return;
+sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${typeIcon(d.type)}</span><div class="grow"><h2>${esc(d.title)}</h2><p class="s">${esc(d.type)} · ${esc(d.cat)}</p></div></div>
+${d.thumb?`<img src="${d.thumb}" alt="Vorschau" style="width:100%;max-height:240px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:14px">`:''}
+<div class="card" style="margin-top:14px"><dl class="kv"><dt>Typ</dt><dd>${esc(d.type)}</dd><dt>Kategorie</dt><dd>${esc(d.cat)}</dd>${d.date?`<dt>Datum</dt><dd>${fmtD(d.date)}</dd>`:''}${d.frist?`<dt>${esc(d.fristLabel||'Frist')}</dt><dd>${fmtD(d.frist)} (${rel(d.frist)})</dd>`:''}${d.note?`<dt>Notiz</dt><dd>${esc(d.note)}</dd>`:''}</dl></div>
+<div class="row-btns"><button class="btn alt" id="dv">Beleg ansehen</button><button class="btn alt" id="dt">${d.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
+<button class="btn w" style="margin-top:10px" id="de">Bearbeiten</button><button class="btn ghost w" style="margin-top:10px" id="dd">Löschen</button>`);
+const q=x=>layer.querySelector(x);
+q('#dv').onclick=()=>showFile(d,()=>openDoc(id));
+q('#dt').onclick=()=>{d.tax=!d.tax;save();close();render();openDoc(id)};
+q('#de').onclick=()=>{close();SC={done:true,kind:'doc',edit:id,dtype:d.type,fields:{...d},src:{}};S.tab='scan';save();render();window.scrollTo(0,0)};
+q('#dd').onclick=()=>sheet(`<h2>Dokument löschen?</h2><p style="margin:12px 0 18px">«${esc(d.title)}» und der Beleg werden von diesem Gerät gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openDoc(id)},layer.querySelector('#yes').onclick=()=>{if(d.fileKey)idbDel(d.fileKey);S.files=S.files.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
+}
+function typeChooser(){
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
+<div class="sec">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
+<div class="opt">${allTypes().map(t=>`<button data-ty="${esc(t)}" style="display:flex;gap:10px;align-items:center"><span class="ic" style="width:34px;height:34px">${typeIcon(t)}</span><span>${esc(t)}</span></button>`).join('')}</div>
+<div class="card" style="margin-top:12px;display:flex;gap:8px;padding:8px 8px 8px 14px;align-items:center"><input id="nt" placeholder="Eigene Kategorie, z. B. Hund" style="flex:1;border:0;background:none;font-size:16px;min-height:44px" aria-label="Eigene Kategorie"><button class="btn" id="nta" style="min-height:44px">Hinzufügen</button></div>
+<button class="btn ghost w" style="margin-top:12px" id="cx">Abbrechen</button></div>`;
+app.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const t=b.dataset.ty;if(t==='Rechnung'){SC.kind='bill'}else{SC.kind='doc';SC.dtype=t}render();window.scrollTo(0,0)});
+app.querySelector('#nta').onclick=()=>{const t=app.querySelector('#nt').value.trim();if(!t)return;if(!allTypes().includes(t)){(S.ctypes=S.ctypes||[]).push(t);save()}SC.kind='doc';SC.dtype=t;render()};
+app.querySelector('#cx').onclick=()=>{SC=null;render()};
+}
+function docForm(){
+const F=SC.fields||{},ed=SC.edit;
+const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
+const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
+const cats=[...new Set([...DCATS,...(S.ccats||[])])];
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':'Kurz beschreiben und ablegen.'}</p></div>
+<form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
+<div class="card">
+<div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="z. B. Hausratversicherung Mobilia" autocomplete="off"></div>
+<div class="field"><label for="d_type">Dokumenttyp</label><select id="d_type">${allTypes().filter(t=>t!=='Rechnung').map(t=>`<option ${t===(F.type||SC.dtype)?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+<div class="field"><label for="d_cat">Kategorie</label><select id="d_cat">${cats.map(c=>`<option ${c===(F.cat||guess)?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">Neue Kategorie …</option></select></div>
+<div class="field"><label for="d_date">Datum des Dokuments</label><input id="d_date" type="date" value="${esc(F.date||iso(today()))}"></div>
+</div>
+<p class="mhead">Frist (optional)</p>
+<div class="card"><div class="field"><label for="d_fl">Art</label><select id="d_fl">${FLAB.map(x=>`<option ${x===(F.fristLabel||fl)?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label for="d_fr">Datum</label><input id="d_fr" type="date" value="${esc(F.frist||'')}"></div></div>
+<p class="note" style="padding:6px 4px 0">Mit Datum erscheint die Frist im Kalender und in den Erinnerungen.</p>
+<div class="card" style="margin-top:12px"><div class="field"><label for="d_note">Notiz</label><input id="d_note" value="${esc(F.note||'')}" placeholder="optional, z. B. Policennummer"></div></div>
+<label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="d_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax||/Lohnausweis|Steuer|Arzt/.test(SC.dtype||'')?'checked':''}> Für die Steuern markieren</label>
+<button class="btn w" type="submit">Speichern</button>
+<button class="btn ghost w" type="button" id="dback" style="margin-top:10px">${ed?'Abbrechen':'Anderen Typ wählen'}</button></form>`;
+const q=x=>app.querySelector(x);
+q('#d_cat').onchange=e=>{if(e.target.value!=='__new')return;sheet(`<h2>Neue Kategorie</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nc">Name</label><input id="nc" placeholder="z. B. Hobby"></div></div><button class="btn w" style="margin-top:14px" id="nco">Hinzufügen</button>`);
+layer.querySelector('#nc').focus();layer.querySelector('#nco').onclick=()=>{const n=layer.querySelector('#nc').value.trim();if(!n)return;(S.ccats=S.ccats||[]).includes(n)||S.ccats.push(n);save();const sel=q('#d_cat');const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n;close()}};
+q('#dback').onclick=()=>{if(ed){SC=null;S.tab='bills';save();render();return}SC.kind=null;render()};
+q('#df').onsubmit=e=>{e.preventDefault();const v=id=>q('#'+id).value.trim();
+const title=v('d_title')||v('d_type');let cat=v('d_cat');if(cat==='__new')cat='Sonstiges';
+const rec={title,type:v('d_type'),cat,date:v('d_date'),fristLabel:v('d_fl'),frist:v('d_fr'),note:v('d_note'),tax:q('#d_tax').checked};
+S.files=S.files||[];
+if(ed){const d=S.files.find(x=>x.id===ed);Object.assign(d,rec)}else S.files.push({id:'d'+Date.now(),...rec,fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null});
+SC=null;S.tab='bills';S.bf='docs';save();render();window.scrollTo(0,0);toast('Dokument gespeichert')};
 }
 
 /* ---------- Scannen (echt) ---------- */
@@ -427,35 +517,39 @@ if(typeof ai.betrag==='number')set('amt',ai.betrag.toFixed(2));if(ai.iban)set('i
 F.cat=CATS.includes(ai.kategorie)?ai.kategorie:'';if(F.cat)R.cat='ki';F.mahnung=!!ai.mahnung;F.tax=!!ai.steuerrelevant}
 step(2,ai?'ok':'none');
 SC.steps[3]='run';render();
-const assets=await useCap('assets');
-if(assets){try{const a=await assets.upload(f.type==='application/pdf'?f:blob);SC.asset=a.id;SC.assetType=f.type==='application/pdf'?'pdf':'img'}catch(e){}}
-if(!SC.asset){try{SC.thumb=region(cs[0],0,0,cs[0].width,cs[0].height,700).toDataURL('image/jpeg',.7)}catch(e){}}
+const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+SC.fileKey='f'+Date.now();SC.fileType=isPdf?'pdf':'img';
+try{await idbPut(SC.fileKey,isPdf?f:blob)}catch(e){SC.fileKey=null}
+try{SC.thumb=region(cs[0],0,0,cs[0].width,cs[0].height,320).toDataURL('image/jpeg',.7)}catch(e){}
+SC.kind=qr?'bill':null;
 step(3,'ok');
 SC.done=true;render();
 }catch(e){SC.err=e.message||String(e);render()}
 }
 function scan(){
 if(!SC){
-app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Rechnung erfassen</h1><p style="margin-top:8px;opacity:.92">Fotografiere die ganze Rechnung mit dem Zahlteil, oder wähle ein PDF.</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Scannen</h1><p style="margin-top:8px;opacity:.92">Rechnung, Police, Vertrag, Lohnausweis oder jedes andere Dokument fotografieren oder als PDF wählen.</p></div>
 <div class="sec"><label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>
 <input type="file" id="cam1" accept="image/*" capture="environment" hidden>
 <label class="btn ghost w" for="file1" style="margin-top:10px;cursor:pointer">PDF oder Bild auswählen</label>
 <input type="file" id="file1" accept="image/*,application/pdf" hidden>
 <button class="btn ghost w" style="margin-top:10px" id="man">Von Hand erfassen</button></div>
-<div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Der QR-Code der QR-Rechnung liefert Empfänger, IBAN, Betrag und Referenz.</div><div class="on"><i>2</i>Fälligkeit und Kategorie ergänzt du kurz selbst. Automatisches Auslesen per KI wird als Nächstes aktiviert.</div><div class="on"><i>3</i>Du prüfst alles und bestätigst mit einem Tipp.</div></div>
+<div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Bei einer QR-Rechnung liest die App Empfänger, IBAN, Betrag und Referenz automatisch.</div><div class="on"><i>2</i>Bei anderen Dokumenten wählst du den Typ und die Kategorie, auch eigene.</div><div class="on"><i>3</i>Mit einer Frist (z. B. Kündigung oder Garantie) erinnert dich die App rechtzeitig.</div></div>
 <p class="note" style="padding:10px 4px 0">Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild. </p></div>`;
 const pick=e=>{const f=e.target.files[0];if(f)runScan(f)};
 app.querySelector('#cam1').onchange=pick;app.querySelector('#file1').onchange=pick;
-app.querySelector('#man').onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true};render()};
+app.querySelector('#man').onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:null};render()};
 return}
 if(SC.err){app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Das hat nicht geklappt</h1></div><div class="sec"><div class="warnbox">${esc(SC.err)}</div><div class="row-btns"><button class="btn ghost" id="x">Zurück</button><button class="btn" id="m">Von Hand erfassen</button></div></div>`;
-app.querySelector('#x').onclick=()=>{SC=null;render()};app.querySelector('#m').onclick=()=>{SC={...SC,err:null,done:true,manual:true};render()};return}
+app.querySelector('#x').onclick=()=>{SC=null;render()};app.querySelector('#m').onclick=()=>{SC={...SC,err:null,done:true,manual:true,kind:null};render()};return}
 if(!SC.done){
-const lab=['Datei öffnen','QR-Code der QR-Rechnung suchen','Text auslesen (KI)','Beleg ablegen'];
+const lab=['Datei öffnen','QR-Code der QR-Rechnung suchen','Text auslesen (KI)','Beleg auf dem Gerät ablegen'];
 const st={ok:['on',IC.check.replace('<svg','<svg width="14" height="14"')],none:['','–'],run:['','…'],wait:['','']};
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Wird gelesen …</h1><p style="margin-top:8px;opacity:.92;overflow-wrap:anywhere">${esc(SC.name)}</p></div>
 <div class="sec"><div class="card steps">${lab.map((l,i)=>`<div class="${st[SC.steps[i]][0]}"><i>${st[SC.steps[i]][1]||i+1}</i>${l}${SC.steps[i]==='none'?' <span class="s">(nichts gefunden)</span>':''}</div>`).join('')}</div>
 <p class="note" style="padding:10px 4px 0">Das dauert meist 5 bis 20 Sekunden.</p></div>`;return}
+if(!SC.kind){typeChooser();return}
+if(SC.kind==='doc'){docForm();return}
 const F=SC.fields,R=SC.src;
 const tag=k=>R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">KI, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
 const qrOk=SC.steps[1]==='ok',aiOk=SC.steps[2]==='ok';
@@ -473,12 +567,12 @@ ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;ma
 </div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="c_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax?'checked':''}> Für die Steuern markieren</label>
 <button class="btn w" type="submit">Bestätigen und speichern</button>
-<button class="btn ghost w" type="button" id="again" style="margin-top:10px">Abbrechen</button></form>`;
-app.querySelector('#again').onclick=()=>{SC=null;render()};
+<button class="btn ghost w" type="button" id="other" style="margin-top:10px">Keine Rechnung? Anderen Typ wählen</button><button class="btn ghost w" type="button" id="again" style="margin-top:10px">Abbrechen</button></form>`;
+app.querySelector('#again').onclick=()=>{SC=null;render()};app.querySelector('#other').onclick=()=>{SC.kind=null;render();window.scrollTo(0,0)};
 app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
 const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
 if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
-S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',asset:SC.asset||null,assetType:SC.assetType||null,thumb:SC.asset?null:(SC.thumb||null),real:true});
+S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,real:true});
 SC=null;S.tab='bills';S.bf='offen';save();render();toast('Gespeichert')};
 }
 
@@ -611,7 +705,7 @@ function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="she
 function close(){layer.innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-const TABS=[['home','Start',IC.home],['bills','Rechnungen',IC.bill],['scan','Scannen',IC.scan],['frist','Fristen',IC.cal],['profil','Einstellungen',IC.gear]];
+const TABS=[['home','Start',IC.home],['bills','Ablage',IC.folder],['scan','Scannen',IC.scan],['frist','Fristen',IC.cal],['profil','Einstellungen',IC.gear]];
 function render(){
 if(!S.onb){onboarding();return}
 tabs.hidden=false;
@@ -623,6 +717,7 @@ app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt');return}
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
+const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
 });
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
