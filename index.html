@@ -341,7 +341,7 @@ const mB=b=>!q||(b.who+' '+(b.what||'')+' '+b.cat).toLowerCase().includes(q);
 const mD=d=>!q||(d.title+' '+d.type+' '+d.cat+' '+(d.note||'')).toLowerCase().includes(q);
 let body='',sub='';
 if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.due?-1:1);sub=`${L.length} offen · ${chf(L.reduce((s,b)=>s+b.amt,0))}`;
-body=`<div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>`}
+body=`<div class="row-btns" style="margin:0 0 12px"><button class="btn" id="nb_scan">Rechnung scannen</button><button class="btn alt" id="nb_man">Von Hand erfassen</button></div><div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>`}
 else if(f==='bezahlt'){const L=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));const np=L.filter(b=>!(b.proofs||[]).length).length;sub=`${L.length} bezahlt`+(np?` · ${np} ohne Zahlungsnachweis`:'');
 const g={};L.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
 body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join('')||'<p class="empty">Noch keine bezahlten Rechnungen.</p>'}
@@ -356,6 +356,9 @@ ${f==='steuer'?'<p class="note">Ob ein Abzug möglich ist, hängt von Kanton und
 app.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{S.bf=b.dataset.bf;save();render()});
 app.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tf=b.dataset.tf;save();render()});
 if(f==='docs')bindDocsView();
+const nbS=app.querySelector('#nb_scan');if(nbS)nbS.onclick=()=>{SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};
+const nbM=app.querySelector('#nb_man');if(nbM)nbM.onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
+const rt=app.querySelector('#rtile');if(rt)rt.onclick=()=>{S.bf='offen';save();render();window.scrollTo(0,0)};
 const qi=app.querySelector('#q');qi.oninput=()=>{S.q=qi.value;const p=qi.selectionStart;render();const n=app.querySelector('#q');n.focus();n.setSelectionRange(p,p)};
 }
 
@@ -433,18 +436,38 @@ async function payBill(b){
 const iban=(b.iban||'').replace(/\s/g,''),ref=(b.ref||'').replace(/\s/g,''),amt=b.amt.toFixed(2);
 const F=[['Empfänger',b.who,b.who],['IBAN',b.iban,iban],['Betrag CHF',chf(b.amt).replace('CHF ',''),amt],['Referenz',b.ref,ref],['Mitteilung',b.msg||'',b.msg||'']].filter(x=>x[2]);
 const all=[`Empfänger: ${b.who}`,iban&&`IBAN: ${iban}`,`Betrag: CHF ${amt}`,ref&&`Referenz: ${ref}`,b.msg&&`Mitteilung: ${b.msg}`].filter(Boolean).join('\n');
-sheet(`<h2>Jetzt bezahlen</h2><p class="s" style="margin:6px 0 14px">Tippe auf ein Feld zum Kopieren und füge es im E-Banking ein.</p>
+const canFile=!!(b.qrRaw||b.fileKey),bank=S.bankUrl||'';
+sheet(`<h2>Jetzt bezahlen</h2><p class="s" style="margin:6px 0 14px">Wähle den schnellsten Weg. Die App selbst überweist kein Geld, die Zahlung bestätigst du in deiner Bank- oder TWINT-App.</p>
+<div class="card list">
+${canFile?`<button class="row" id="pw_share"><span class="ic" style="background:var(--red);color:#fff">${IC.scan}</span><span class="grow"><span class="t">An Banking-App oder TWINT senden</span><br><span class="s">${b.qrRaw?'QR-Rechnung als Bild':'Original-Rechnung'} teilen, dann in der App «Rechnung importieren / hochladen» wählen</span></span><span class="chev">›</span></button>`:''}
+<button class="row" id="pw_bank"><span class="ic" style="background:var(--head);color:#fff">${IC.wallet}</span><span class="grow"><span class="t">${bank?'Daten kopieren und E-Banking öffnen':'Mein E-Banking verknüpfen'}</span><br><span class="s">${bank?esc(bank.replace(/^https?:\/\//,'').slice(0,40)):'Einmal den Link zu deinem E-Banking speichern'}</span></span><span class="chev">›</span></button>
+</div>
+${bank?'<button class="btn ghost" style="min-height:36px;font-size:13px;padding:0 6px" id="pw_bank_ed">E-Banking-Link ändern</button>':''}
+<p class="mhead">Oder Felder einzeln kopieren</p>
 ${b.qrRaw?`<div class="card" style="padding:14px;text-align:center"><div id="qrbox" style="display:flex;justify-content:center"></div><p class="s" style="margin:8px 0 10px">QR-Code der Rechnung. In vielen E-Banking-Apps kannst du ihn aus den Fotos importieren oder mit einem zweiten Gerät scannen.</p><div class="row-btns" style="margin-top:0"><button class="btn alt" id="qrshare">Teilen / sichern</button><button class="btn alt" id="qrbig">Gross anzeigen</button></div></div>`:''}
 <div class="card list" style="margin-top:12px">${F.map(([l,show,v],i)=>`<button class="row cp" data-cp="${i}"><span class="grow"><span class="s">${l}</span><br><span class="t" style="font-size:17px;overflow-wrap:anywhere">${esc(show)}</span></span><span class="cpi">Kopieren</span></button>`).join('')}</div>
 <button class="btn w" style="margin-top:12px" id="cpall">Alles kopieren</button>
 ${navigator.share?'<button class="btn alt w" style="margin-top:10px" id="shall">An E-Banking-App teilen</button>':''}
 <p class="mhead">Danach als bezahlt markieren</p><div class="row-btns" style="margin-top:0"><button class="btn alt" id="pd_e">E-Banking</button><button class="btn alt" id="pd_t">TWINT</button></div>
-<p class="note" style="padding:10px 4px 0">Tipp: Kopiere zuerst die IBAN, dann Betrag und Referenz. Die App überweist kein Geld.</p>`);
+<p class="note" style="padding:10px 4px 0">Tipp für wiederkehrende Rechnungen: Viele Firmen bieten eBill an. Dann kommt die Rechnung direkt ins E-Banking und du gibst sie dort mit einem Tipp frei.</p>`);
 const q=x=>layer.querySelector(x);
 layer.querySelectorAll('[data-cp]').forEach(el=>el.onclick=()=>{const f=F[+el.dataset.cp];copyTxt(f[2],f[0],el)});
 q('#cpall').onclick=()=>copyTxt(all,'Alle Zahlungsdaten');
 const sa=q('#shall');if(sa)sa.onclick=()=>navigator.share({title:'Zahlung '+b.who,text:all}).catch(()=>{});
 const done=v=>{b.paid=iso(today());b.via=v;save();render();askProof(b)};
+const shareFile=async()=>{let file=null;
+if(b.qrRaw){try{await loadJS(LIB.qrgen);const c=qrCanvas(b.qrRaw,900);const bl=await new Promise(r=>c.toBlob(r,'image/png'));file=new File([bl],'qr-rechnung-'+b.who.replace(/[^\w]+/g,'-')+'.png',{type:'image/png'})}catch(e){}}
+if(!file&&b.fileKey){try{const bl=await idbGet(b.fileKey);if(bl)file=new File([bl],'rechnung-'+b.who.replace(/[^\w]+/g,'-')+(b.fileType==='pdf'?'.pdf':'.jpg'),{type:bl.type||(b.fileType==='pdf'?'application/pdf':'image/jpeg')})}catch(e){}}
+if(!file){toast('Keine Rechnungsdatei gespeichert');return}
+if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Rechnung '+b.who})}catch(e){}}else{dl(file,file.name);toast('Gespeichert. In der Banking-App aus den Dateien/Fotos importieren.')}};
+const bankSheet=()=>{sheet(`<h2>E-Banking verknüpfen</h2><p class="s" style="margin:6px 0 14px">Füge den Link zur Login-Seite deines E-Bankings ein (aus dem Browser kopieren). Auf manchen Handys öffnet sich dann direkt die Banking-App. Der Link bleibt nur auf diesem Gerät.</p>
+<div class="card"><div class="field"><label for="bk_url">Link zum E-Banking</label><input id="bk_url" type="url" inputmode="url" value="${esc(S.bankUrl||'')}" placeholder="https://…"></div></div>
+<button class="btn w" style="margin-top:14px" id="bk_ok">Speichern</button>${S.bankUrl?'<button class="btn ghost w" style="margin-top:10px" id="bk_rm">Link entfernen</button>':''}<button class="btn ghost w" style="margin-top:10px" id="bk_x">Zurück</button>`);
+const L=x=>layer.querySelector(x);L('#bk_ok').onclick=()=>{let u=L('#bk_url').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);if(x.protocol!=='https:')throw 0;S.bankUrl=x.href;save();toast('E-Banking verknüpft');payBill(b)}catch(e){toast('Bitte einen gültigen https-Link eingeben')}};
+const rm=L('#bk_rm');if(rm)rm.onclick=()=>{S.bankUrl='';save();payBill(b)};L('#bk_x').onclick=()=>payBill(b)};
+const ps=q('#pw_share');if(ps)ps.onclick=shareFile;
+q('#pw_bank').onclick=()=>{if(!S.bankUrl){bankSheet();return}navigator.clipboard?.writeText(iban||all).catch(()=>{});toast(iban?'IBAN kopiert, Betrag und Referenz findest du hier':'Daten kopiert');window.open(S.bankUrl,'_blank','noopener')};
+const be=q('#pw_bank_ed');if(be)be.onclick=bankSheet;
 q('#pd_e').onclick=()=>done('E-Banking');q('#pd_t').onclick=()=>done('TWINT');
 if(b.qrRaw){try{await loadJS(LIB.qrgen);const c=qrCanvas(b.qrRaw,560);c.style.width='220px';c.style.height='220px';c.style.borderRadius='8px';q('#qrbox').append(c);
 q('#qrbig').onclick=()=>{const big=qrCanvas(b.qrRaw,900);big.style.width='min(92vw,520px)';big.style.height='auto';const ov=document.createElement('div');ov.className='sheet-bg';ov.style.alignItems='center';ov.style.background='#fff';ov.append(big);ov.onclick=()=>ov.remove();document.body.append(ov)};
@@ -482,21 +505,29 @@ ${d.thumb?`<img src="${d.thumb}" alt="Vorschau" style="width:100%;max-height:240
 <div class="card" style="margin-top:14px"><dl class="kv"><dt>Typ</dt><dd>${esc(d.type)}</dd><dt>Kategorie</dt><dd>${esc(d.cat)}</dd>${d.date?`<dt>Datum</dt><dd>${fmtD(d.date)}</dd>`:''}${d.frist?`<dt>${esc(d.fristLabel||'Frist')}</dt><dd>${fmtD(d.frist)} (${rel(d.frist)})</dd>`:''}${d.note?`<dt>Notiz</dt><dd>${esc(d.note)}</dd>`:''}</dl></div>
 <div class="row-btns"><button class="btn alt" id="dv">Beleg ansehen</button><button class="btn alt" id="dt">${d.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
 <div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Ordner</span><select class="sel" id="dmv" style="width:auto;min-height:44px" aria-label="Ordner">${folders().map(f=>`<option ${f.name===d.cat?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div></div>
-<button class="btn w" style="margin-top:10px" id="de">Bearbeiten</button><button class="btn ghost w" style="margin-top:10px" id="dd">Löschen</button>`);
+<button class="btn w" style="margin-top:10px" id="de">Bearbeiten</button>${d.type==='Rechnung'||/rechnung|quittung/i.test(d.type)?'<button class="btn alt w" style="margin-top:10px" id="d2b">Als offene Rechnung erfassen</button>':'<button class="btn ghost w" style="margin-top:10px" id="d2b">Ist eine Rechnung? Als offen erfassen</button>'}<button class="btn ghost w" style="margin-top:10px" id="dd">Löschen</button>`);
 const q=x=>layer.querySelector(x);
+q('#d2b').onclick=()=>docToBill(d);
 q('#dv').onclick=()=>showFile(d,()=>openDoc(id));
 q('#dmv').onchange=e=>{d.cat=e.target.value;save();render();toast('Verschoben nach '+d.cat)};
 q('#dt').onclick=()=>{d.tax=!d.tax;save();close();render();openDoc(id)};
 q('#de').onclick=()=>{close();SC={done:true,kind:'doc',edit:id,dtype:d.type,fields:{...d},src:{}};S.tab='scan';save();render();window.scrollTo(0,0)};
 q('#dd').onclick=()=>sheet(`<h2>Dokument löschen?</h2><p style="margin:12px 0 18px">«${esc(d.title)}» und der Beleg werden von diesem Gerät gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openDoc(id)},layer.querySelector('#yes').onclick=()=>{if(d.fileKey)idbDel(d.fileKey);S.files=S.files.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
 }
+
+/* Dokument -> offene Rechnung */
+function scanToBill(){const A=SC.ana||{},F0=SC.fields||{},F={};
+F.who=F0.who||A.issuer||(F0.title||'').split(' – ')[0]||'';F.what=F0.what||'';F.due=F0.due||A.due||F0.frist||'';
+F.amt=F0.amt||(A.amt?A.amt.toFixed(2):'');F.iban=F0.iban||A.iban||'';F.ref=F0.ref||'';F.cat=CATS.includes(F0.cat)?F0.cat:CATS.includes(A.cat)?A.cat:'Abgaben';F.tax=!!(F0.tax||A.tax);F.mahnung=!!(F0.mahnung||A.mahnung);
+SC.fields=F;SC.src=SC.src||{};SC.steps=SC.steps||[];SC.kind='bill';SC.manual=SC.manual||!SC.thumb}
+function docToBill(d){close();SC={done:true,manual:true,kind:'bill',fromDoc:d.id,fields:{who:(d.title||'').split(' – ')[0],what:d.note||'',due:d.frist||'',cat:CATS.includes(d.cat)?d.cat:'Abgaben',tax:d.tax},src:{},steps:[],fileKey:d.fileKey||null,fileType:d.fileType||null,thumb:d.thumb||null};S.tab='scan';save();render();window.scrollTo(0,0)}
 function typeChooser(){
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
 <div class="sec">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="opt">${allTypes().map(t=>`<button data-ty="${esc(t)}" style="display:flex;gap:10px;align-items:center"><span class="ic" style="width:34px;height:34px">${typeIcon(t)}</span><span>${esc(t)}</span></button>`).join('')}</div>
 <div class="card" style="margin-top:12px;display:flex;gap:8px;padding:8px 8px 8px 14px;align-items:center"><input id="nt" placeholder="Eigene Kategorie, z. B. Hund" style="flex:1;border:0;background:none;font-size:16px;min-height:44px" aria-label="Eigene Kategorie"><button class="btn" id="nta" style="min-height:44px">Hinzufügen</button></div>
 <button class="btn ghost w" style="margin-top:12px" id="cx">Abbrechen</button></div>`;
-app.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const t=b.dataset.ty;if(t==='Rechnung'){SC.kind='bill'}else{SC.kind='doc';SC.dtype=t;SC.auto=false;if(SC.fields&&SC.fields.type){SC.fields={...SC.fields,type:t,cat:TYPECAT[t]||SC.fields.cat}}}render();window.scrollTo(0,0)});
+app.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const t=b.dataset.ty;if(t==='Rechnung'){scanToBill()}else{SC.kind='doc';SC.dtype=t;SC.auto=false;if(SC.fields&&SC.fields.type){SC.fields={...SC.fields,type:t,cat:TYPECAT[t]||SC.fields.cat}}}render();window.scrollTo(0,0)});
 app.querySelector('#nta').onclick=()=>{const t=app.querySelector('#nt').value.trim();if(!t)return;if(!allTypes().includes(t)){(S.ctypes=S.ctypes||[]).push(t);save()}SC.kind='doc';SC.dtype=t;render()};
 app.querySelector('#cx').onclick=()=>{SC=null;render()};
 }
@@ -509,7 +540,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><
 <form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="z. B. Hausratversicherung Mobilia" autocomplete="off"></div>
-<div class="field"><label for="d_type">Dokumenttyp</label><select id="d_type">${allTypes().filter(t=>t!=='Rechnung').map(t=>`<option ${t===(F.type||SC.dtype)?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+<div class="field"><label for="d_type">Dokumenttyp</label><select id="d_type">${allTypes().map(t=>`<option ${t===(F.type||SC.dtype)?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
 <div class="field"><label for="d_cat">Kategorie</label><select id="d_cat">${cats.map(c=>`<option ${c===(F.cat||S.presetCat||guess)?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">Neue Kategorie …</option></select></div>
 <div class="field"><label for="d_date">Datum des Dokuments</label><input id="d_date" type="date" value="${esc(F.date||iso(today()))}"></div>
 </div>
@@ -524,6 +555,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><
 const q=x=>app.querySelector(x);
 q('#d_cat').onchange=e=>{if(e.target.value!=='__new')return;sheet(`<h2>Neue Kategorie</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nc">Name</label><input id="nc" placeholder="z. B. Hobby"></div></div><button class="btn w" style="margin-top:14px" id="nco">Hinzufügen</button>`);
 layer.querySelector('#nc').focus();layer.querySelector('#nco').onclick=()=>{const n=layer.querySelector('#nc').value.trim();if(!n)return;folders().some(x=>x.name===n)||folders().push({name:n,color:FCOL[folders().length%FCOL.length],icon:'folder'});save();const sel=q('#d_cat');const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n;close()}};
+q('#d_type').addEventListener('change',e=>{if(e.target.value!=='Rechnung')return;if(SC.edit){const d=(S.files||[]).find(x=>x.id===SC.edit);if(d){docToBill(d);return}}SC.fields={...SC.fields,title:q('#d_title').value};scanToBill();render();window.scrollTo(0,0);toast('Als Rechnung erfassen: erscheint danach unter Offen')});
 q('#dback').onclick=()=>{if(ed){SC=null;S.tab='bills';save();render();return}SC.kind=null;render()};
 q('#df').onsubmit=e=>{e.preventDefault();const v=id=>q('#'+id).value.trim();
 const title=v('d_title')||v('d_type');let cat=v('d_cat');if(cat==='__new')cat='Sonstiges';
@@ -609,7 +641,8 @@ if(!cur){
 const cards=F.map(f=>{const L=files.filter(d=>d.cat===f.name);const nf=L.filter(d=>d.frist&&days(d.frist)>=0).sort((a,b)=>a.frist<b.frist?-1:1)[0];
 return `<button class="fold" data-fold="${esc(f.name)}" style="--fc:${f.color}" aria-label="${esc(f.name)}, ${L.length} Dokument${L.length===1?'':'e'}"><span class="fcount${L.length?'':' zero'}" aria-hidden="true">${L.length>99?'99+':L.length}</span>${folderIc(f)}<b>${esc(f.name)}</b><span class="s">${L.length} Dokument${L.length===1?'':'e'}</span>${nf?`<span class="pill ${days(nf.frist)<=30?'w':''}">${esc(nf.fristLabel||'Frist')} ${fmtD(nf.frist)}</span>`:''}</button>`}).join('');
 const hidden=S.hideEmpty?F.filter(f=>!files.some(d=>d.cat===f.name)).length:0;
-return {sub:`${files.length} Dokument${files.length===1?'':'e'} in ${F.filter(f=>files.some(d=>d.cat===f.name)).length} Ordnern`,body:`<div class="folds">${S.hideEmpty?F.filter(f=>files.some(d=>d.cat===f.name)).map(f=>cards.split('</button>').find(c=>c.includes(`data-fold="${esc(f.name)}"`))+'</button>').join(''):cards}<button class="fold add" id="newf"><span class="ic">${IC.folder}</span><b>Neuer Ordner</b><span class="s">Eigene Kategorie</span></button></div>
+const nOpen=S.bills.filter(b=>!b.paid).length,rTile=`<button class="fold" id="rtile" style="--fc:var(--red)" aria-label="Rechnungen, ${S.bills.length}"><span class="fcount${S.bills.length?'':' zero'}" aria-hidden="true">${S.bills.length>99?'99+':S.bills.length}</span><span class="ic" style="background:var(--red);color:#fff">${IC.bill}</span><b>Rechnungen</b><span class="s">${nOpen} offen · ${S.bills.length-nOpen} bezahlt</span></button>`;
+return {sub:`${files.length} Dokument${files.length===1?'':'e'} in ${F.filter(f=>files.some(d=>d.cat===f.name)).length} Ordnern`,body:`<div class="folds">${rTile}${S.hideEmpty?F.filter(f=>files.some(d=>d.cat===f.name)).map(f=>cards.split('</button>').find(c=>c.includes(`data-fold="${esc(f.name)}"`))+'</button>').join(''):cards}<button class="fold add" id="newf"><span class="ic">${IC.folder}</span><b>Neuer Ordner</b><span class="s">Eigene Kategorie</span></button></div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="hide" ${S.hideEmpty?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Leere Ordner ausblenden${hidden?` (${hidden})`:''}</label>`};
 }
 const sort=S.dsort||'neu';const types=[...new Set(files.filter(d=>d.cat===cur.name).map(d=>d.type))];const tf=types.includes(S.tf)?S.tf:'Alle';
@@ -780,7 +813,8 @@ app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySe
 const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
 if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
 S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,qrRaw:SC.qrRaw||null,msg:(SC.qrRaw&&parseSPC(SC.qrRaw)||{}).msg||'',real:true});
-SC=null;S.tab='bills';S.bf='offen';save();render();toast('Gespeichert')};
+if(SC.fromDoc)S.files=(S.files||[]).filter(x=>x.id!==SC.fromDoc);
+SC=null;S.tab='bills';S.bf='offen';save();render();toast('Rechnung gespeichert, siehe Offen')};
 }
 
 /* ---------- Fristen ---------- */
