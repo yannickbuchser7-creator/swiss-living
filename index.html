@@ -919,7 +919,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 <div class="sec"><h2>Lebensereignisse</h2><p class="s" style="margin:-6px 4px 10px">Checklisten mit Fristen für grosse Veränderungen</p><div class="folds">${[...Object.keys(LIFE),...Object.keys(S.lifeC||{})].map(k=>{const E=lifeDef(k),st=(S.life||{})[k],I=lifeItems(k),n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${esc(E.t)}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+I.length+' erledigt':I.length+' Schritte'}</span></button>`}).join('')}<button class="fold add" id="newlife"><span class="ic">${IC.cal}</span><b>Eigene Checkliste</b><span class="s">Selbst erstellen</span></button></div></div>
 <div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button>${Object.keys(S.fhide||{}).length?`<button class="btn ghost w" style="margin-top:10px" id="fhid">Ausgeblendete Fristen (${Object.keys(S.fhide).length})</button>`:''}<p class="s" style="margin:10px 4px 0">Tipp: Tippe auf eine Frist, um Datum oder Notiz anzupassen.</p></div>
 <p class="legal">Fristen mit «Beispiel» sind ungefähre Werte. Konkrete Fristen hängen von Kanton, Versicherer und Vertrag ab. Hinweise ersetzen keine Beratung.</p>`;
-app.querySelector('#addf').onclick=()=>addFrist();const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
+app.querySelector('#addf').onclick=()=>fristTpl();const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
 app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;save();render()});
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
@@ -1260,15 +1260,37 @@ sheet(`<h2>Ausweise</h2><p class="s" style="margin:6px 0 14px">Trage das Ablaufd
 <button class="btn w" style="margin-top:14px" id="d_ok">Speichern</button>`);
 layer.querySelector('#d_ok').onclick=()=>{const v=k=>layer.querySelector('#d_'+k).value;S.docs={id:v('id'),pass:v('pass'),bew:v('bew')};save();close();render();toast('Gespeichert')};
 }
+
+/* Vorlagen für eigene Fristen: [Titel, Wiederholung, Notiz] */
+const FTPL=[
+['Versicherung','Versicherung',[['Versicherungspolice kündigen','','Kündigungsfrist steht in der Police, oft 3 Monate vor Ablauf.'],['Prämie Hausrat/Haftpflicht fällig','y'],['Autoversicherung vergleichen','y','Rund 2 Monate vor Ablauf vergleichen.'],['Rechtsschutz verlängern','y']]],
+['Krankenkasse','Krankenkasse',[['Zusatzversicherung kündigen','','Eigene Kündigungsfrist laut Police.'],['Franchise überprüfen','y'],['Rückerstattungsbelege einreichen','','Rechnungen für Franchise und Selbstbehalt.'],['Prämienverbilligung beantragen','y','Frist je nach Kanton.']]],
+['Steuern','Steuern',[['Provisorische Steuerrate zahlen','','Datum steht auf der Rate.'],['Fristverlängerung beantragen','y'],['Steuerrechnung bezahlen'],['Einsprache gegen Veranlagung','','Frist steht in der Veranlagungsverfügung, meist 30 Tage.']]],
+['Vorsorge','Vorsorge',[['Säule 3a einzahlen','y','Bank-Annahmeschluss beachten.'],['Pensionskassenausweis prüfen','y'],['Einkauf Pensionskasse planen','y'],['AHV-Kontoauszug bestellen']]],
+['Wohnen','Wohnen',[['Mietvertrag kündigen','','Kündigungstermine im Mietvertrag.'],['Nebenkostenabrechnung prüfen','y','Einwände rasch bei der Verwaltung melden.'],['Wohnungsabnahme'],['Heizöl / Service Heizung','y'],['Hypothek verlängern','','Rechtzeitig vor Ablauf Angebote einholen.']]],
+['Fahrzeug','Fahrzeug',[['MFK / Fahrzeugprüfung'],['Leasing endet','','Rückgabe oder Kauf entscheiden.'],['Reifenwechsel','y'],['Service','y'],['Führerausweis: Kontrolluntersuchung','','Ab 75 alle 2 Jahre.']]],
+['Ausweise','Ausweise',[['Pass läuft ab'],['Identitätskarte läuft ab'],['Aufenthaltsbewilligung verlängern'],['Führerausweis (Kreditkartenformat) ersetzen']]],
+['Abos & Verträge','Eigene',[['Handyabo kündigen','','Mindestlaufzeit beachten.'],['Fitnessabo kündigen','y'],['Streaming-Abo prüfen','y'],['Internetvertrag kündigen'],['Strom-/Gasvertrag prüfen','y']]],
+['Gesundheit','Familie',[['Zahnarztkontrolle','y'],['Impfung auffrischen'],['Brille / Augen kontrollieren','y'],['Vorsorgeuntersuchung','y']]],
+['Familie','Familie',[['Geburtstag','y'],['Hochzeitstag','y'],['Schulanmeldung'],['Kita-Vertrag kündigen'],['Ferien eingeben','y']]],
+['Arbeit','Arbeit',[['Probezeit endet'],['Mitarbeitergespräch','y'],['Arbeitsvertrag kündigen','','Kündigungsfrist im Vertrag.'],['Ferienguthaben beziehen','y']]],
+['Sonstiges','Eigene',[['Garantie läuft ab','','Kaufbeleg aufbewahren.'],['Darlehen zurückzahlen'],['Ausleihe zurückgeben']]]];
+function fristTpl(){sheet(`<h2>Frist hinzufügen</h2><p class="s" style="margin:6px 0 12px">Wähle eine Vorlage, Datum und Wiederholung legst du danach fest.</p>
+<button class="btn w" id="ft_empty">Leere Frist</button>
+${FTPL.map(([g,cat,L],gi)=>`<p class="mhead">${g}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${L.map((x,i)=>`<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-ft="${gi}_${i}">${esc(x[0])}${x[1]==='y'?' ↻':''}</button>`).join('')}</div>`).join('')}
+<p class="s" style="margin:12px 4px 0">↻ = wird jährlich wiederholt (änderbar)</p>`);
+layer.querySelector('#ft_empty').onclick=()=>addFrist();
+layer.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{const [gi,i]=b.dataset.ft.split('_').map(Number),[,cat,L]=FTPL[gi],x=L[i];addFrist({t:x[0],cat,rep:x[1]||'',n:x[2]||'',tpl:true})});
+}
 function addFrist(c){c=c||{};const ed=!!c.id;
-sheet(`<h2>${ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>
+sheet(`<h2>${ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
 <div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo"></div>
 <div class="field"><label for="a_d">Datum</label><input type="date" id="a_d" value="${c.d||''}"></div>
 <div class="field"><label for="a_r">Wiederholen</label><select id="a_r"><option value="">Einmalig</option><option value="y" ${c.rep==='y'?'selected':''}>Jedes Jahr</option></select></div>
 <div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Familie','Arbeit','Eigene'].map(x=>`<option ${x===(c.cat||'Eigene')?'selected':''}>${x}</option>`).join('')}</select></div>
 <div class="field"><label for="a_n">Notiz</label><input id="a_n" value="${esc(c.n||'')}" placeholder="optional"></div></div>
 <button class="btn w" style="margin-top:14px" id="a_ok">Speichern</button>${ed?'<button class="btn ghost w" style="margin-top:10px" id="a_del">Frist löschen</button>':''}`);
-const q=x=>layer.querySelector(x);
+const q=x=>layer.querySelector(x);const ab=q('#a_back');if(ab)ab.onclick=fristTpl;if(c.tpl)setTimeout(()=>{const el=q('#a_d');if(el)el.focus()},50);
 q('#a_ok').onclick=()=>{const v=k=>q('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
 const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r')};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});save();close();render();toast('Frist gespeichert')};
 const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!==c.id);save();close();render();toast('Frist gelöscht')};
@@ -1461,7 +1483,7 @@ function addMenu(title,opts){sheet(`<h2>${title}</h2><div class="addgrid">${opts
 layer.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>opts[+b.dataset.am][3]());layer.querySelector('#am_x').onclick=close}
 fab.onclick=()=>{const t=S.tab,bf=S.bf||'offen';
 const O={bill:['Rechnung',IC.bill,'von Hand oder scannen',goManualBill],scanIt:['Scannen',IC.scan,'Foto oder PDF',()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}],doc:['Dokument',IC.folder,'ohne Scan erfassen',()=>goManualDoc(S.bf==='docs'?S.folder:null)],
-folder:['Ordner',IC.folder,'eigene Kategorie',()=>{close();folderSheet()}],frist:['Frist',IC.cal,'mit Datum',()=>{close();addFrist()}],list:['Checkliste',IC.check,'eigene Liste',()=>{close();newLife()}],
+folder:['Ordner',IC.folder,'eigene Kategorie',()=>{close();folderSheet()}],frist:['Frist',IC.cal,'Vorlagen nach Kategorie',()=>fristTpl()],list:['Checkliste',IC.check,'eigene Liste',()=>{close();newLife()}],
 out:['Ausgabe',IC.wallet,'Budget',()=>{close();txSheet({kind:'out'})}],inc:['Einnahme',IC.wallet,'Budget',()=>{close();txSheet({kind:'in'})}],goal:['Sparziel',IC.Vorsorge,'',()=>{close();goalSheet()}]};
 if(t==='bills'){if(bf==='offen'||bf==='bezahlt'){goManualBill();return}if(bf==='steuer'){addMenu('Steuerbeleg hinzufügen',[['Dokument',IC.folder,'für die Steuern markiert',()=>goManualDoc(null,true)],O.scanIt]);return}
 if(S.folder){addMenu('In «'+esc(S.folder)+'»',[['Dokument',IC.folder,'ohne Scan erfassen',()=>goManualDoc(S.folder)],['Scannen',IC.scan,'Foto oder PDF',()=>{close();S.presetCat=S.folder;SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}]]);return}
