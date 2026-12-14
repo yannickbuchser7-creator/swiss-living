@@ -262,7 +262,7 @@ const L=[
 const D=S.docs||{};
 [['id','Identitätskarte läuft ab'],['pass','Pass läuft ab'],['bew','Aufenthaltsbewilligung läuft ab']].forEach(([k,t])=>{if(D[k])L.push({id:'fd_'+k+D[k],cat:'Ausweise',t,d:D[k],n:'Erneuerung früh genug bei Gemeinde oder Passbüro beantragen.'})});
 (S.files||[]).filter(x=>x.frist).forEach(x=>L.push({id:'fx_'+x.id+x.frist,cat:'Dokumente',t:(x.fristLabel||'Frist')+': '+x.title,d:x.frist,n:x.type+(x.note?' · '+x.note:'')}));
-(S.custom||[]).forEach(c=>L.push({id:c.id,cat:c.cat||'Eigene',t:c.t,d:c.d,n:c.n||'Eigene Frist',own:true}));
+(S.custom||[]).forEach(c=>{let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true})});
 L.push(...lifeFristen());
 if(o.wohnen==='Miete'){
 L.push({id:'fref',cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(3,2),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich. Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true});
@@ -274,7 +274,8 @@ L.push({id:'frw',cat:'Fahrzeug',t:'Winterreifen montieren',d:nextDate(10,15),n:'
 }
 
 if(o.familie==='Paar'||o.familie==='Familie mit Kindern')L.push({id:'fp3a',cat:'Vorsorge',t:'Säule 3a der Partnerin oder des Partners',d:nextDate(12,31),n:'Jede erwerbstätige Person kann ein eigenes 3a-Konto füllen.'});
-return L.filter(f=>days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
+const OV=S.fov||{},HI=S.fhide||{},NO=S.fnote||{};
+return L.filter(f=>!HI[f.id]).map(f=>OV[f.id]||NO[f.id]?{...f,d:OV[f.id]||f.d,ovr:!!OV[f.id],n:(NO[f.id]?NO[f.id]+(f.n?' · ':''):'')+(f.n||'')}:f).filter(f=>days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
 }
 
 const THEMES=[['Petrol','#0d5c63','#e8553a'],['Ozean','#1d4ed8','#f97316'],['Aubergine','#5b2a5e','#f0629a'],['Wald','#1f5137','#f2b705'],['Graphit','#2b2f36','#3fb8af'],['Bordeaux','#7a1f2b','#f4a259']];
@@ -294,7 +295,7 @@ function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());con
 
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
-const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)} · ${rel(f.d)}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)} · ${rel(f.d)}${f.ovr?' · <span class="pill">angepasst</span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
 
 /* ---------- Onboarding ---------- */
 const OQ=[
@@ -880,20 +881,28 @@ auto:{t:'Erstes Auto',ic:'Fahrzeug',dl:'Übernahme',items:[
 {t:'Verkehrssteuer einplanen',n:'Kantonal verschieden, kommt per Rechnung vom Strassenverkehrsamt.',o:30},
 {t:'Budget: Benzin, Service, Parkieren, Leasing eintragen',o:0},
 {t:'MFK-Termine im Blick behalten',n:'Das Strassenverkehrsamt lädt ein.',o:365}]}};
+const lifeDef=k=>LIFE[k]||(S.lifeC||{})[k];
+const lifeItems=k=>{const E=lifeDef(k),st=(S.life||{})[k]||{};return [...E.items.map((it,i)=>({...it,i:String(i)})),...(st.extra||[]).map(x=>({...x,i:x.id,own:true}))]};
 const lifeS=k=>{S.life=S.life||{};return S.life[k]=S.life[k]||{done:{}}};
 const lifeDate=(d,o)=>{const x=parse(d);x.setDate(x.getDate()+o);return iso(x)};
-function lifeFristen(){const L=[];Object.entries(S.life||{}).forEach(([k,v])=>{const E=LIFE[k];if(!E||!v.date)return;E.items.forEach((it,i)=>{const id='lf_'+k+i+v.date;if(S.done[id])v.done[i]=true;if(v.done[i]||it.o===undefined)return;L.push({id,cat:E.t,t:it.t,d:lifeDate(v.date,it.o),n:(it.n||'')+(it.n?' ':'')+'('+E.t+')',src:it.src,life:[k,i]})})});return L}
-function lifeSheet(k){const E=LIFE[k],st=lifeS(k),n=E.items.filter((x,i)=>st.done[i]).length;
-sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${IC[E.ic]||IC.cal}</span><div class="grow"><h2>${E.t}</h2><p class="s">${n} von ${E.items.length} erledigt</p></div></div>
-<div class="card" style="margin-top:14px"><div class="field"><label for="lf_d">${E.dl}</label><input type="date" id="lf_d" value="${st.date||''}"></div><p class="s" style="padding:0 14px 12px">Mit Datum erscheinen die Schritte als Fristen in deinem Admin-Jahr (und in den Erinnerungen).</p></div>
-<div class="card list" style="margin-top:12px">${E.items.map((it,i)=>`<div class="row${st.done[i]?' done':''}"><span class="grow"><span class="t">${esc(it.t)}</span>${st.date&&it.o!==undefined?`<br><span class="s">${it.o<0?'bis ':''}${fmtD(lifeDate(st.date,it.o))}</span>`:''}${it.n?`<br><span class="s">${esc(it.n)}</span>`:''}${it.src?`<br><a class="s" href="${it.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(it.src.l)}</a>`:''}</span><button class="chk" role="checkbox" aria-checked="${!!st.done[i]}" aria-label="Erledigt" data-li="${i}">${st.done[i]?IC.check:''}</button></div>`).join('')}</div>
-<p class="note" style="padding:10px 4px 0">Allgemeine Checkliste. Fristen können je nach Kanton, Gemeinde und Vertrag abweichen.</p>
-${st.date||n?'<button class="btn ghost w" style="margin-top:10px" id="lf_rs">Checkliste zurücksetzen</button>':''}<button class="btn w" style="margin-top:10px" id="lf_x">Fertig</button>`);
+function lifeFristen(){const L=[];Object.entries(S.life||{}).forEach(([k,v])=>{const E=lifeDef(k);if(!E)return;lifeItems(k).forEach(it=>{const d=it.d||(v.date&&it.o!==undefined?lifeDate(v.date,it.o):null);if(!d)return;const id='lf_'+k+it.i+d;if(S.done[id])v.done[it.i]=true;if(v.done[it.i])return;L.push({id,cat:E.t,t:it.t,d,n:(it.n||'')+(it.n?' ':'')+'('+E.t+')',src:it.src,life:[k,it.i]})})});return L}
+function lifeSheet(k){const E=lifeDef(k),st=lifeS(k),I=lifeItems(k),n=I.filter(x=>st.done[x.i]).length,cust=!LIFE[k];
+sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${IC[E.ic]||IC.cal}</span><div class="grow"><h2>${esc(E.t)}</h2><p class="s">${n} von ${I.length} erledigt</p></div></div>
+<div class="card" style="margin-top:14px"><div class="field"><label for="lf_d">${esc(E.dl||'Datum')}</label><input type="date" id="lf_d" value="${st.date||''}"></div><p class="s" style="padding:0 14px 12px">Mit Datum erscheinen die Schritte als Fristen in deinem Admin-Jahr (und in den Erinnerungen).</p></div>
+<div class="card list" style="margin-top:12px">${I.map(it=>{const d=it.d||(st.date&&it.o!==undefined?lifeDate(st.date,it.o):null);return `<div class="row${st.done[it.i]?' done':''}"><span class="grow"><span class="t">${esc(it.t)}</span>${it.own?' <span class="pill">eigener Schritt</span>':''}${d?`<br><span class="s">${it.o<0?'bis ':''}${fmtD(d)}</span>`:''}${it.n?`<br><span class="s">${esc(it.n)}</span>`:''}${it.src?`<br><a class="s" href="${it.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(it.src.l)}</a>`:''}${it.own?`<br><button class="btn ghost" style="min-height:32px;padding:0;font-size:13px" data-lx="${it.i}">Entfernen</button>`:''}</span><button class="chk" role="checkbox" aria-checked="${!!st.done[it.i]}" aria-label="Erledigt" data-li="${it.i}">${st.done[it.i]?IC.check:''}</button></div>`}).join('')||'<p class="empty">Noch keine Schritte.</p>'}</div>
+<div class="card" style="margin-top:12px"><div class="field"><label for="lf_nt">Eigenen Schritt hinzufügen</label><input id="lf_nt" placeholder="z. B. Parkplatz kündigen"></div><div class="field"><label for="lf_nd">Datum (optional)</label><input type="date" id="lf_nd"></div><div style="padding:0 14px 14px"><button class="btn alt w" id="lf_add">Hinzufügen</button></div></div>
+<p class="note" style="padding:10px 4px 0">${cust?'Eigene Checkliste.':'Allgemeine Checkliste. Fristen können je nach Kanton, Gemeinde und Vertrag abweichen.'}</p>
+${st.date||n?'<button class="btn ghost w" style="margin-top:10px" id="lf_rs">Häkchen und Datum zurücksetzen</button>':''}${cust?'<button class="btn ghost w" style="margin-top:10px" id="lf_del">Checkliste löschen</button>':''}<button class="btn w" style="margin-top:10px" id="lf_x">Fertig</button>`);
 const q=x=>layer.querySelector(x);
 q('#lf_d').onchange=e=>{st.date=e.target.value||undefined;save();lifeSheet(k)};
-layer.querySelectorAll('[data-li]').forEach(b=>b.onclick=()=>{const i=+b.dataset.li;st.done[i]=!st.done[i];save();lifeSheet(k)});
-const rs=q('#lf_rs');if(rs)rs.onclick=()=>{S.life[k]={done:{}};save();lifeSheet(k)};
+layer.querySelectorAll('[data-li]').forEach(b=>b.onclick=()=>{const i=b.dataset.li;st.done[i]=!st.done[i];save();lifeSheet(k)});
+layer.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{st.extra=(st.extra||[]).filter(x=>x.id!==b.dataset.lx);delete st.done[b.dataset.lx];save();lifeSheet(k)});
+q('#lf_add').onclick=()=>{const t=q('#lf_nt').value.trim();if(!t){toast('Bitte einen Schritt eingeben');return}(st.extra=st.extra||[]).push({id:'x'+Date.now(),t,d:q('#lf_nd').value||undefined});save();lifeSheet(k)};
+const rs=q('#lf_rs');if(rs)rs.onclick=()=>{st.done={};st.date=undefined;save();lifeSheet(k)};
+const dl_=q('#lf_del');if(dl_)dl_.onclick=()=>{delete S.lifeC[k];delete S.life[k];save();close();render();toast('Checkliste gelöscht')};
 q('#lf_x').onclick=()=>{close();render()}}
+function newLife(){sheet(`<h2>Eigene Checkliste</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nl_t">Name</label><input id="nl_t" placeholder="z. B. Hund, Pensionierung, Weiterbildung"></div><div class="field"><label for="nl_d">Name des Datums (optional)</label><input id="nl_d" placeholder="z. B. Starttermin"></div></div><button class="btn w" style="margin-top:14px" id="nl_ok">Erstellen</button>`);
+layer.querySelector('#nl_ok').onclick=()=>{const t=layer.querySelector('#nl_t').value.trim();if(!t){toast('Bitte einen Namen eingeben');return}const k='c'+Date.now();(S.lifeC=S.lifeC||{})[k]={t,ic:'cal',dl:layer.querySelector('#nl_d').value.trim()||'Datum',items:[]};save();lifeSheet(k)}}
 function frist(){
 const all=fristen(S.onb),cats=['Alle',...new Set(all.map(f=>f.cat))],ff=cats.includes(S.ff)?S.ff:'Alle';
 const L=all.filter(f=>ff==='Alle'||f.cat===ff);
@@ -905,10 +914,10 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 <div class="card" style="margin:16px 16px 0;padding-bottom:10px"><div class="months">${cnt.map((c,i)=>`<button class="${i===0?'now':''}" data-m="${MONL[c.m]} ${c.y}" aria-label="${MONL[c.m]}: ${c.n} Fristen"><i style="height:${c.n?Math.max(10,c.n/mx*60):3}px;${c.n?'':'opacity:.25'}"></i><small>${MON[c.m].slice(0,1)}</small></button>`).join('')}</div></div>
 <div style="height:12px"></div><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>
 <div class="sec" style="padding-top:4px">${Object.entries(g).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
-<div class="sec"><h2>Lebensereignisse</h2><p class="s" style="margin:-6px 4px 10px">Checklisten mit Fristen für grosse Veränderungen</p><div class="folds">${Object.entries(LIFE).map(([k,E])=>{const st=(S.life||{})[k],n=st?E.items.filter((x,i)=>st.done[i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${E.t}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+E.items.length+' erledigt':E.items.length+' Schritte'}</span></button>`}).join('')}</div></div>
-<div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button></div>
+<div class="sec"><h2>Lebensereignisse</h2><p class="s" style="margin:-6px 4px 10px">Checklisten mit Fristen für grosse Veränderungen</p><div class="folds">${[...Object.keys(LIFE),...Object.keys(S.lifeC||{})].map(k=>{const E=lifeDef(k),st=(S.life||{})[k],I=lifeItems(k),n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${esc(E.t)}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+I.length+' erledigt':I.length+' Schritte'}</span></button>`}).join('')}<button class="fold add" id="newlife"><span class="ic">${IC.cal}</span><b>Eigene Checkliste</b><span class="s">Selbst erstellen</span></button></div></div>
+<div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button>${Object.keys(S.fhide||{}).length?`<button class="btn ghost w" style="margin-top:10px" id="fhid">Ausgeblendete Fristen (${Object.keys(S.fhide).length})</button>`:''}<p class="s" style="margin:10px 4px 0">Tipp: Tippe auf eine Frist, um Datum oder Notiz anzupassen.</p></div>
 <p class="legal">Fristen mit «Beispiel» sind ungefähre Werte. Konkrete Fristen hängen von Kanton, Versicherer und Vertrag ab. Hinweise ersetzen keine Beratung.</p>`;
-app.querySelector('#addf').onclick=()=>addFrist();app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#docs').onclick=()=>docsSheet();
+app.querySelector('#addf').onclick=()=>addFrist();const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
 app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;save();render()});
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
@@ -1249,16 +1258,40 @@ sheet(`<h2>Ausweise</h2><p class="s" style="margin:6px 0 14px">Trage das Ablaufd
 <button class="btn w" style="margin-top:14px" id="d_ok">Speichern</button>`);
 layer.querySelector('#d_ok').onclick=()=>{const v=k=>layer.querySelector('#d_'+k).value;S.docs={id:v('id'),pass:v('pass'),bew:v('bew')};save();close();render();toast('Gespeichert')};
 }
-function addFrist(){
-sheet(`<h2>Eigene Frist</h2>
-<div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" placeholder="z. B. Kündigung Fitnessabo"></div>
-<div class="field"><label for="a_d">Datum</label><input type="date" id="a_d"></div>
-<div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Familie','Eigene'].map(c=>`<option ${c==='Eigene'?'selected':''}>${c}</option>`).join('')}</select></div>
-<div class="field"><label for="a_n">Notiz</label><input id="a_n" placeholder="optional"></div></div>
-<button class="btn w" style="margin-top:14px" id="a_ok">Speichern</button>`);
-layer.querySelector('#a_ok').onclick=()=>{const v=k=>layer.querySelector('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
-(S.custom=S.custom||[]).push({id:'c'+Date.now(),t:v('t'),d:v('d'),cat:v('c'),n:v('n')});save();close();render();toast('Frist gespeichert')};
+function addFrist(c){c=c||{};const ed=!!c.id;
+sheet(`<h2>${ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>
+<div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo"></div>
+<div class="field"><label for="a_d">Datum</label><input type="date" id="a_d" value="${c.d||''}"></div>
+<div class="field"><label for="a_r">Wiederholen</label><select id="a_r"><option value="">Einmalig</option><option value="y" ${c.rep==='y'?'selected':''}>Jedes Jahr</option></select></div>
+<div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Familie','Arbeit','Eigene'].map(x=>`<option ${x===(c.cat||'Eigene')?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label for="a_n">Notiz</label><input id="a_n" value="${esc(c.n||'')}" placeholder="optional"></div></div>
+<button class="btn w" style="margin-top:14px" id="a_ok">Speichern</button>${ed?'<button class="btn ghost w" style="margin-top:10px" id="a_del">Frist löschen</button>':''}`);
+const q=x=>layer.querySelector(x);
+q('#a_ok').onclick=()=>{const v=k=>q('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
+const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r')};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});save();close();render();toast('Frist gespeichert')};
+const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!==c.id);save();close();render();toast('Frist gelöscht')};
 }
+function fristEdit(id){const f=fristen(S.onb).find(x=>x.id===id);if(!f)return;
+if(f.own){addFrist((S.custom||[]).find(x=>x.id===f.cid));return}
+if(f.life){lifeSheet(f.life[0]);return}
+const OV=S.fov||{},NO=S.fnote||{};
+sheet(`<h2>${esc(f.t)}</h2><p class="s" style="margin:6px 0 14px">${esc(f.cat)}${f.ok?' · geprüft':''}</p>
+<div class="card"><div class="field"><label for="fe_d">Datum${OV[id]?' (angepasst)':''}</label><input type="date" id="fe_d" value="${f.d}"></div>
+<div class="field"><label for="fe_n">Eigene Notiz</label><input id="fe_n" value="${esc(NO[id]||'')}" placeholder="z. B. Verlängerung beantragt"></div></div>
+<p class="s" style="margin:10px 4px 0">Passe das Datum an, wenn auf deinem Brief oder Formular ein anderes steht, z. B. nach einer Fristverlängerung.</p>
+<button class="btn w" style="margin-top:14px" id="fe_ok">Speichern</button>
+${OV[id]?'<button class="btn alt w" style="margin-top:10px" id="fe_rs">Ursprüngliches Datum</button>':''}
+<button class="btn ghost w" style="margin-top:10px" id="fe_hide">Frist ausblenden</button>`);
+const q=x=>layer.querySelector(x);
+q('#fe_ok').onclick=()=>{const d=q('#fe_d').value,n=q('#fe_n').value.trim();S.fov=S.fov||{};S.fnote=S.fnote||{};
+const orig=(()=>{const o=S.fov[id];delete S.fov[id];const x=fristen(S.onb).find(y=>y.id===id);if(o)S.fov[id]=o;return x})();
+if(d&&orig&&d!==orig.d)S.fov[id]=d;else delete S.fov[id];if(n)S.fnote[id]=n;else delete S.fnote[id];save();close();render();toast('Gespeichert')};
+const rs=q('#fe_rs');if(rs)rs.onclick=()=>{delete S.fov[id];save();close();render();toast('Datum zurückgesetzt')};
+q('#fe_hide').onclick=()=>{(S.fhide=S.fhide||{})[id]=f.t;save();close();render();toast('Ausgeblendet. Unter «Ausgeblendete Fristen» wieder einblenden.')};
+}
+function hiddenSheet(){const H=Object.keys(S.fhide||{});
+sheet(`<h2>Ausgeblendete Fristen</h2><div class="card list" style="margin-top:14px">${H.map(id=>`<div class="row"><span class="grow t">${esc(typeof S.fhide[id]==='string'?S.fhide[id]:id)}</span><button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-unhide="${esc(id)}">Einblenden</button></div>`).join('')||'<p class="empty">Keine.</p>'}</div><button class="btn w" style="margin-top:12px" id="hx">Fertig</button>`);
+layer.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>{delete S.fhide[b.dataset.unhide];save();hiddenSheet()});layer.querySelector('#hx').onclick=()=>{close();render()}}
 function downloadICS(){
 const sel=S.calSel||{f:1,b:1},off={'1 Tag vorher':'-P1D','3 Tage vorher':'-P3D','1 Woche vorher':'-P7D'}[S.calR||'3 Tage vorher'];
 const e=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
@@ -1418,6 +1451,7 @@ tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
+const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristEdit(fe.dataset.fe);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt');return}
 const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===py.dataset.pay);if(bb)payBill(bb);return}
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
