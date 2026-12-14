@@ -1100,7 +1100,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 <label class="pick" for="ph">Eigene Hauptfarbe<input type="color" id="ph" value="${(S.theme||{}).head||'#0d5c63'}"></label><label class="pick" for="pa">Eigene Akzentfarbe<input type="color" id="pa" value="${(S.theme||{}).acc||'#e8553a'}"></label></div></div>
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
 <div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Inhalte liegen nur auf diesem Gerät. Der Server in Zürich kennt nur dein Login.</span></span></div>
-<button class="row" id="exp"><span class="grow"><span class="t">Sicherung exportieren</span><br><span class="s">Alle Rechnungen und Fristen als Datei</span></span><span class="chev">›</span></button>
+<button class="row" id="exp"><span class="grow"><span class="t">Sicherung exportieren</span><br><span class="s">Alle Daten inkl. Belege und Zahlungsnachweise als eine Datei</span></span><span class="chev">›</span></button>
 <label class="row" for="imp" style="cursor:pointer"><span class="grow"><span class="t">Sicherung importieren</span><br><span class="s">Zum Beispiel auf einem neuen Handy</span></span><span class="chev">›</span></label><input type="file" id="imp" accept="application/json,.json" hidden>
 <button class="row" id="smp"><span class="grow"><span class="t">${S.bills.some(b=>!b.real)?'Beispielrechnungen entfernen':'Beispielrechnungen laden'}</span><br><span class="s">${S.bills.some(b=>!b.real)?'Deine echten Rechnungen bleiben':'Zum Ausprobieren, später wieder entfernbar'}</span></span><span class="chev">›</span></button>
 <button class="row" id="reset"><span class="grow"><span class="t" style="color:light-dark(#c62828,#ff8a80)">Alle Daten löschen</span></span><span class="chev">›</span></button></div></div>
@@ -1116,8 +1116,8 @@ q('#cal_r').onchange=e=>{S.calR=e.target.value;save()};
 q('#ics').onclick=()=>downloadICS();
 const np=q('#nperm');if(np)np.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render();checkReminders(true)};
 q('#defrem').onchange=e=>{S.defRem=e.target.value;save()};
-q('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'swiss-living',v:1,exported:new Date().toISOString(),data:S},null,1)],{type:'application/json'});dl(blob,'swiss-living-sicherung-'+iso(today())+'.json')};
-q('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.data||!j.data.v)throw 0;S=j.data;applyTheme();save();render();toast('Sicherung importiert')}catch(err){toast('Diese Datei ist keine gültige Sicherung')}};
+q('#exp').onclick=()=>backupExport();
+q('#imp').onchange=e=>{const f=e.target.files[0];if(f)backupImport(f)};
 q('#smp').onclick=()=>{if(S.bills.some(b=>!b.real)){S.bills=S.bills.filter(b=>b.real);toast('Beispielrechnungen entfernt')}else{S.bills=[...S.bills,...seedBills(S.onb)];toast('Beispielrechnungen geladen')}save();render()};
 app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);S.theme={name:t[0],head:t[1],acc:t[2]};applyTheme();save();render();toast('Farbe: '+t[0])});
 const ph=q('#ph'),pa=q('#pa');
@@ -1127,6 +1127,29 @@ ph.onchange=pa.onchange=()=>render();
 q('#edit').onclick=()=>{S.draft={...o};S.step=1;S.onb=null;save();render()};
 q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Belege und Einstellungen auf diesem Gerät werden gelöscht. Exportiere vorher eine Sicherung, wenn du sie behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=()=>{try{localStorage.removeItem(userKey())}catch(e){}S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};applyTheme();close();render()});
 }
+
+/* ---------- Sicherung mit Dateien ---------- */
+function fileKeys(D){const K=new Set();(D.bills||[]).forEach(b=>{if(b.fileKey)K.add(b.fileKey);(b.proofs||[]).forEach(p=>K.add(p.key))});(D.files||[]).forEach(d=>{if(d.fileKey)K.add(d.fileKey)});return[...K]}
+const blobToData=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
+async function backupExport(){
+toast('Sicherung wird erstellt …');const files={};let n=0,miss=0;
+for(const k of fileKeys(S)){try{const b=await idbGet(k);if(b){files[k]=await blobToData(b);n++}else miss++}catch(e){miss++}}
+const blob=new Blob([JSON.stringify({app:'swiss-living',v:2,exported:new Date().toISOString(),data:S,files})],{type:'application/json'});
+const name='swiss-living-sicherung-'+iso(today())+'.json',file=new File([blob],name,{type:'application/json'});
+S.lastBackup=iso(today());save();
+const mb=(blob.size/1048576).toFixed(1);
+sheet(`<h2>Sicherung bereit</h2><p style="margin:10px 0 6px">${n} Datei${n===1?'':'en'} (Belege und Zahlungsnachweise) und alle Daten, zusammen ${mb} MB.${miss?` ${miss} ältere Belege waren nicht mehr auf dem Gerät.`:''}</p>
+<p class="s" style="margin:0 0 16px">Speichere die Datei an einem sicheren Ort, z. B. in iCloud Drive, Google Drive oder auf dem Computer. Sie ist nicht verschlüsselt: Gib sie nicht weiter.</p>
+${navigator.canShare&&navigator.canShare({files:[file]})?'<button class="btn w" id="bx_sh">In Dateien / Cloud sichern</button>':''}<button class="btn alt w" style="margin-top:10px" id="bx_dl">Herunterladen</button><button class="btn ghost w" style="margin-top:10px" id="bx_x">Schliessen</button>`);
+const q=x=>layer.querySelector(x);const sh=q('#bx_sh');if(sh)sh.onclick=()=>navigator.share({files:[file],title:'Swiss Living Sicherung'}).catch(()=>{});
+q('#bx_dl').onclick=()=>dl(blob,name);q('#bx_x').onclick=()=>{close();render()}}
+async function backupImport(f){
+let j;try{j=JSON.parse(await f.text());if(!j.data||!j.data.v)throw 0}catch(err){toast('Diese Datei ist keine gültige Sicherung');return}
+const F=j.files||{},n=Object.keys(F).length;
+sheet(`<h2>Sicherung importieren?</h2><p style="margin:12px 0 18px">Sicherung vom ${j.exported?fmtD(j.exported.slice(0,10)):'unbekannten Datum'}${n?` mit ${n} Dateien`:''}. Die aktuellen Daten in diesem Konto auf diesem Gerät werden ersetzt.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Importieren</button></div>`);
+layer.querySelector('#no').onclick=close;
+layer.querySelector('#yes').onclick=async()=>{let ok=0;for(const [k,d] of Object.entries(F)){try{const b=await (await fetch(d)).blob();await idbPut(k,b);ok++}catch(e){}}
+S=j.data;applyTheme();save();close();render();toast(n?`Sicherung importiert, ${ok} von ${n} Dateien`:'Sicherung importiert')}}
 function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function member(id){
 const m=id?mem().find(x=>x.id===id):null;
