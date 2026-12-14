@@ -1398,29 +1398,33 @@ else if(authMode()==='account'){setAuthMode('');render()}
 c.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){USER=null;S=loadLocal();applyTheme();render()}if(ev==='PASSWORD_RECOVERY')newPwSheet()});
 }
 function authScreen(){
-tabs.hidden=true;const mode=authScreen.m||'login';
+tabs.hidden=true;const mode=authScreen.m||(localStorage.getItem('sl-last-user')?'login':'signup');
 app.innerHTML=`<div class="top" style="min-height:34vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:30px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${mode==='login'?'Willkommen zurück':mode==='reset'?'Passwort vergessen':'Konto erstellen'}</h1><p style="margin-top:10px;opacity:.92">Jede Person hat ihr eigenes Konto. Deine Rechnungen, Dokumente und dein Budget bleiben auf deinem Handy.</p></div>
 <form class="sec" id="af">${mode!=='reset'?`<div class="seg" style="margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="${mode==='login'}" data-am="login">Anmelden</button><button type="button" aria-pressed="${mode==='signup'}" data-am="signup">Registrieren</button></div>`:''}
-<div class="card"><div class="field"><label for="a_mail">E-Mail</label><input id="a_mail" type="email" autocomplete="email" inputmode="email" required></div>
-${mode!=='reset'?`<div class="field"><label for="a_pw">Passwort${mode==='signup'?' (mind. 10 Zeichen)':''}</label><input id="a_pw" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" required></div>`:''}</div>
-<p id="a_msg" class="note" style="padding:10px 4px 0"></p>
+<div class="card"><div class="field"><label for="a_mail">E-Mail</label><input id="a_mail" type="email" autocomplete="email" inputmode="email" required value="${esc(authScreen.mail||'')}"></div>
+${mode!=='reset'?`<div class="field"><label for="a_pw">Passwort${mode==='signup'?' (neu wählen, mind. 10 Zeichen)':''}</label><input id="a_pw" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" required></div>`:''}</div>
+${mode==='signup'?'<p class="s" style="padding:10px 4px 0">Neu hier? Gib deine E-Mail-Adresse ein und wähle ein Passwort. Eine Bestätigungsmail ist nicht nötig.</p>':''}<p id="a_msg" class="note" style="padding:10px 4px 0" role="alert"></p><div id="a_hint"></div>
 <button class="btn w" type="submit" style="margin-top:6px">${mode==='login'?'Anmelden':mode==='reset'?'Link zum Zurücksetzen senden':'Konto erstellen'}</button>
 ${mode==='login'?'<button type="button" class="btn ghost w" style="margin-top:10px" id="a_fg">Passwort vergessen?</button>':mode==='reset'?'<button type="button" class="btn ghost w" style="margin-top:10px" data-am="login">Zurück zur Anmeldung</button>':''}
 <button type="button" class="btn alt w" style="margin-top:22px" id="a_guest">Ohne Konto nutzen (nur auf diesem Gerät)</button></form>
 <p class="legal">Für das Konto speichern wir nur E-Mail und Passwort (verschlüsselt) auf einem Server in Zürich. Alle Inhalte bleiben auf dem Gerät. Sichere sie regelmässig unter Einstellungen › Sicherung.</p>`;
 const q=x=>app.querySelector(x),msg=t=>{q('#a_msg').textContent=t};
-app.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{authScreen.m=b.dataset.am;authScreen()});
+app.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{authScreen.mail=q('#a_mail').value.trim();authScreen.m=b.dataset.am;authScreen()});
+const hint=(t,m)=>{q('#a_hint').innerHTML=`<button type="button" class="btn alt w" style="margin-top:8px" id="a_sw">${t}</button>`;q('#a_sw').onclick=()=>{authScreen.mail=q('#a_mail').value.trim();authScreen.m=m;authScreen()}};
 const fg=q('#a_fg');if(fg)fg.onclick=()=>{authScreen.m='reset';authScreen()};
 q('#a_guest').onclick=()=>{setAuthMode('guest');render()};
 q('#af').onsubmit=async e=>{e.preventDefault();const email=q('#a_mail').value.trim(),pw=q('#a_pw')?.value||'';const btn=q('#af button[type=submit]');btn.disabled=true;msg('Bitte warten …');
-try{const c=await sbInit();if(!c)throw new Error('Keine Verbindung zum Server');
+try{const c=await sbInit();if(!c)throw Object.assign(new Error('Keine Verbindung zum Server. Prüfe das Internet.'),{de:1});
 if(mode==='reset'){const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;msg('Falls ein Konto existiert, ist ein Link unterwegs. Prüfe dein Postfach.');btn.disabled=false;return}
-if(mode==='signup'){if(pw.length<10)throw new Error('Das Passwort braucht mindestens 10 Zeichen.');const {data,error}=await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+if(mode==='signup'){if(pw.length<10)throw Object.assign(new Error('Das Passwort braucht mindestens 10 Zeichen.'),{de:1});const {data,error}=await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
 if(!data.session){msg('Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin, dann kannst du dich anmelden.');btn.disabled=false;return}await afterLogin(data.user);return}
 const {data,error}=await c.auth.signInWithPassword({email,password:pw});if(error)throw error;
 const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel();if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){mfaPrompt();return}
 await afterLogin(data.user)}
-catch(err){btn.disabled=false;const m=String(err.message||err);msg(/Invalid login/i.test(m)?'E-Mail oder Passwort stimmt nicht.':/not confirmed/i.test(m)?'Bitte bestätige zuerst deine E-Mail-Adresse.':/already registered/i.test(m)?'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.':m)}};
+catch(err){btn.disabled=false;const m=String(err.message||err);q('#a_hint').innerHTML='';if(err.de){msg(err.message);return}
+if(/Invalid login/i.test(m)){msg('E-Mail oder Passwort stimmt nicht. Noch kein Konto? Dann zuerst registrieren.');hint('Neues Konto erstellen','signup');return}
+if(/already registered|already exists/i.test(m)){msg('Für diese E-Mail gibt es schon ein Konto.');hint('Zur Anmeldung','login');return}
+msg(/not confirmed/i.test(m)?'Bitte bestätige zuerst deine E-Mail-Adresse.':/rate limit|too many/i.test(m)?'Zu viele Versuche in kurzer Zeit. Bitte in ein paar Minuten nochmals versuchen.':/failed to fetch|network|load failed/i.test(m)?'Keine Verbindung zum Server. Prüfe das Internet und versuche es nochmals.':/weak|pwned|leaked/i.test(m)?'Dieses Passwort ist zu unsicher. Bitte ein anderes wählen.':/invalid.*email|email.*invalid/i.test(m)?'Diese E-Mail-Adresse ist ungültig.':/signups? not allowed|disabled/i.test(m)?'Neue Konten sind im Moment nicht möglich.':'Das hat nicht geklappt: '+m)}};
 }
 function mfaPrompt(){
 tabs.hidden=true;
