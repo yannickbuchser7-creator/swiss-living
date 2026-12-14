@@ -66,7 +66,7 @@ button{cursor:pointer}
 nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
 nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;justify-content:center}
 nav.tabs button svg{width:24px;height:24px}
-.fab{position:fixed;z-index:9;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:34px;line-height:1;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}.fab[hidden]{display:none}
+.fab{position:fixed;z-index:9;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}.fab[hidden]{display:none}
 .addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.addgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}.addgrid b{font-size:15px}
 nav.tabs button[aria-current=page]{color:var(--red)}
 nav.tabs .scan{color:#fff}
@@ -1452,7 +1452,7 @@ tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?
 fabUpdate();
 }
 /* ---------- Plus-Knopf: passender eigener Eintrag ---------- */
-const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.textContent='+';fab.hidden=true;document.body.append(fab);
+const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';fab.hidden=true;document.body.append(fab);
 function fabUpdate(){const t=S.tab,hide=!S.onb||t==='scan'||t==='profil'||(!USER&&authMode()!=='guest');fab.hidden=hide;
 const lab={home:'Neuer Eintrag',bills:{offen:'Rechnung erfassen',bezahlt:'Rechnung erfassen',docs:S.folder?'Dokument in '+S.folder+' erfassen':'Dokument oder Ordner hinzufügen',steuer:'Steuerbeleg erfassen'}[S.bf||'offen'],budget:'Buchung oder Sparziel hinzufügen',frist:'Frist oder Checkliste hinzufügen'}[t]||'Hinzufügen';fab.setAttribute('aria-label',lab);fab.title=lab}
 const goManualBill=()=>{close();SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
