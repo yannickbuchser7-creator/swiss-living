@@ -1277,7 +1277,7 @@ dl(new Blob([txt],{type:'text/calendar'}),'swiss-living-termine.ics');toast(ev.l
 const VAPID_PUB='BCSMWCrKMRD0L73s8kRPpxFlrnd42y2TE6iZCXHdXEP46At2OTHD9xS46JssB2wLSIigcmwMOYir2KCFYk016vw';
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const PUSH_READY=false;
+const PUSH_READY=true;
 const pushSupported=()=>PUSH_READY&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pushInfo(){if(S.push&&S.push.on)return 'Aktiv. Du bekommst Mitteilungen vor Fristen und fälligen Rechnungen, auch wenn die App zu ist.'+(S.push.last?' Zuletzt abgeglichen: '+fmtD(S.push.last.slice(0,10))+'.':'');
 if(isIOS()&&!standalone())return 'Auf dem iPhone: Zuerst im Safari «Teilen › Zum Home-Bildschirm» wählen und die App von dort öffnen.';
