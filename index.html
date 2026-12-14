@@ -31,7 +31,7 @@ p{margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+#app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 @media(min-width:520px){#app{box-shadow:0 0 0 1px var(--line)}}
 .top{background:var(--head);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 30px;border-radius:0 0 28px 28px}
 .top small{opacity:.85;font-size:14px}
@@ -66,6 +66,8 @@ button{cursor:pointer}
 nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
 nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;justify-content:center}
 nav.tabs button svg{width:24px;height:24px}
+.fab{position:fixed;z-index:9;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:34px;line-height:1;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}.fab[hidden]{display:none}
+.addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.addgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}.addgrid b{font-size:15px}
 nav.tabs button[aria-current=page]{color:var(--red)}
 nav.tabs .scan{color:#fff}
 nav.tabs .scan span:first-child{color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px rgba(232,85,58,.35)}
@@ -1447,7 +1449,27 @@ if(!S.onb){onboarding();return}
 tabs.hidden=false;
 tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''}><span>${i}</span><span>${l}</span></button>`).join('');
 ({home,bills,scan,frist,profil,budget}[S.tab]||home)();
+fabUpdate();
 }
+/* ---------- Plus-Knopf: passender eigener Eintrag ---------- */
+const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.textContent='+';fab.hidden=true;document.body.append(fab);
+function fabUpdate(){const t=S.tab,hide=!S.onb||t==='scan'||t==='profil'||(!USER&&authMode()!=='guest');fab.hidden=hide;
+const lab={home:'Neuer Eintrag',bills:{offen:'Rechnung erfassen',bezahlt:'Rechnung erfassen',docs:S.folder?'Dokument in '+S.folder+' erfassen':'Dokument oder Ordner hinzufügen',steuer:'Steuerbeleg erfassen'}[S.bf||'offen'],budget:'Buchung oder Sparziel hinzufügen',frist:'Frist oder Checkliste hinzufügen'}[t]||'Hinzufügen';fab.setAttribute('aria-label',lab);fab.title=lab}
+const goManualBill=()=>{close();SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
+const goManualDoc=(cat,tax)=>{close();S.presetCat=cat||null;SC={name:'',steps:[],fields:tax?{tax:true}:{},src:{},done:true,manual:true,kind:null};S.tab='scan';save();render();window.scrollTo(0,0)};
+function addMenu(title,opts){sheet(`<h2>${title}</h2><div class="addgrid">${opts.map((o,i)=>`<button data-am="${i}"><span class="ic">${o[1]}</span><b>${o[0]}</b>${o[2]?`<span class="s">${o[2]}</span>`:''}</button>`).join('')}</div><button class="btn ghost w" style="margin-top:12px" id="am_x">Abbrechen</button>`);
+layer.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>opts[+b.dataset.am][3]());layer.querySelector('#am_x').onclick=close}
+fab.onclick=()=>{const t=S.tab,bf=S.bf||'offen';
+const O={bill:['Rechnung',IC.bill,'von Hand oder scannen',goManualBill],scanIt:['Scannen',IC.scan,'Foto oder PDF',()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}],doc:['Dokument',IC.folder,'ohne Scan erfassen',()=>goManualDoc(S.bf==='docs'?S.folder:null)],
+folder:['Ordner',IC.folder,'eigene Kategorie',()=>{close();folderSheet()}],frist:['Frist',IC.cal,'mit Datum',()=>{close();addFrist()}],list:['Checkliste',IC.check,'eigene Liste',()=>{close();newLife()}],
+out:['Ausgabe',IC.wallet,'Budget',()=>{close();txSheet({kind:'out'})}],inc:['Einnahme',IC.wallet,'Budget',()=>{close();txSheet({kind:'in'})}],goal:['Sparziel',IC.Vorsorge,'',()=>{close();goalSheet()}]};
+if(t==='bills'){if(bf==='offen'||bf==='bezahlt'){goManualBill();return}if(bf==='steuer'){addMenu('Steuerbeleg hinzufügen',[['Dokument',IC.folder,'für die Steuern markiert',()=>goManualDoc(null,true)],O.scanIt]);return}
+if(S.folder){addMenu('In «'+esc(S.folder)+'»',[['Dokument',IC.folder,'ohne Scan erfassen',()=>goManualDoc(S.folder)],['Scannen',IC.scan,'Foto oder PDF',()=>{close();S.presetCat=S.folder;SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}]]);return}
+addMenu('Hinzufügen',[O.doc,O.folder,O.bill,O.scanIt]);return}
+if(t==='budget'){addMenu('Budget',[O.out,O.inc,O.goal,['Kategorie',IC.folder,'eigene Kategorie',()=>{close();catSheet()}]]);return}
+if(t==='frist'){addMenu('Hinzufügen',[O.frist,O.list]);return}
+addMenu('Neuer Eintrag',[O.bill,O.doc,O.frist,O.out,O.inc,O.goal,O.list,O.scanIt]);
+};
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
