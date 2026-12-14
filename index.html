@@ -1276,7 +1276,7 @@ const FTPL=[
 ['Arbeit','Arbeit',[['Probezeit endet'],['Mitarbeitergespräch','y'],['Arbeitsvertrag kündigen','','Kündigungsfrist im Vertrag.'],['Ferienguthaben beziehen','y']]],
 ['Sonstiges','Eigene',[['Garantie läuft ab','','Kaufbeleg aufbewahren.'],['Darlehen zurückzahlen'],['Ausleihe zurückgeben']]]];
 function fristTpl(){sheet(`<h2>Frist hinzufügen</h2><p class="s" style="margin:6px 0 12px">Wähle eine Vorlage, Datum und Wiederholung legst du danach fest.</p>
-<button class="btn w" id="ft_empty">Leere Frist</button>
+<button class="btn w" id="ft_empty">Eigene Frist</button>
 ${FTPL.map(([g,cat,L],gi)=>`<p class="mhead">${g}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${L.map((x,i)=>`<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-ft="${gi}_${i}">${esc(x[0])}${x[1]==='y'?' ↻':''}</button>`).join('')}</div>`).join('')}
 <p class="s" style="margin:12px 4px 0">↻ = wird jährlich wiederholt (änderbar)</p>`);
 layer.querySelector('#ft_empty').onclick=()=>addFrist();
