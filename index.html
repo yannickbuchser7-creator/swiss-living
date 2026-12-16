@@ -1253,7 +1253,7 @@ async function decJSON(j,pw){const pt=await crypto.subtle.decrypt({name:'AES-GCM
 function askPw(t){return new Promise(res=>{sheet(`<h2>Passwort</h2><p style="margin:10px 0 14px">${esc(t)}</p><div class="card"><div class="field"><label for="pw_i">Passwort der Sicherung</label><input id="pw_i" type="password" autocomplete="off"></div></div><div class="row-btns"><button class="btn alt" id="pw_x">Abbrechen</button><button class="btn" id="pw_ok">Weiter</button></div>`);const q=x=>layer.querySelector(x);q('#pw_i').focus();q('#pw_x').onclick=()=>{close();res(null)};q('#pw_ok').onclick=()=>{const v=q('#pw_i').value;close();res(v)}})}
 
 /* ---------- Dropbox-Sicherung (direkt vom Handy, nur App-Ordner, ohne eigenen Server) ---------- */
-const DBX_KEY_BUILTIN='';
+const DBX_KEY_BUILTIN='779909tk6edgf56';
 const dbxAppKey=()=>DBX_KEY_BUILTIN||localStorage.getItem('sl-dbx-appkey')||'';
 const dbxSK=()=>'sl-dbx-'+(USER&&USER.id?USER.id:'guest');
 const dbxTok=()=>{try{return JSON.parse(localStorage.getItem(dbxSK())||'null')}catch(e){return null}};
