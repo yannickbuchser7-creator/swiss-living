@@ -1,0 +1,40 @@
+# Swiss Living – Regeln für Claude
+
+Diese Datei liest jede Claude-Sitzung, die an diesem Repo arbeitet. Zwei Personen arbeiten mit je eigenem Claude am selben Code.
+
+## Was die App ist
+Kostenlose Web-App (PWA) für Schweizer Privathaushalte: Rechnungen (QR-Rechnung), Dokumente, Fristen, Budget.
+Live: https://yannickbuchser7-creator.github.io/swiss-living/ (GitHub Pages, Branch `main`, Ordner root). Jeder Push auf `main` ist nach ca. 1 Minute live.
+
+## Feste Regeln (nicht verhandelbar)
+- **Alles bleibt gratis.** Keine kostenpflichtigen Dienste, keine Abos, keine Werbung, kein Tracking.
+- **Daten bleiben auf dem Handy** (localStorage + IndexedDB). Kein Daten-Sync zu einem Server. Supabase (Projekt `swiss-living`, Zürich) nur für Login und Push-Zeitpunkte.
+- **Keine konkrete Finanz-, Steuer- oder Versicherungsberatung.** Nur allgemeine Hinweise, Disclaimer stehen lassen.
+- **Schweizer Fristen prüfen statt raten:** mit Quelle (`src`) und `ok:1` nur, wenn geprüft. Sonst als «Beispiel» markieren.
+- **Datenschutz (nDSG):** Neue externe Dienste nur nach Rückfrage. Jede neue Verbindung muss in die CSP (`<meta http-equiv="Content-Security-Policy">` in `index.html`) und in `rechtliches.html` (Datenschutzerklärung).
+- **Keine Geheimnisse im Code** (Passwörter, Service-Keys, App-Secrets). Öffentliche Schlüssel (Supabase anon key, Dropbox App-Key, VAPID public) sind ok.
+- **Texte in der App auf Deutsch (Schweiz)**, einfach, «du»-Form, `ss` statt `ß`.
+- Mit den Nutzern auf Deutsch und einfach sprechen.
+
+## Zusammenarbeit (wichtig, damit nichts verloren geht)
+- **Vor jeder Arbeit:** `git pull` auf `main`.
+- **Nie direkt auf `main` pushen, wenn du nicht yanko (Besitzer) bist.** Arbeite auf einem eigenen Zweig (`name/thema`, z. B. `max/fristen-ferien`) und öffne einen Pull Request. yanko oder sein Claude prüft und übernimmt ihn.
+- Kleine, abgeschlossene Änderungen. Ein Thema pro Pull Request.
+- Vor dem Merge den Zweig auf den neusten `main` aktualisieren (rebase oder merge) und Konflikte sauber lösen.
+- In der Commit-Nachricht auf Deutsch kurz sagen, was sich für Nutzer ändert.
+
+## Aufbau
+- `index.html`: die ganze App (HTML, CSS, JS in einem `<script>`-Block). Zustand `S` in localStorage (`swissliving-proto-v1`, bei Konten `+':'+uid`), Dateien in IndexedDB `swissliving`/`files`.
+- Wichtige Bereiche (per Suche finden): `render()`, `profil()` (Einstellungen), Fristen (`TAXF`, `FTPL`, `LIFE`), Budget (`BGROUPS`), Scan/OCR (`analyze`, `ocrText`), Sicherung (`buildBackup`, `backupImport`), Dropbox (`dbx*`), Push (`push*`), Login (`authScreen`, `afterLogin`).
+- Benutzertexte immer mit `esc()` in HTML einsetzen (Schutz vor eingeschleustem Code).
+- `sw.js`: Service Worker (Offline-Cache). **Bei jeder Veröffentlichung `const C='sl-vNN'` um 1 erhöhen**, sonst sehen Nutzer die alte Version. Neue Dateien in `FILES` eintragen.
+- `lib/`: lokale Bibliotheken (jsQR, pdf.js, Tesseract OCR, qrcode, supabase-js). Nichts von CDNs laden.
+- `fonts/`: Schrift lokal (keine Google-Verbindung).
+- `rechtliches.html`: Datenschutz, Nutzungsbedingungen, Impressum, Lizenzen. Bei neuen Bibliotheken Lizenz ergänzen.
+
+## Testen vor jedem Push / Pull Request
+```
+python3 -m http.server 8765 &   # im Repo-Ordner
+node tests/smoke.mjs             # muss «OK» ausgeben
+```
+Der Test öffnet die App im Browser, klickt die Hauptseiten durch und meldet JavaScript-Fehler und CSP-Verstösse. Neue Funktionen zusätzlich von Hand oder mit eigenem Playwright-Skript prüfen. Screenshots nicht ins Repo legen.
