@@ -148,6 +148,7 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .pick{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-weight:600}
 .pick input{width:52px;height:40px;border:0;padding:0;background:none;cursor:pointer}
 .av{display:flex}.av .ic{width:30px;height:30px;font-size:13px;border:2px solid var(--card);margin-left:-8px}.av .ic:first-child{margin-left:0}
+.brand .tback{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;min-height:44px;padding:0 16px 0 12px;font:inherit;font-weight:600;font-size:15px;margin-block:-8px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.brand .tback b{font-size:22px;line-height:1;margin-top:-2px}.brand .tback+.cross{margin-left:auto}
 .brand .gear{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;margin-block:-8px}.brand .gear svg{width:22px;height:22px}
 .menu .row .t{font-weight:600}.chev{color:var(--mute);font-size:20px}
 .src{background:var(--chip);color:var(--mute)}.src.qr,.src.ki{}
@@ -540,9 +541,9 @@ SC.fields=F;SC.src=SC.src||{};SC.steps=SC.steps||[];SC.kind='bill';SC.manual=SC.
 function docToBill(d){close();SC={done:true,manual:true,kind:'bill',fromDoc:d.id,fields:{who:(d.title||'').split(' – ')[0],what:d.note||'',due:d.frist||'',cat:CATS.includes(d.cat)?d.cat:'Abgaben',tax:d.tax},src:{},steps:[],fileKey:d.fileKey||null,fileType:d.fileType||null,thumb:d.thumb||null};S.tab='scan';save();render();window.scrollTo(0,0)}
 const TRASH='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
 const DELBTN=(id,t)=>`<button class="btn ghost del w" type="button" id="${id}" style="margin-top:10px">${TRASH}${t||'Scan löschen'}</button>`;
-function discardScan(){if(SC&&SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);const had=SC&&SC.thumb;SC=null;render();window.scrollTo(0,0);toast(had?'Scan gelöscht':'Verworfen')}
+function discardScan(prev){if(SC&&SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);const had=SC&&SC.thumb;SC=null;if(prev&&!had&&scanDirect){backTo();toast('Verworfen');return}render();window.scrollTo(0,0);toast(had?'Scan gelöscht':'Verworfen')}
 function typeChooser(){
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
 <div class="sec">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="opt">${allTypes().map(t=>`<button data-ty="${esc(t)}" style="display:flex;gap:10px;align-items:center"><span class="ic" style="width:34px;height:34px">${typeIcon(t)}</span><span>${esc(t)}</span></button>`).join('')}</div>
 <div class="card" style="margin-top:12px;display:flex;gap:8px;padding:8px 8px 8px 14px;align-items:center"><input id="nt" placeholder="Eigene Kategorie, z. B. Hund" style="flex:1;border:0;background:none;font-size:16px;min-height:44px" aria-label="Eigene Kategorie"><button class="btn" id="nta" style="min-height:44px">Hinzufügen</button></div>
@@ -556,7 +557,7 @@ const F=SC.fields||{},ed=SC.edit;
 const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
 const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
 const cats=folders().map(x=>x.name);
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
 <form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="z. B. Hausratversicherung Mobilia" autocomplete="off"></div>
@@ -835,7 +836,7 @@ el.innerHTML=L.length?`${L.length>1?`<button class="btn ghost w" style="margin-t
 <button class="btn ghost del w" style="margin-top:10px" id="mb_x">${TRASH}Alles verwerfen</button>`:''}
 function mbView(){
 const L=MB.items;
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Mehrere scannen</h1><p style="margin-top:8px;opacity:.92">Fotografiere alles nacheinander. Die App erkennt jede Seite selbst.</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Mehrere scannen</h1><p style="margin-top:8px;opacity:.92">Fotografiere alles nacheinander. Die App erkennt jede Seite selbst.</p></div>
 <div class="sec" id="mbw">${L.map(mbCard).join('')}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><label class="btn" for="mb_cam" style="cursor:pointer">${L.length?'+ Nächste Seite':'Foto aufnehmen'}</label><label class="btn alt" for="mb_file" style="cursor:pointer">Dateien wählen</label></div>
 <input type="file" id="mb_cam" accept="image/*" capture="environment" hidden><input type="file" id="mb_file" accept="image/*,application/pdf" multiple hidden>
@@ -890,12 +891,12 @@ app.querySelector('#multi').onclick=()=>{MB={items:[],busy:false};render();windo
 app.querySelector('#cam1').onchange=pick;app.querySelector('#file1').onchange=pick;
 app.querySelector('#man').onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:null};render()};
 return}
-if(SC.err){app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Das hat nicht geklappt</h1></div><div class="sec"><div class="warnbox">${esc(SC.err)}</div><div class="row-btns"><button class="btn ghost" id="x">Zurück</button><button class="btn" id="m">Von Hand erfassen</button></div></div>`;
+if(SC.err){app.innerHTML=`<div class="top"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Das hat nicht geklappt</h1></div><div class="sec"><div class="warnbox">${esc(SC.err)}</div><div class="row-btns"><button class="btn ghost" id="x">Zurück</button><button class="btn" id="m">Von Hand erfassen</button></div></div>`;
 app.querySelector('#x').onclick=()=>{SC=null;render()};app.querySelector('#m').onclick=()=>{SC={...SC,err:null,done:true,manual:true,kind:null};render()};return}
 if(!SC.done){
 const lab=['Datei öffnen','QR-Code der QR-Rechnung suchen','Text erkennen (auf dem Handy) <span class="s" id="ocrp"></span>','Beleg auf dem Gerät ablegen'];
 const st={ok:['on',IC.check.replace('<svg','<svg width="14" height="14"')],none:['','–'],run:['','…'],wait:['','']};
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Wird gelesen …</h1><p style="margin-top:8px;opacity:.92;overflow-wrap:anywhere">${esc(SC.name)}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Wird gelesen …</h1><p style="margin-top:8px;opacity:.92;overflow-wrap:anywhere">${esc(SC.name)}</p></div>
 <div class="sec"><div class="card steps">${lab.map((l,i)=>`<div class="${st[SC.steps[i]][0]}"><i>${st[SC.steps[i]][1]||i+1}</i>${l}${SC.steps[i]==='none'?' <span class="s">(nichts gefunden)</span>':''}</div>`).join('')}</div>
 <p class="note" style="padding:10px 4px 0">Das dauert meist 5 bis 30 Sekunden. Alles läuft auf deinem Handy, auch ohne Internet.</p></div>`;return}
 if(!SC.kind){typeChooser();return}
@@ -903,7 +904,7 @@ if(SC.kind==='doc'){docForm();return}
 const F=SC.fields,R=SC.src;
 const tag=k=>R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">erkannt, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
 const qrOk=SC.steps[1]==='ok',aiOk=SC.steps[2]==='ok';
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und Text gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Als Rechnung erkannt (ohne QR-Code). Bitte prüfen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und Text gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Als Rechnung erkannt (ohne QR-Code). Bitte prüfen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
 <form class="sec" id="cf">${F.mahnung?'<div class="warnbox" style="margin:0 0 12px">Das sieht nach einer Mahnung aus.</div>':''}
 ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
@@ -1264,7 +1265,7 @@ const d=q('#g_del');if(d)d.onclick=()=>{S.goals=S.goals.filter(x=>x.id!==id);sav
 function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
-app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Einstellungen</h1></div>
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Einstellungen</h1></div>
 <div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock],['s-recht','Rechtliches',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
@@ -1649,19 +1650,51 @@ close();await sb.auth.signOut().catch(()=>{});setAuthMode('');USER=null;S=loadLo
 }
 
 /* ---------- Rahmen ---------- */
-function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${h}</div></div>`;layer.querySelector('#bg').onclick=e=>{if(e.target.id==='bg')close()}}
-function close(){layer.innerHTML=''}
+function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${h}</div></div>`;layer.querySelector('#bg').onclick=e=>{if(e.target.id==='bg')close()};navSync()}
+function close(){layer.innerHTML='';if(typeof navSync==='function')navSync()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
+/* ---------- Zurück: Knopf oben links und Zurück-Taste (Android, Browser) ---------- */
+const TBACK='<button class="tback" type="button" data-back aria-label="Zurück"><b aria-hidden="true">‹</b>Zurück</button>';
+let curTab=null,prevTab='home',navSkip=false,scanDirect=false;/* scanDirect: Erfassen wurde von einer anderen Seite aus gestartet */
+function backTo(t){t=t||(prevTab&&prevTab!==S.tab?prevTab:'home');prevTab='home';S.tab=t;curTab=t;save();render();window.scrollTo(0,0)}
+function askDiscard(){const f=SC&&(SC.thumb||SC.fileKey)&&!SC.fromDoc;
+sheet(`<h2>Ohne Speichern zurück?</h2><p style="margin:12px 0 18px">${f?'Der Scan und deine Angaben werden nicht gespeichert.':'Deine Angaben werden nicht gespeichert.'}</p><div class="row-btns"><button class="btn alt" id="no">Weiter bearbeiten</button><button class="btn" id="yes">Verwerfen</button></div>`);
+layer.querySelector('#no').onclick=close;layer.querySelector('#yes').onclick=()=>{close();discardScan(true)}}
+/* Was «zurück» gerade bedeutet (null = nichts, die App darf sich schliessen) */
+function backAct(){
+if(layer.firstChild)return close;
+if(!S||!S.onb||(!USER&&authMode()!=='guest'))return null;
+const t=S.tab;
+if(t==='scan'){
+if(SC){if(SC.err||!SC.done)return()=>{SC=null;render();window.scrollTo(0,0)};
+if(SC.edit||SC.fromDoc)return()=>{SC=null;backTo('bills')};
+if(!SC.kind)return SC.manual&&!SC.thumb?()=>{SC=null;if(scanDirect)backTo();else{render();window.scrollTo(0,0)}}:askDiscard;
+if(SC.kind==='doc'&&!SC.auto)return()=>{SC.kind=null;render();window.scrollTo(0,0)};
+return askDiscard}
+if(MB){if(!MB.items.length)return()=>{MB=null;render();window.scrollTo(0,0)};return()=>{const b=document.getElementById('mb_x');if(b)b.click()}}
+return()=>backTo()}
+if(t==='profil')return()=>backTo();
+if(t==='bills'&&S.bf==='docs'&&S.folder)return()=>{S.folder=null;save();render();window.scrollTo(0,0)};
+if(t!=='home')return()=>backTo('home');
+return null}
+function goBack(){const f=backAct();if(f)f();navSync()}
+/* Solange «zurück» etwas tun kann, liegt ein eigener Eintrag im Verlauf. So schliesst die Zurück-Taste nicht die App. */
+function navSync(){const want=!!backAct(),has=!!(history.state&&history.state.slb);
+if(want&&!has)history.pushState({slb:1},'');else if(!want&&has&&!navSkip){navSkip=true;history.back()}}
+addEventListener('popstate',()=>{if(navSkip){navSkip=false;navSync();return}const f=backAct();if(f)f();navSync()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]')){e.preventDefault();e.stopPropagation();goBack()}},true);
 const TABS=[['home','Start',IC.home],['bills','Ablage',IC.folder],['scan','Scannen',IC.scan],['budget','Budget',IC.wallet],['frist','Fristen',IC.cal]];
 function render(){
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){onboarding();return}
 tabs.hidden=false;
+if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;scanDirect=!!SC}
 tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''}><span>${i}</span><span>${l}</span></button>`).join('');
 ({home,bills,scan,frist,profil,budget}[S.tab]||home)();
 fabUpdate();
 if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('afterbegin',`<div class="iosb" role="note"><span class="grow"><b>Vollbild auf dem iPhone</b><br>Safari erlaubt Webseiten kein Vollbild. Tippe unten auf «Teilen» und dann «Zum Home-Bildschirm». Öffne die App danach über das neue Symbol.</span><button id="iosb_x" aria-label="Hinweis schliessen">✕</button></div>`);app.querySelector('#iosb_x').onclick=()=>{S.iosHint=1;save();render()}}
+navSync();
 }
 /* ---------- Plus-Knopf: passender eigener Eintrag ---------- */
 const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';fab.hidden=true;document.body.append(fab);
@@ -1683,7 +1716,7 @@ if(t==='budget'){addMenu('Budget',[O.out,O.inc,O.goal,['Kategorie',IC.folder,'ei
 if(t==='frist'){addMenu('Hinzufügen',[O.frist,O.list]);return}
 addMenu('Neuer Eintrag',[O.bill,O.doc,O.frist,O.out,O.inc,O.goal,O.list,O.scanIt]);
 };
-tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
+tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristEdit(fe.dataset.fe);return}
