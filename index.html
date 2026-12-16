@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Swiss Living</title>
+<title>Organisierd</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d5c63">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Swiss Living">
+<meta name="apple-mobile-web-app-title" content="Organisierd">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; frame-src 'self' blob: data:; connect-src 'self' data: blob: https://mpvakzsztrbrbthglyop.supabase.co wss://mpvakzsztrbrbthglyop.supabase.co https://api.dropboxapi.com https://content.dropboxapi.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
@@ -312,11 +312,11 @@ const OQ=[
 function onboarding(){
 tabs.hidden=true;
 const st=S.step,d=S.draft;
-if(st===0){app.innerHTML=`<div class="top" style="min-height:62vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Rechnungen und Fristen an einem Ort.</h1><p style="margin-top:14px;font-size:17px;opacity:.92">Rechnung fotografieren, bestätigen, fertig. Dazu dein persönlicher Kalender für Krankenkasse, 3a, Steuern und Ausweise.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
+if(st===0){app.innerHTML=`<div class="top" style="min-height:62vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Rechnungen und Fristen an einem Ort.</h1><p style="margin-top:14px;font-size:17px;opacity:.92">Rechnung fotografieren, bestätigen, fertig. Dazu dein persönlicher Kalender für Krankenkasse, 3a, Steuern und Ausweise.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
 app.querySelector('#go').onclick=()=>{S.step=1;save();render()};return}
 const Q=OQ[st-1];
 const val=Q.k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[Q.k]||'');
-app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><div class="prog">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div><small>Schritt ${st} von 4</small><h1 style="margin-top:6px">${Q.q}</h1></div>
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><div class="prog">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div><small>Schritt ${st} von 4</small><h1 style="margin-top:6px">${Q.q}</h1></div>
 <div class="sec"><p class="s" style="margin:0 4px 14px;font-size:15px">${Q.h}</p>
 ${Q.o?`<div class="opt">${Q.o.map(x=>`<button aria-pressed="${val===x}" data-v="${x}">${x}</button>`).join('')}</div>`:`<select class="sel" id="kt" aria-label="Kanton"><option value="">Kanton wählen</option>${KANTONE.map(k=>`<option ${val===k?'selected':''}>${k}</option>`).join('')}</select>`}
 <div class="row-btns" style="margin-top:28px"><button class="btn ghost" id="back">Zurück</button><button class="btn" id="next" ${val?'':'disabled style="opacity:.45"'}>${st===4?'Kalender erstellen':'Weiter'}</button></div></div>`;
@@ -338,7 +338,7 @@ const t=today(),m=t.getMonth(),yy=t.getFullYear();
 const inMonth=S.bills.filter(b=>{const d=parse(b.due);return b.rec&&d.getMonth()===m&&d.getFullYear()===yy||b.rec&&b.cat==='Wohnen'&&!b.paid});
 const by={};S.bills.filter(b=>b.rec).forEach(b=>{by[b.cat]=Math.max(by[b.cat]||0,b.cat==='Energie'?b.amt/3:b.amt)});
 const fx=Object.entries(by).sort((a,b)=>b[1]-a[1]),tot=fx.reduce((s,x)=>s+x[1],0),mx=fx.length?fx[0][1]:1;
-app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
 <div class="hero"><div><b>${over.length}</b><span>überfällig</span></div><div><b>${week.length}</b><span>diese Woche</span></div><div><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
 <div class="sec"><h2>Als Nächstes</h2><div class="card list">${items.map(i=>i.k==='b'?billRow(i.b):fristRow(i.f)).join('')||(S.bills.length?'<p class="empty">Alles erledigt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
 ${(()=>{const bm=iso(today()).slice(0,7),I=monthItems(bm),ii=sumK(I,'in'),oo=sumK(I,'out');if(!ii&&!oo&&!Object.keys(S.budget||{}).length)return '';const B=S.budget||{},bc={};I.filter(x=>x.kind==='out').forEach(x=>bc[x.cat]=(bc[x.cat]||0)+x.amt);const over=Object.keys(B).filter(c=>(bc[c]||0)>B[c]);
@@ -365,7 +365,7 @@ body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card l
 else if(f==='docs'){const V=docsView(q,mD);sub=V.sub;body=V.body}
 else{const B=S.bills.filter(b=>b.tax&&mB(b)),D=files.filter(d=>d.tax&&mD(d));sub=`${B.length+D.length} Belege für die Steuern`;
 body=(B.length?`<p class="mhead">Rechnungen</p><div class="card list">${B.map(billRow).join('')}</div>`:'')+(D.length?`<p class="mhead">Dokumente</p><div class="card list">${D.map(docRow).join('')}</div>`:'')||'<p class="empty">Noch nichts markiert.</p>'}
-app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Ablage</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Ablage</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
 <div style="height:14px"></div><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Ansicht">${[['offen','Offen'],['bezahlt','Bezahlt'],['docs','Dokumente'],['steuer','Steuern']].map(([k,l])=>`<button aria-pressed="${f===k}" data-bf="${k}" style="font-size:13.5px">${l}</button>`).join('')}</div>
 <label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Ablage durchsuchen"></label>
 <div class="sec" style="padding-top:12px">${body}</div>
@@ -542,7 +542,7 @@ const TRASH='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" 
 const DELBTN=(id,t)=>`<button class="btn ghost del w" type="button" id="${id}" style="margin-top:10px">${TRASH}${t||'Scan löschen'}</button>`;
 function discardScan(){if(SC&&SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);const had=SC&&SC.thumb;SC=null;render();window.scrollTo(0,0);toast(had?'Scan gelöscht':'Verworfen')}
 function typeChooser(){
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
 <div class="sec">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="opt">${allTypes().map(t=>`<button data-ty="${esc(t)}" style="display:flex;gap:10px;align-items:center"><span class="ic" style="width:34px;height:34px">${typeIcon(t)}</span><span>${esc(t)}</span></button>`).join('')}</div>
 <div class="card" style="margin-top:12px;display:flex;gap:8px;padding:8px 8px 8px 14px;align-items:center"><input id="nt" placeholder="Eigene Kategorie, z. B. Hund" style="flex:1;border:0;background:none;font-size:16px;min-height:44px" aria-label="Eigene Kategorie"><button class="btn" id="nta" style="min-height:44px">Hinzufügen</button></div>
@@ -556,7 +556,7 @@ const F=SC.fields||{},ed=SC.edit;
 const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
 const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
 const cats=folders().map(x=>x.name);
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
 <form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="z. B. Hausratversicherung Mobilia" autocomplete="off"></div>
@@ -835,7 +835,7 @@ el.innerHTML=L.length?`${L.length>1?`<button class="btn ghost w" style="margin-t
 <button class="btn ghost del w" style="margin-top:10px" id="mb_x">${TRASH}Alles verwerfen</button>`:''}
 function mbView(){
 const L=MB.items;
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Mehrere scannen</h1><p style="margin-top:8px;opacity:.92">Fotografiere alles nacheinander. Die App erkennt jede Seite selbst.</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Mehrere scannen</h1><p style="margin-top:8px;opacity:.92">Fotografiere alles nacheinander. Die App erkennt jede Seite selbst.</p></div>
 <div class="sec" id="mbw">${L.map(mbCard).join('')}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><label class="btn" for="mb_cam" style="cursor:pointer">${L.length?'+ Nächste Seite':'Foto aufnehmen'}</label><label class="btn alt" for="mb_file" style="cursor:pointer">Dateien wählen</label></div>
 <input type="file" id="mb_cam" accept="image/*" capture="environment" hidden><input type="file" id="mb_file" accept="image/*,application/pdf" multiple hidden>
@@ -876,7 +876,7 @@ function mbErrDrop(){MB.items.filter(x=>x.st==='err'&&x.fileKey).forEach(x=>idbD
 function scan(){
 if(!SC&&MB){mbView();return}
 if(!SC){
-app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Scannen</h1><p style="margin-top:8px;opacity:.92">Rechnung, Police, Vertrag, Lohnausweis oder jedes andere Dokument fotografieren oder als PDF wählen.</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Scannen</h1><p style="margin-top:8px;opacity:.92">Rechnung, Police, Vertrag, Lohnausweis oder jedes andere Dokument fotografieren oder als PDF wählen.</p></div>
 <div class="sec"><label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>
 <input type="file" id="cam1" accept="image/*" capture="environment" hidden>
 <label class="btn ghost w" for="file1" style="margin-top:10px;cursor:pointer">PDF oder Bild auswählen</label>
@@ -890,12 +890,12 @@ app.querySelector('#multi').onclick=()=>{MB={items:[],busy:false};render();windo
 app.querySelector('#cam1').onchange=pick;app.querySelector('#file1').onchange=pick;
 app.querySelector('#man').onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:null};render()};
 return}
-if(SC.err){app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Das hat nicht geklappt</h1></div><div class="sec"><div class="warnbox">${esc(SC.err)}</div><div class="row-btns"><button class="btn ghost" id="x">Zurück</button><button class="btn" id="m">Von Hand erfassen</button></div></div>`;
+if(SC.err){app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Das hat nicht geklappt</h1></div><div class="sec"><div class="warnbox">${esc(SC.err)}</div><div class="row-btns"><button class="btn ghost" id="x">Zurück</button><button class="btn" id="m">Von Hand erfassen</button></div></div>`;
 app.querySelector('#x').onclick=()=>{SC=null;render()};app.querySelector('#m').onclick=()=>{SC={...SC,err:null,done:true,manual:true,kind:null};render()};return}
 if(!SC.done){
 const lab=['Datei öffnen','QR-Code der QR-Rechnung suchen','Text erkennen (auf dem Handy) <span class="s" id="ocrp"></span>','Beleg auf dem Gerät ablegen'];
 const st={ok:['on',IC.check.replace('<svg','<svg width="14" height="14"')],none:['','–'],run:['','…'],wait:['','']};
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Wird gelesen …</h1><p style="margin-top:8px;opacity:.92;overflow-wrap:anywhere">${esc(SC.name)}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Wird gelesen …</h1><p style="margin-top:8px;opacity:.92;overflow-wrap:anywhere">${esc(SC.name)}</p></div>
 <div class="sec"><div class="card steps">${lab.map((l,i)=>`<div class="${st[SC.steps[i]][0]}"><i>${st[SC.steps[i]][1]||i+1}</i>${l}${SC.steps[i]==='none'?' <span class="s">(nichts gefunden)</span>':''}</div>`).join('')}</div>
 <p class="note" style="padding:10px 4px 0">Das dauert meist 5 bis 30 Sekunden. Alles läuft auf deinem Handy, auch ohne Internet.</p></div>`;return}
 if(!SC.kind){typeChooser();return}
@@ -903,7 +903,7 @@ if(SC.kind==='doc'){docForm();return}
 const F=SC.fields,R=SC.src;
 const tag=k=>R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">erkannt, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
 const qrOk=SC.steps[1]==='ok',aiOk=SC.steps[2]==='ok';
-app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und Text gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Als Rechnung erkannt (ohne QR-Code). Bitte prüfen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und Text gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Als Rechnung erkannt (ohne QR-Code). Bitte prüfen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
 <form class="sec" id="cf">${F.mahnung?'<div class="warnbox" style="margin:0 0 12px">Das sieht nach einer Mahnung aus.</div>':''}
 ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
@@ -1008,7 +1008,7 @@ const t=today(),start=new Date(t.getFullYear(),t.getMonth(),1);
 const cnt=Array.from({length:12},(_,i)=>{const d=new Date(start.getFullYear(),start.getMonth()+i,1);return{m:d.getMonth(),y:d.getFullYear(),n:L.filter(f=>{const x=parse(f.d);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear()}).length}});
 const mx=Math.max(1,...cnt.map(c=>c.n));
 const g={};L.forEach(f=>{const d=parse(f.d),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(f)});
-app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Dein Admin-Jahr</h1><p style="margin-top:8px;opacity:.92">${S.onb.kanton} · ${S.onb.wohnen} · ${S.onb.auto?'mit Auto':'ohne Auto'} · ${S.onb.familie}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Dein Admin-Jahr</h1><p style="margin-top:8px;opacity:.92">${S.onb.kanton} · ${S.onb.wohnen} · ${S.onb.auto?'mit Auto':'ohne Auto'} · ${S.onb.familie}</p></div>
 <div class="card" style="margin:16px 16px 0;padding-bottom:10px"><div class="months">${cnt.map((c,i)=>`<button class="${i===0?'now':''}" data-m="${MONL[c.m]} ${c.y}" aria-label="${MONL[c.m]}: ${c.n} Fristen"><i style="height:${c.n?Math.max(10,c.n/mx*60):3}px;${c.n?'':'opacity:.25'}"></i><small>${MON[c.m].slice(0,1)}</small></button>`).join('')}</div></div>
 <div style="height:12px"></div><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>
 <div class="sec" style="padding-top:4px">${nDone?`<div class="card list" style="margin-bottom:6px"><button class="row" id="fdone"><span class="ic" style="background:light-dark(#1b7f4c,#2fa36b);color:#fff">${IC.check}</span><span class="grow"><span class="t">Erledigt</span><br><span class="s">${nDone} ${nDone===1?'Frist':'Fristen'} · zurückholen oder löschen</span></span><span class="chev">›</span></button></div>`:''}${Object.keys(g).length?'':'<p class="empty">Alles erledigt. Neue Fristen erscheinen hier automatisch.</p>'}${Object.entries(g).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
@@ -1091,7 +1091,7 @@ const yr=m.slice(0,4),months=Array.from({length:12},(_,i)=>yr+'-'+String(i+1).pa
 const mxY=Math.max(1,...months.map(x=>Math.max(x.i,x.o)));
 const yi=months.reduce((s,x)=>s+x.i,0),yo=months.reduce((s,x)=>s+x.o,0);
 const days={};L.forEach(x=>{(days[x.day]=days[x.day]||[]).push(x)});
-app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div>
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div>
 <div style="display:flex;align-items:center;gap:8px"><button class="mbtn" id="mprev" aria-label="Vormonat">‹</button><h1 class="grow" style="text-align:center;font-size:clamp(26px,7vw,34px)">${mLabel(m)}</h1><button class="mbtn" id="mnext" aria-label="Nächster Monat">›</button></div>
 <div class="hero"><div><b style="font-size:22px">${chf(inc).replace('CHF ','')}</b><span>Einnahmen</span></div><div><b style="font-size:22px">${chf(out).replace('CHF ','')}</b><span>Ausgaben</span></div><div><b style="font-size:22px;${rest<0?'color:#ffb4a6':''}">${chf(rest).replace('CHF ','')}</b><span>${inc>0?'Rest · '+Math.round(rest/inc*100)+' % gespart':'Rest'}</span></div></div></div>
 ${empty?`<div class="sec"><div class="card" style="padding:18px"><h3>Budget einrichten</h3><p class="s" style="margin:6px 0 14px;font-size:15px">Trage deinen Lohn und deine Monatsbudgets ein. Rechnungen aus der Ablage zählen automatisch als Ausgaben.</p><button class="btn w" id="setup">In 1 Minute einrichten</button></div></div>`:''}
@@ -1184,7 +1184,7 @@ function analysisSheet(n){
 n=n||S.anaN||3;S.anaN=n;save();const a=finAnalysis(n),T=finTips(a);
 const top=Object.entries(a.cat).sort((x,y)=>y[1]-x[1]).slice(0,6),mx=Math.max(1,...top.map(x=>x[1]));
 const groups=Object.entries(a.grp).sort((x,y)=>y[1]-x[1]);
-const txt=()=>`Finanzanalyse Swiss Living (${mLabel(a.ms[0])} bis ${mLabel(a.ms[a.ms.length-1])})\nØ Einnahmen: ${chf(a.inc)}\nØ Ausgaben: ${chf(a.out)}\nØ Rest: ${chf(a.rest)}${a.rate!==null?` (${Math.round(a.rate*100)} %)`:''}\nFixkosten: ${chf(a.fix)}\n\nGrösste Ausgaben:\n${top.map(([c,v])=>'- '+c+': '+chf(v)).join('\n')}\n\nHinweise:\n${T.map(t=>'- '+t.t+': '+t.d).join('\n')}`;
+const txt=()=>`Finanzanalyse Organisierd (${mLabel(a.ms[0])} bis ${mLabel(a.ms[a.ms.length-1])})\nØ Einnahmen: ${chf(a.inc)}\nØ Ausgaben: ${chf(a.out)}\nØ Rest: ${chf(a.rest)}${a.rate!==null?` (${Math.round(a.rate*100)} %)`:''}\nFixkosten: ${chf(a.fix)}\n\nGrösste Ausgaben:\n${top.map(([c,v])=>'- '+c+': '+chf(v)).join('\n')}\n\nHinweise:\n${T.map(t=>'- '+t.t+': '+t.d).join('\n')}`;
 sheet(`<h2>Finanzanalyse</h2>
 <div class="chips" style="padding:10px 0 12px">${[[1,'Dieser Monat'],[3,'3 Monate'],[6,'6 Monate'],[12,'12 Monate']].map(([k,l])=>`<button data-an="${k}" aria-pressed="${k===n}">${l}</button>`).join('')}</div>
 ${!a.act?'<p class="empty">Noch keine Buchungen in diesem Zeitraum. Erfasse Einnahmen und Ausgaben oder lasse Rechnungen als Ausgaben zählen.</p>':`
@@ -1264,7 +1264,7 @@ const d=q('#g_del');if(d)d.onclick=()=>{S.goals=S.goals.filter(x=>x.id!==id);sav
 function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
-app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Einstellungen</h1></div>
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Einstellungen</h1></div>
 <div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock],['s-recht','Rechtliches',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
@@ -1372,10 +1372,10 @@ if(body!==undefined&&!(body instanceof Blob)&&typeof body!=='string'){h['Content
 const r=await fetch(url,{method:'POST',headers:h,body});if(!r.ok){let m=r.status;try{const j=await r.json();m=j.error_summary||m}catch(e){}throw new Error('Dropbox: '+m)}return r}
 async function dbxBackup(silent){try{if(!silent)toast('Sicherung wird zu Dropbox geladen …');const {json,n}=await buildBackup();const pw=localStorage.getItem(dbxSK()+'-pw');const body=pw?await encJSON(json,pw):json;
 const d=iso(today()),blob=new Blob([body],{type:'application/octet-stream'});
-await dbxCall('https://content.dropboxapi.com/2/files/upload',{path:'/swiss-living-'+d+'.json',mode:'overwrite',mute:true},blob);
+await dbxCall('https://content.dropboxapi.com/2/files/upload',{path:'/organisierd-'+d+'.json',mode:'overwrite',mute:true},blob);
 S.dbxLast=new Date().toISOString();save();if(!silent){toast(`In Dropbox gesichert (${n} Dateien${pw?', verschlüsselt':''})`);render()}
 dbxPrune().catch(()=>{});return true}catch(e){if(!silent)toast(e.message);return false}}
-async function dbxList(){const r=await dbxCall('https://api.dropboxapi.com/2/files/list_folder',undefined,{path:''});const j=await r.json();return (j.entries||[]).filter(x=>x['.tag']==='file'&&/^swiss-living-\d{4}-\d{2}-\d{2}\.json$/.test(x.name)).sort((a,b)=>a.name<b.name?1:-1)}
+async function dbxList(){const r=await dbxCall('https://api.dropboxapi.com/2/files/list_folder',undefined,{path:''});const j=await r.json();return (j.entries||[]).filter(x=>x['.tag']==='file'&&/^(organisierd|swiss-living)-\d{4}-\d{2}-\d{2}\.json$/.test(x.name)).sort((a,b)=>a.name.slice(-15)<b.name.slice(-15)?1:-1)}
 async function dbxPrune(){const L=await dbxList();for(const f of L.slice(10))await dbxCall('https://api.dropboxapi.com/2/files/delete_v2',undefined,{path:f.path_lower})}
 async function dbxRestore(){let L;try{L=await dbxList()}catch(e){toast(e.message);return}
 sheet(`<h2>Aus Dropbox wiederherstellen</h2><p class="s" style="margin:6px 0 12px">Wähle eine Sicherung. Die aktuellen Daten auf diesem Gerät werden danach ersetzt.</p><div class="card list">${L.map((f,i)=>`<button class="row" data-dr="${i}"><span class="grow"><span class="t">${fmtD(f.name.slice(13,23))}</span><br><span class="s">${(f.size/1048576).toFixed(1)} MB</span></span><span class="chev">›</span></button>`).join('')||'<p class="empty">Noch keine Sicherung in Dropbox.</p>'}</div><button class="btn ghost w" style="margin-top:12px" id="dr_x">Abbrechen</button>`);
@@ -1393,13 +1393,13 @@ return {json:JSON.stringify({app:'swiss-living',v:2,exported:new Date().toISOStr
 async function backupExport(){
 toast('Sicherung wird erstellt …');const {json,n,miss}=await buildBackup();
 const blob=new Blob([json],{type:'application/json'});
-const name='swiss-living-sicherung-'+iso(today())+'.json',file=new File([blob],name,{type:'application/json'});
+const name='organisierd-sicherung-'+iso(today())+'.json',file=new File([blob],name,{type:'application/json'});
 S.lastBackup=iso(today());save();
 const mb=(blob.size/1048576).toFixed(1);
 sheet(`<h2>Sicherung bereit</h2><p style="margin:10px 0 6px">${n} Datei${n===1?'':'en'} (Belege und Zahlungsnachweise) und alle Daten, zusammen ${mb} MB.${miss?` ${miss} ältere Belege waren nicht mehr auf dem Gerät.`:''}</p>
 <p class="s" style="margin:0 0 16px">Speichere die Datei an einem sicheren Ort, z. B. in iCloud Drive, Google Drive oder auf dem Computer. Sie ist nicht verschlüsselt: Gib sie nicht weiter.</p>
 ${navigator.canShare&&navigator.canShare({files:[file]})?'<button class="btn w" id="bx_sh">In Dateien / Cloud sichern</button>':''}<button class="btn alt w" style="margin-top:10px" id="bx_dl">Herunterladen</button><button class="btn ghost w" style="margin-top:10px" id="bx_x">Schliessen</button>`);
-const q=x=>layer.querySelector(x);const sh=q('#bx_sh');if(sh)sh.onclick=()=>navigator.share({files:[file],title:'Swiss Living Sicherung'}).catch(()=>{});
+const q=x=>layer.querySelector(x);const sh=q('#bx_sh');if(sh)sh.onclick=()=>navigator.share({files:[file],title:'Organisierd Sicherung'}).catch(()=>{});
 q('#bx_dl').onclick=()=>dl(blob,name);q('#bx_x').onclick=()=>{close();render()}}
 async function backupImport(f){
 let j;try{j=JSON.parse(await f.text());if(j.enc){const pw=await askPw('Diese Sicherung ist verschlüsselt. Passwort eingeben:');if(pw===null)return;try{j=JSON.parse(await decJSON(j,pw))}catch(e){toast('Passwort falsch');return}}if(!j.data||!j.data.v)throw 0}catch(err){toast('Diese Datei ist keine gültige Sicherung');return}
@@ -1504,8 +1504,8 @@ const add=(uid,d,title,desc)=>ev.push(['BEGIN:VEVENT','UID:'+uid+'@swissliving',
 if(sel.f)fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0).forEach(f=>add('f-'+f.id+'-'+f.d,f.d,f.t,f.n));
 if(sel.b)S.bills.filter(b=>!b.paid).forEach(b=>add('b-'+b.id,b.due,'Rechnung fällig: '+b.who+' '+chf(b.amt),(b.what||'')+(b.iban?'\nIBAN '+b.iban:'')+(b.ref?'\nReferenz '+b.ref:'')));
 if(!ev.length){toast('Keine Termine zum Exportieren');return}
-const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Swiss Living//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Swiss Living',...ev,'END:VCALENDAR'].join('\r\n');
-dl(new Blob([txt],{type:'text/calendar'}),'swiss-living-termine.ics');toast(ev.length+' Termine exportiert');
+const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Organisierd//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Organisierd',...ev,'END:VCALENDAR'].join('\r\n');
+dl(new Blob([txt],{type:'text/calendar'}),'organisierd-termine.ics');toast(ev.length+' Termine exportiert');
 }
 
 
@@ -1530,7 +1530,7 @@ function pushPlan(){const P=[],now=Date.now(),at8=(d,n)=>{const x=parse(d);x.set
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
 S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:chf(b.amt)+' fällig am '+fmtD(b.due)});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:chf(b.amt)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.'})});
 if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{[7,1].forEach(n=>P.push({at:at8(f.d,n),title:n===1?'Morgen: '+f.t:'In 7 Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)}))});
-if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Swiss Living vor Fristen und Rechnungen.'});
+if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
 return P.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at).slice(0,280)}
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),4000)}
 async function pushSync(force){if(!S.push||!S.push.on||!pushSupported())return false;
@@ -1584,7 +1584,7 @@ c.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){USER=null;S=loadLocal(
 }
 function authScreen(){
 tabs.hidden=true;const mode=authScreen.m||(localStorage.getItem('sl-last-user')?'login':'signup');
-app.innerHTML=`<div class="top" style="min-height:34vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:30px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>${mode==='login'?'Willkommen zurück':mode==='reset'?'Passwort vergessen':'Konto erstellen'}</h1><p style="margin-top:10px;opacity:.92">Jede Person hat ihr eigenes Konto. Deine Rechnungen, Dokumente und dein Budget bleiben auf deinem Handy.</p></div>
+app.innerHTML=`<div class="top" style="min-height:34vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:30px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>${mode==='login'?'Willkommen zurück':mode==='reset'?'Passwort vergessen':'Konto erstellen'}</h1><p style="margin-top:10px;opacity:.92">Jede Person hat ihr eigenes Konto. Deine Rechnungen, Dokumente und dein Budget bleiben auf deinem Handy.</p></div>
 <form class="sec" id="af">${mode!=='reset'?`<div class="seg" style="margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="${mode==='login'}" data-am="login">Anmelden</button><button type="button" aria-pressed="${mode==='signup'}" data-am="signup">Registrieren</button></div>`:''}
 <div class="card"><div class="field"><label for="a_mail">E-Mail</label><input id="a_mail" type="email" autocomplete="email" inputmode="email" required value="${esc(authScreen.mail||'')}"></div>
 ${mode!=='reset'?`<div class="field"><label for="a_pw">Passwort${mode==='signup'?' (neu wählen, mind. 10 Zeichen)':''}</label><input id="a_pw" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" required></div>`:''}</div>
@@ -1613,14 +1613,14 @@ msg(/not confirmed/i.test(m)?'Bitte bestätige zuerst deine E-Mail-Adresse.':/ra
 }
 function mfaPrompt(){
 tabs.hidden=true;
-app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Bestätigungscode</h1><p style="margin-top:8px;opacity:.92">Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p></div>
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Bestätigungscode</h1><p style="margin-top:8px;opacity:.92">Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p></div>
 <form class="sec" id="mf"><div class="card"><div class="field"><label for="m_code">Code</label><input id="m_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-size:28px;letter-spacing:6px"></div></div><p id="m_msg" class="note" style="padding:10px 4px 0"></p><button class="btn w" type="submit">Bestätigen</button><button type="button" class="btn ghost w" style="margin-top:10px" id="m_out">Abbrechen</button></form>`;
 app.querySelector('#m_code').focus();
 app.querySelector('#m_out').onclick=async()=>{await sb.auth.signOut();authScreen()};
 app.querySelector('#mf').onsubmit=async e=>{e.preventDefault();try{const f=await sb.auth.mfa.listFactors();const fac=(f.data.totp||[])[0];const {error}=await sb.auth.mfa.challengeAndVerify({factorId:fac.id,code:app.querySelector('#m_code').value.trim()});if(error)throw error;const {data}=await sb.auth.getUser();await afterLogin(data.user)}catch(err){app.querySelector('#m_msg').textContent='Code falsch oder abgelaufen. Bitte nochmals.'}};
 }
 async function mfaSetup(){
-try{const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Swiss Living '+Date.now()});if(error)throw error;
+try{const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Organisierd '+Date.now()});if(error)throw error;
 const img=document.createElement('img');img.src=data.totp.qr_code;img.alt='QR-Code für die Authenticator-App';img.style.cssText='width:200px;height:200px;background:#fff;border-radius:12px;padding:8px';
 sheet(`<h2>Zwei-Faktor-Login</h2><p style="margin:10px 0">1. Scanne den QR-Code mit einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 1Password).</p><div id="mq" style="display:flex;justify-content:center"></div><p class="s" style="text-align:center;margin:6px 0 12px;overflow-wrap:anywhere">Oder Schlüssel eingeben: ${esc(data.totp.secret)}</p><p>2. Gib den Code aus der App ein:</p><div class="card" style="margin-top:8px"><div class="field"><label for="mc">Code</label><input id="mc" inputmode="numeric" maxlength="6" style="font-size:24px;letter-spacing:5px"></div></div><button class="btn w" style="margin-top:12px" id="mok">Aktivieren</button>`);
 layer.querySelector('#mq').append(img);

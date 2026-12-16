@@ -1,4 +1,4 @@
-# Swiss Living – Regeln für Claude
+# Organisierd – Regeln für Claude
 
 Diese Datei liest jede Claude-Sitzung, die an diesem Repo arbeitet. Zwei Personen arbeiten mit je eigenem Claude am selben Code.
 

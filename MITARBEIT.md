@@ -1,4 +1,4 @@
-# Mitarbeiten an Swiss Living
+# Mitarbeiten an Organisierd
 
 Kurzanleitung für alle, die mit ihrem eigenen Claude an der App mitarbeiten.
 

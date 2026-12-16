@@ -1,4 +1,4 @@
-# Swiss Living
+# Organisierd
 
 Rechnungen und Fristen für Haushalte in der Schweiz, als Web-App fürs Handy.
 

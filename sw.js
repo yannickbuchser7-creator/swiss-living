@@ -1,4 +1,4 @@
-const C='sl-v29';
+const C='sl-v30';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','rechtliches.html','fonts/fonts.css','fonts/pjs-latin.woff2','fonts/pjs-latin-ext.woff2','lib/jsQR.js','lib/qrcode.js','lib/supabase.js','lib/pdf.min.js','lib/pdf.worker.min.js',
 'lib/ocr/tesseract.min.js','lib/ocr/worker.min.js','lib/ocr/deu.traineddata.gz','lib/ocr/fra.traineddata.gz',
 'lib/ocr/tesseract-core-lstm.wasm.js','lib/ocr/tesseract-core-simd-lstm.wasm.js','lib/ocr/tesseract-core-relaxedsimd-lstm.wasm.js'];
@@ -13,6 +13,6 @@ self.addEventListener('push',e=>{e.waitUntil((async()=>{let L=[];
  try{const db=await new Promise((ok,no)=>{const r=indexedDB.open('swissliving',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
  L=await new Promise(ok=>{const g=db.transaction('files').objectStore('files').get('__reminders');g.onsuccess=()=>ok(g.result||[]);g.onerror=()=>ok([])})}catch(x){}
  const now=Date.now(),due=L.filter(r=>r.at<=now+15*60e3&&r.at>now-36*36e5);
- let title='Swiss Living',body='Du hast eine Erinnerung. Tippe, um sie anzusehen.';
+ let title='Organisierd',body='Du hast eine Erinnerung. Tippe, um sie anzusehen.';
  if(due.length===1){title=due[0].title;body=due[0].body}else if(due.length>1){title=due.length+' Erinnerungen';body=due.map(r=>r.title).slice(0,4).join('\n')}
  await self.registration.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:'sl-'+Math.floor(now/6e5)})})())});
