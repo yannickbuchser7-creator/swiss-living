@@ -1,4 +1,4 @@
-const C='sl-v27';
+const C='sl-v28';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','rechtliches.html','fonts/fonts.css','fonts/pjs-latin.woff2','fonts/pjs-latin-ext.woff2','lib/jsQR.js','lib/qrcode.js','lib/supabase.js','lib/pdf.min.js','lib/pdf.worker.min.js',
 'lib/ocr/tesseract.min.js','lib/ocr/worker.min.js','lib/ocr/deu.traineddata.gz','lib/ocr/fra.traineddata.gz',
 'lib/ocr/tesseract-core-lstm.wasm.js','lib/ocr/tesseract-core-simd-lstm.wasm.js','lib/ocr/tesseract-core-relaxedsimd-lstm.wasm.js'];

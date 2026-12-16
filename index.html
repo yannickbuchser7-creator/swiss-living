@@ -538,7 +538,8 @@ F.who=F0.who||A.issuer||(F0.title||'').split(' – ')[0]||'';F.what=F0.what||'';
 F.amt=F0.amt||(A.amt?A.amt.toFixed(2):'');F.iban=F0.iban||A.iban||'';F.ref=F0.ref||'';F.cat=CATS.includes(F0.cat)?F0.cat:CATS.includes(A.cat)?A.cat:'Abgaben';F.tax=!!(F0.tax||A.tax);F.mahnung=!!(F0.mahnung||A.mahnung);
 SC.fields=F;SC.src=SC.src||{};SC.steps=SC.steps||[];SC.kind='bill';SC.manual=SC.manual||!SC.thumb}
 function docToBill(d){close();SC={done:true,manual:true,kind:'bill',fromDoc:d.id,fields:{who:(d.title||'').split(' – ')[0],what:d.note||'',due:d.frist||'',cat:CATS.includes(d.cat)?d.cat:'Abgaben',tax:d.tax},src:{},steps:[],fileKey:d.fileKey||null,fileType:d.fileType||null,thumb:d.thumb||null};S.tab='scan';save();render();window.scrollTo(0,0)}
-const DELBTN=(id,t)=>`<button class="btn ghost del w" type="button" id="${id}" style="margin-top:10px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>${t||'Scan löschen'}</button>`;
+const TRASH='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+const DELBTN=(id,t)=>`<button class="btn ghost del w" type="button" id="${id}" style="margin-top:10px">${TRASH}${t||'Scan löschen'}</button>`;
 function discardScan(){if(SC&&SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);const had=SC&&SC.thumb;SC=null;render();window.scrollTo(0,0);toast(had?'Scan gelöscht':'Verworfen')}
 function typeChooser(){
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
@@ -757,46 +758,135 @@ const r=await sample(prompt,{images:[blob],modelTier:'default'});
 const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('KI-Antwort nicht lesbar');
 return JSON.parse(m[0]);
 }
+/* Kern-Erkennung, genutzt von Einzel- und Mehrfach-Scan */
+async function scanCore(f,o={}){
+const R={fields:{},src:{}},step=o.step||(()=>{});
+const cs=await fileToCanvases(f);step(0,'ok');
+let qr=null;try{await loadJS(LIB.qr);const t=findQR(cs);qr=t&&parseSPC(t);if(qr)R.qrRaw=t}catch(e){}
+step(1,qr?'ok':'none');
+if(qr){const F=R.fields,S_=R.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])S_[k]='qr';if(qr.msg)S_.what='qr'}
+step(2,'run');
+const blob=await smallJpeg(cs[0]);R.blob=blob;
+if(o.pages)R.pages=cs.length>1?await Promise.all(cs.map(c=>smallJpeg(c))):[blob];
+let txt=(cs.text||'').trim();
+if(txt.length<40){try{txt=await ocrText(region(cs[0],0,0,cs[0].width,cs[0].height,2000),p=>o.ocr&&o.ocr(Math.round(p*100)))}catch(e){R.ocrErr=e.message||'Texterkennung nicht möglich';txt=''}}
+const A=txt.length>20?analyze(txt):null;R.ana=A;
+if(A){const F=R.fields,S_=R.src;const set=(k,v)=>{if(v!==undefined&&v!==null&&v!==''&&!F[k]){F[k]=String(v);S_[k]='ki'}};
+if(qr||A.type==='Rechnung'){set('who',A.issuer);set('due',A.due);if(A.amt)set('amt',A.amt.toFixed(2));set('iban',A.iban);if(!F.cat){F.cat=A.cat;S_.cat='ki'}F.mahnung=A.mahnung;F.tax=A.tax}}
+step(2,A?'ok':'none');
+step(3,'run');
+const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+R.fileKey='f'+Date.now()+Math.random().toString(36).slice(2,6);R.fileType=isPdf?'pdf':'img';
+try{await idbPut(R.fileKey,isPdf?f:blob)}catch(e){R.fileKey=null}
+try{R.thumb=region(cs[0],0,0,cs[0].width,cs[0].height,320).toDataURL('image/jpeg',.7)}catch(e){}
+R.isBill=!!(qr||(A&&A.type==='Rechnung'&&A.score>=3));
+step(3,'ok');
+return R;
+}
 async function runScan(f){
 SC={name:f.name||'Foto',steps:['run','wait','wait','wait'],fields:{},src:{}};render();
-const step=(i,v)=>{SC.steps[i]=v;if(S.tab==='scan')render()};
+const me=SC;
 try{
-const cs=await fileToCanvases(f);step(0,'ok');
-let qr=null;try{await loadJS(LIB.qr);const t=findQR(cs);qr=t&&parseSPC(t);if(qr)SC.qrRaw=t}catch(e){}
-step(1,qr?'ok':'none');
-if(qr){const F=SC.fields,R=SC.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])R[k]='qr';if(qr.msg)R.what='qr'}
-SC.steps[2]='run';render();
-const blob=await smallJpeg(cs[0]);SC.blob=blob;
-let txt=(cs.text||'').trim();
-if(txt.length<40){try{txt=await ocrText(region(cs[0],0,0,cs[0].width,cs[0].height,2000),p=>{SC.ocrP=Math.round(p*100);if(S.tab==='scan'&&!SC.done){const el=document.getElementById('ocrp');if(el)el.textContent=SC.ocrP+' %'}})}catch(e){SC.ocrErr=e.message||'Texterkennung nicht möglich';txt=''}}
-const A=txt.length>20?analyze(txt):null;SC.ana=A;
-if(A){const F=SC.fields,R=SC.src;const set=(k,v)=>{if(v!==undefined&&v!==null&&v!==''&&!F[k]){F[k]=String(v);R[k]='ki'}};
-if(qr||A.type==='Rechnung'){set('who',A.issuer);set('due',A.due);if(A.amt)set('amt',A.amt.toFixed(2));set('iban',A.iban);if(!F.cat){F.cat=A.cat;R.cat='ki'}F.mahnung=A.mahnung;F.tax=A.tax}}
-step(2,A?'ok':'none');
-SC.steps[3]='run';render();
-const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
-SC.fileKey='f'+Date.now();SC.fileType=isPdf?'pdf':'img';
-try{await idbPut(SC.fileKey,isPdf?f:blob)}catch(e){SC.fileKey=null}
-try{SC.thumb=region(cs[0],0,0,cs[0].width,cs[0].height,320).toDataURL('image/jpeg',.7)}catch(e){}
-const A2=SC.ana;
-if(qr||(A2&&A2.type==='Rechnung'&&A2.score>=3))SC.kind='bill';
+const R=await scanCore(f,{step:(i,v)=>{if(SC!==me)return;SC.steps[i]=v;if(S.tab==='scan')render()},ocr:p=>{if(SC!==me)return;SC.ocrP=p;if(S.tab==='scan'&&!SC.done){const el=document.getElementById('ocrp');if(el)el.textContent=p+' %'}}});
+if(SC!==me){if(R.fileKey)idbDel(R.fileKey);return}
+Object.assign(SC,R);const A2=SC.ana;
+if(R.isBill)SC.kind='bill';
 else if(A2&&A2.type!=='Brief & Sonstiges'||A2&&A2.score>=1){SC.kind='doc';SC.dtype=A2.type;SC.auto=true;SC.fields={title:[A2.issuer,A2.type==='Brief & Sonstiges'?'':A2.type].filter(Boolean).join(' – '),type:A2.type,cat:A2.cat,date:A2.docDate,frist:A2.frist,fristLabel:A2.fristLabel,tax:A2.tax}}
 else SC.kind=null;
-step(3,'ok');
 SC.done=true;render();
-}catch(e){SC.err=e.message||String(e);render()}
+}catch(e){if(SC===me){SC.err=e.message||String(e);render()}}
 }
+
+/* ---------- Mehrfach-Scan ---------- */
+let MB=null; /* {items:[{id,file,st,thumb,fileKey,fileType,pages,qrRaw,type,...}],busy} */
+const mbFolder=t=>{const c=TYPECAT[t]||'Sonstiges',F=folders();return F.some(f=>f.name===c)?c:(F.some(f=>f.name==='Sonstiges')?'Sonstiges':F[0].name)};
+function mbStart(files){if(!MB)MB={items:[],busy:false};mbAdd(files);S.tab='scan';save();render();window.scrollTo(0,0)}
+function mbAdd(files){for(const f of files)MB.items.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,6),file:f,name:f.name||'Foto',st:'wait'});mbPump()}
+function mbUpd(it){if(S.tab!=='scan'||!MB||SC)return;const el=document.getElementById('mb_'+it.id);if(el){el.outerHTML=mbCard(it,MB.items.indexOf(it))}mbFoot()}
+async function mbPump(){if(!MB||MB.busy)return;MB.busy=true;const M=MB;let it;
+while(MB===M&&(it=M.items.find(x=>x.st==='wait'))){it.st='run';it.p=0;mbUpd(it);
+try{const R=await scanCore(it.file,{pages:true,ocr:p=>{it.p=p;const e=document.getElementById('mbp_'+it.id);if(e)e.textContent=p+' %'}});
+if(MB!==M||!M.items.includes(it)){if(R.fileKey)idbDel(R.fileKey);continue}
+const A=R.ana,F=R.fields;Object.assign(it,{st:'ok',thumb:R.thumb,fileKey:R.fileKey,fileType:R.fileType,pages:R.pages,qrRaw:R.qrRaw||null,ana:A,
+type:R.isBill?'Rechnung':(A?A.type:'Brief & Sonstiges'),who:F.who||(A&&A.issuer)||'',amt:F.amt||(A&&A.amt?A.amt.toFixed(2):''),due:F.due||(A&&A.due)||'',iban:F.iban||(A&&A.iban)||'',ref:F.ref||'',what:F.what||'',billCat:CATS.includes(F.cat)?F.cat:A&&CATS.includes(A.cat)?A.cat:'Abgaben',tax:!!(F.tax||(A&&A.tax)),mahnung:!!(F.mahnung||(A&&A.mahnung))});
+it.title=A?[A.issuer,A.type==='Brief & Sonstiges'?'':A.type].filter(Boolean).join(' – '):'';
+}catch(e){it.st='err';it.err=e.message||String(e)}
+delete it.file;mbUpd(it)}
+if(MB===M)M.busy=false;}
+function mbLabel(it){if(it.st!=='ok')return '';if(it.type==='Rechnung')return [it.qrRaw?'QR-Rechnung erkannt':'Rechnung',it.who,it.amt?'CHF '+it.amt:''].filter(Boolean).join(' · ');return [it.type,it.ana&&it.ana.issuer].filter(Boolean).join(' · ')}
+function mbCard(it,i){
+const prev=i>0,join=prev&&it.join,head=join?mbHead(i):null;
+const th=it.thumb?`<img src="${it.thumb}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none;border:1px solid var(--line)">`:`<span class="ic" style="width:56px;height:56px;flex:none">${IC.scan}</span>`;
+const status=it.st==='ok'?esc(mbLabel(it)):it.st==='err'?'<span style="color:light-dark(#c62828,#ff8a80)">Konnte nicht gelesen werden</span>':it.st==='run'?`Wird gelesen … <span id="mbp_${it.id}">${it.p?it.p+' %':''}</span>`:'Wartet …';
+const missing=k=>it.type==='Rechnung'&&!join&&it.st==='ok'&&it.tried&&!(k==='amt'?parseFloat(String(it.amt).replace(',','.'))>0:it[k]);
+return `<div class="card" id="mb_${it.id}" data-mb="${it.id}" style="margin-top:10px;padding:12px">
+<div style="display:flex;gap:12px;align-items:center">${th}<div style="flex:1"><b>Seite ${i+1}</b><br><span class="s">${join?'Weitere Seite von Seite '+(head+1):status}</span></div>
+<button class="btn ghost del" data-act="del" aria-label="Seite ${i+1} löschen" style="min-height:44px;width:44px;padding:0">${TRASH}</button></div>
+${prev?`<label style="display:flex;gap:10px;align-items:center;padding:10px 2px 0;font-weight:600;font-size:15px"><input type="checkbox" data-f="join" ${join?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Gehört zum Dokument davor</label>`:''}
+${!join&&it.st==='ok'?`<select class="sel" data-f="type" aria-label="Was ist das?" style="margin-top:10px">${[...new Set([...allTypes(),it.type])].map(t=>`<option ${t===it.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
+${it.type==='Rechnung'?`<div class="card" style="margin-top:10px;box-shadow:none"><div class="field"><label>Von${missing('who')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="who" value="${esc(it.who||'')}" autocomplete="off"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr"><div class="field" style="border-bottom:0"><label>CHF${missing('amt')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="amt" inputmode="decimal" value="${esc(it.amt||'')}"></div><div class="field" style="border-bottom:0"><label>Fällig${missing('due')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="due" type="date" value="${esc(it.due||'')}"></div></div></div>`:''}`:''}
+</div>`}
+function mbHead(i){const L=MB.items;while(i>0&&L[i].join)i--;return i}
+function mbGroups(){const G=[];MB.items.forEach((it,i)=>{if(i>0&&it.join&&G.length)G[G.length-1].push(it);else G.push([it])});return G}
+function mbFoot(){const el=document.getElementById('mbfoot');if(!el)return;const L=MB.items,busy=L.some(x=>x.st==='wait'||x.st==='run'),n=mbGroups().filter(g=>g[0].st==='ok').length;
+el.innerHTML=L.length?`${L.length>1?`<button class="btn ghost w" style="margin-top:12px" id="mb_all">${L.slice(1).every(x=>x.join)?'Alle Seiten einzeln speichern':'Alles zu einem Dokument zusammenfassen'}</button>`:''}
+<button class="btn w" style="margin-top:12px" id="mb_save" ${busy||!n?'disabled':''}>${busy?'Wird gelesen …':n===1?'Speichern':`Alle ${n} speichern`}</button>
+<button class="btn ghost del w" style="margin-top:10px" id="mb_x">${TRASH}Alles verwerfen</button>`:''}
+function mbView(){
+const L=MB.items;
+app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Mehrere scannen</h1><p style="margin-top:8px;opacity:.92">Fotografiere alles nacheinander. Die App erkennt jede Seite selbst.</p></div>
+<div class="sec" id="mbw">${L.map(mbCard).join('')}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><label class="btn" for="mb_cam" style="cursor:pointer">${L.length?'+ Nächste Seite':'Foto aufnehmen'}</label><label class="btn alt" for="mb_file" style="cursor:pointer">Dateien wählen</label></div>
+<input type="file" id="mb_cam" accept="image/*" capture="environment" hidden><input type="file" id="mb_file" accept="image/*,application/pdf" multiple hidden>
+${L.length?'':'<p class="note" style="padding:10px 4px 0">Mehrseitige Briefe? Bei Seite 2 «Gehört zum Dokument davor» antippen, dann wird alles eine Datei.</p>'}
+<div id="mbfoot"></div></div>`;
+mbFoot();
+const W=app.querySelector('#mbw'),itOf=e=>{const c=e.target.closest('[data-mb]');return c&&MB.items.find(x=>x.id===c.dataset.mb)};
+const add=e=>{const f=[...e.target.files];e.target.value='';if(f.length){mbAdd(f);render()}};
+app.querySelector('#mb_cam').onchange=add;app.querySelector('#mb_file').onchange=add;
+W.oninput=e=>{const it=itOf(e),k=e.target.dataset.f;if(it&&['who','amt','due'].includes(k))it[k]=e.target.value};
+W.onchange=e=>{const it=itOf(e),k=e.target.dataset.f;if(!it)return;if(k==='join'){it.join=e.target.checked;render()}else if(k==='type'){it.type=e.target.value;mbUpd(it)}};
+W.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.act==='del'){const it=itOf(e),i=MB.items.indexOf(it);if(it.fileKey)idbDel(it.fileKey);MB.items.splice(i,1);if(MB.items[i]&&i===0)MB.items[0].join=false;toast('Seite gelöscht');render();return}
+if(b.id==='mb_all'){const all=MB.items.slice(1).every(x=>x.join);MB.items.forEach((x,i)=>x.join=i>0&&!all);render();return}
+if(b.id==='mb_x'){sheet(`<h2>Alles verwerfen?</h2><p style="margin:12px 0 18px">Alle ${MB.items.length} Seiten werden gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Verwerfen</button></div>`);layer.querySelector('#no').onclick=close;layer.querySelector('#yes').onclick=()=>{MB.items.forEach(x=>x.fileKey&&idbDel(x.fileKey));MB=null;close();render();toast('Verworfen')};return}
+if(b.id==='mb_save')mbSave(b)};
+}
+async function mbMerge(blobs){const im=[];for(const b of blobs){try{im.push(await createImageBitmap(b))}catch(e){}}
+let W=Math.min(1400,Math.max(...im.map(x=>x.width))),hs=im.map(x=>Math.round(x.height*W/x.width)),gap=16,H=hs.reduce((a,b)=>a+b,0)+gap*(im.length-1);
+const s=Math.min(1,Math.sqrt(15e6/(W*H)));W=Math.round(W*s);hs=hs.map(h=>Math.round(h*s));H=hs.reduce((a,b)=>a+b,0)+gap*(im.length-1);
+const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);let y=0;im.forEach((m,i)=>{x.drawImage(m,0,y,W,hs[i]);y+=hs[i]+gap});
+const thumb=region(c,0,0,W,Math.min(H,Math.round(W*1.41)),320).toDataURL('image/jpeg',.7);
+return {blob:await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82)),thumb}}
+async function mbSave(btn){
+const G=mbGroups().filter(g=>g[0].st==='ok');
+let bad=null;for(const g of G){const h=g[0];if(h.type!=='Rechnung')continue;h.tried=1;const a=parseFloat(String(h.amt).replace(/[^0-9.,]/g,'').replace(',','.'));if(!h.who.trim()||!(a>0)||!h.due){bad=bad||h}}
+if(bad){render();document.getElementById('mb_'+bad.id)?.scrollIntoView({behavior:'smooth',block:'center'});toast('Bei Rechnungen bitte Von, Betrag und Fälligkeit ausfüllen');return}
+btn.disabled=true;btn.textContent='Wird gespeichert …';
+let nb=0,nd=0;const t0=Date.now();
+for(const [gi,g] of G.entries()){const h=g[0];let fileKey=h.fileKey,fileType=h.fileType,thumb=h.thumb;
+if(g.length>1){try{const m=await mbMerge(g.flatMap(x=>x.pages||[]));fileKey='f'+Date.now()+'m'+gi;await idbPut(fileKey,m.blob);fileType='img';thumb=m.thumb;g.forEach(x=>x.fileKey&&idbDel(x.fileKey))}catch(e){toast('Zusammenfügen nicht möglich: '+(e.message||e));btn.disabled=false;return}}
+const qrRaw=(g.find(x=>x.qrRaw)||{}).qrRaw||null;
+if(h.type==='Rechnung'){S.bills.push({id:'n'+t0+'_'+gi,who:h.who.trim(),what:h.what||'',cat:h.billCat,amt:parseFloat(String(h.amt).replace(/[^0-9.,]/g,'').replace(',','.')),due:h.due,iban:h.iban||'',ref:h.ref||'',tax:h.tax,mahnung:h.mahnung,rem:S.defRem||'3 Tage vorher',fileKey,fileType,thumb,qrRaw,msg:(qrRaw&&parseSPC(qrRaw)||{}).msg||'',real:true});nb++}
+else{const A=h.ana||{};S.files=S.files||[];S.files.push({id:'d'+t0+'_'+gi,title:h.title||h.type,type:h.type,cat:mbFolder(h.type),date:A.docDate||iso(today()),fristLabel:A.fristLabel||'',frist:A.frist||'',note:g.length>1?g.length+' Seiten':'',tax:h.tax,fileKey,fileType,thumb});nd++}}
+mbErrDrop();MB=null;S.tab='bills';S.bf=nd&&!nb?'docs':'offen';S.folder=null;save();render();window.scrollTo(0,0);
+toast([nb?nb+(nb===1?' Rechnung':' Rechnungen'):'',nd?nd+(nd===1?' Dokument':' Dokumente'):''].filter(Boolean).join(' und ')+' gespeichert')}
+function mbErrDrop(){MB.items.filter(x=>x.st==='err'&&x.fileKey).forEach(x=>idbDel(x.fileKey))}
 function scan(){
+if(!SC&&MB){mbView();return}
 if(!SC){
 app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Scannen</h1><p style="margin-top:8px;opacity:.92">Rechnung, Police, Vertrag, Lohnausweis oder jedes andere Dokument fotografieren oder als PDF wählen.</p></div>
 <div class="sec"><label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>
 <input type="file" id="cam1" accept="image/*" capture="environment" hidden>
 <label class="btn ghost w" for="file1" style="margin-top:10px;cursor:pointer">PDF oder Bild auswählen</label>
-<input type="file" id="file1" accept="image/*,application/pdf" hidden>
+<input type="file" id="file1" accept="image/*,application/pdf" multiple hidden>
+<button class="btn ghost w" style="margin-top:10px" id="multi">Mehrere auf einmal scannen</button>
 <button class="btn ghost w" style="margin-top:10px" id="man">Von Hand erfassen</button></div>
 <div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Bei einer QR-Rechnung liest die App Empfänger, IBAN, Betrag und Referenz automatisch.</div><div class="on"><i>2</i>Andere Dokumente erkennt die App selbst (Police, Vertrag, Lohnausweis …), direkt auf dem Handy und ohne Internet.</div><div class="on"><i>3</i>Mit einer Frist (z. B. Kündigung oder Garantie) erinnert dich die App rechtzeitig.</div></div>
 <p class="note" style="padding:10px 4px 0">Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild. </p></div>`;
-const pick=e=>{const f=e.target.files[0];if(f)runScan(f)};
+const pick=e=>{const L=[...e.target.files];if(L.length>1)mbStart(L);else if(L[0])runScan(L[0])};
+app.querySelector('#multi').onclick=()=>{MB={items:[],busy:false};render();window.scrollTo(0,0)};
 app.querySelector('#cam1').onchange=pick;app.querySelector('#file1').onchange=pick;
 app.querySelector('#man').onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:null};render()};
 return}
