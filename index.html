@@ -1199,6 +1199,12 @@ ${isIOS()&&!standalone()?'<div class="row"><span class="grow"><span class="t">iP
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
 <div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Inhalte liegen nur auf diesem Gerät. Der Server in Zürich kennt nur dein Login.</span></span></div>
 <button class="row" id="exp"><span class="grow"><span class="t">Sicherung exportieren</span><br><span class="s">Alle Daten inkl. Belege und Zahlungsnachweise als eine Datei</span></span><span class="chev">›</span></button>
+${dbxTok()?`<div class="row"><span class="grow"><span class="t">Dropbox verbunden</span><br><span class="s">${S.dbxLast?'Zuletzt gesichert: '+fmtD(S.dbxLast.slice(0,10)):'Noch keine Sicherung'}${localStorage.getItem(dbxSK()+'-pw')?' · verschlüsselt':''}</span></span></div>
+<button class="row" id="dbx_up"><span class="grow t">Jetzt in Dropbox sichern</span><span class="chev">›</span></button>
+<button class="row" id="dbx_rs"><span class="grow t">Aus Dropbox wiederherstellen</span><span class="chev">›</span></button>
+<div class="row"><span class="grow"><span class="t">Automatisch jede Woche</span><br><span class="s">Beim Öffnen der App, wenn die letzte Sicherung älter als 7 Tage ist</span></span><input type="checkbox" id="dbx_auto" ${S.dbxAuto!==false?'checked':''} style="width:24px;height:24px;accent-color:var(--red)" aria-label="Automatisch sichern"></div>
+<button class="row" id="dbx_pw"><span class="grow"><span class="t">${localStorage.getItem(dbxSK()+'-pw')?'Verschlüsselung ändern':'Mit Passwort verschlüsseln'}</span><br><span class="s">Empfohlen</span></span><span class="chev">›</span></button>
+<button class="row" id="dbx_off"><span class="grow t">Dropbox trennen</span><span class="chev">›</span></button>`:`<button class="row" id="dbx_on"><span class="grow"><span class="t">Mit Dropbox sichern</span><br><span class="s">Sicherung inkl. Belege in deine Dropbox, nur in einem eigenen App-Ordner</span></span><span class="chev">›</span></button>`}
 <label class="row" for="imp" style="cursor:pointer"><span class="grow"><span class="t">Sicherung importieren</span><br><span class="s">Zum Beispiel auf einem neuen Handy</span></span><span class="chev">›</span></label><input type="file" id="imp" accept="application/json,.json" hidden>
 <button class="row" id="smp"><span class="grow"><span class="t">${S.bills.some(b=>!b.real)?'Beispielrechnungen entfernen':'Beispielrechnungen laden'}</span><br><span class="s">${S.bills.some(b=>!b.real)?'Deine echten Rechnungen bleiben':'Zum Ausprobieren, später wieder entfernbar'}</span></span><span class="chev">›</span></button>
 <button class="row" id="reset"><span class="grow"><span class="t" style="color:light-dark(#c62828,#ff8a80)">Alle Daten löschen</span></span><span class="chev">›</span></button></div></div>
@@ -1217,6 +1223,7 @@ const fa_=q('#fs_auto');if(fa_)fa_.onchange=e=>{S.fsAuto=e.target.checked;save()
 const np=q('#nperm');if(np)np.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render();checkReminders(true)};
 q('#defrem').onchange=e=>{S.defRem=e.target.value;save()};
 q('#exp').onclick=()=>backupExport();
+const dq=x=>q(x)||{};dq('#dbx_on').onclick=dbxConnect;dq('#dbx_up').onclick=()=>dbxBackup(false);dq('#dbx_rs').onclick=dbxRestore;dq('#dbx_off').onclick=dbxDisconnect;dq('#dbx_pw').onclick=dbxPwSheet;dq('#dbx_auto').onchange=e=>{S.dbxAuto=e.target.checked;save()};
 q('#imp').onchange=e=>{const f=e.target.files[0];if(f)backupImport(f)};
 q('#smp').onclick=()=>{if(S.bills.some(b=>!b.real)){S.bills=S.bills.filter(b=>b.real);toast('Beispielrechnungen entfernt')}else{S.bills=[...S.bills,...seedBills(S.onb)];toast('Beispielrechnungen geladen')}save();render()};
 app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);S.theme={name:t[0],head:t[1],acc:t[2]};applyTheme();save();render();toast('Farbe: '+t[0])});
@@ -1231,10 +1238,61 @@ q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12p
 /* ---------- Sicherung mit Dateien ---------- */
 function fileKeys(D){const K=new Set();(D.bills||[]).forEach(b=>{if(b.fileKey)K.add(b.fileKey);(b.proofs||[]).forEach(p=>K.add(p.key))});(D.files||[]).forEach(d=>{if(d.fileKey)K.add(d.fileKey)});return[...K]}
 const blobToData=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
-async function backupExport(){
-toast('Sicherung wird erstellt …');const files={};let n=0,miss=0;
+
+/* ---------- Verschlüsselung der Sicherung (AES-GCM, Schlüssel aus Passwort) ---------- */
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+async function pwKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encJSON(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await pwKey(pw,salt),new TextEncoder().encode(txt)));return JSON.stringify({app:'swiss-living',enc:1,salt:u8b64(salt),iv:u8b64(iv),ct:u8b64(ct)})}
+async function decJSON(j,pw){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(j.iv)},await pwKey(pw,b64u8(j.salt)),b64u8(j.ct));return new TextDecoder().decode(pt)}
+function askPw(t){return new Promise(res=>{sheet(`<h2>Passwort</h2><p style="margin:10px 0 14px">${esc(t)}</p><div class="card"><div class="field"><label for="pw_i">Passwort der Sicherung</label><input id="pw_i" type="password" autocomplete="off"></div></div><div class="row-btns"><button class="btn alt" id="pw_x">Abbrechen</button><button class="btn" id="pw_ok">Weiter</button></div>`);const q=x=>layer.querySelector(x);q('#pw_i').focus();q('#pw_x').onclick=()=>{close();res(null)};q('#pw_ok').onclick=()=>{const v=q('#pw_i').value;close();res(v)}})}
+
+/* ---------- Dropbox-Sicherung (direkt vom Handy, nur App-Ordner, ohne eigenen Server) ---------- */
+const DBX_KEY_BUILTIN='';
+const dbxAppKey=()=>DBX_KEY_BUILTIN||localStorage.getItem('sl-dbx-appkey')||'';
+const dbxSK=()=>'sl-dbx-'+(USER&&USER.id?USER.id:'guest');
+const dbxTok=()=>{try{return JSON.parse(localStorage.getItem(dbxSK())||'null')}catch(e){return null}};
+const dbxSet=t=>t?localStorage.setItem(dbxSK(),JSON.stringify(t)):localStorage.removeItem(dbxSK());
+const dbxRedirect=()=>location.origin+location.pathname;
+const rnd=n=>u8b64(crypto.getRandomValues(new Uint8Array(n))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function dbxConnect(){const key=dbxAppKey();if(!key){dbxKeySheet();return}
+const ver=rnd(48),st=rnd(12),ch=u8b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+sessionStorage.setItem('sl-dbx-pkce',JSON.stringify({ver,st,sk:dbxSK()}));
+location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:key,response_type:'code',code_challenge:ch,code_challenge_method:'S256',redirect_uri:dbxRedirect(),token_access_type:'offline',state:st})}
+async function dbxHandleRedirect(){const u=new URL(location.href),code=u.searchParams.get('code'),st=u.searchParams.get('state');if(!code||!st)return;
+let p=null;try{p=JSON.parse(sessionStorage.getItem('sl-dbx-pkce')||'null')}catch(e){}sessionStorage.removeItem('sl-dbx-pkce');history.replaceState(null,'',dbxRedirect());
+if(!p||p.st!==st){setTimeout(()=>toast('Dropbox-Verbindung abgebrochen, bitte nochmals versuchen'),800);return}
+try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code,grant_type:'authorization_code',code_verifier:p.ver,client_id:dbxAppKey(),redirect_uri:dbxRedirect()})});const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||r.status);
+localStorage.setItem(p.sk,JSON.stringify({rt:j.refresh_token,at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000}));setTimeout(()=>{toast('Dropbox verbunden');if(S&&S.onb){S.tab='profil';render()}},600)}catch(e){setTimeout(()=>toast('Dropbox: '+e.message),800)}}
+async function dbxAccess(){const t=dbxTok();if(!t)throw new Error('Nicht verbunden');if(t.at&&t.exp>Date.now())return t.at;
+const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:t.rt,client_id:dbxAppKey()})});const j=await r.json();if(!r.ok){if(j.error==='invalid_grant')dbxSet(null);throw new Error('Dropbox-Zugang abgelaufen, bitte neu verbinden')}
+t.at=j.access_token;t.exp=Date.now()+(j.expires_in-60)*1000;dbxSet(t);return t.at}
+async function dbxCall(url,arg,body){const at=await dbxAccess();const h={Authorization:'Bearer '+at};if(arg!==undefined)h['Dropbox-API-Arg']=JSON.stringify(arg).replace(/[\u007f-￿]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+if(body!==undefined&&!(body instanceof Blob)&&typeof body!=='string'){h['Content-Type']='application/json';body=JSON.stringify(body)}else if(body!==undefined)h['Content-Type']='application/octet-stream';
+const r=await fetch(url,{method:'POST',headers:h,body});if(!r.ok){let m=r.status;try{const j=await r.json();m=j.error_summary||m}catch(e){}throw new Error('Dropbox: '+m)}return r}
+async function dbxBackup(silent){try{if(!silent)toast('Sicherung wird zu Dropbox geladen …');const {json,n}=await buildBackup();const pw=localStorage.getItem(dbxSK()+'-pw');const body=pw?await encJSON(json,pw):json;
+const d=iso(today()),blob=new Blob([body],{type:'application/octet-stream'});
+await dbxCall('https://content.dropboxapi.com/2/files/upload',{path:'/swiss-living-'+d+'.json',mode:'overwrite',mute:true},blob);
+S.dbxLast=new Date().toISOString();save();if(!silent){toast(`In Dropbox gesichert (${n} Dateien${pw?', verschlüsselt':''})`);render()}
+dbxPrune().catch(()=>{});return true}catch(e){if(!silent)toast(e.message);return false}}
+async function dbxList(){const r=await dbxCall('https://api.dropboxapi.com/2/files/list_folder',undefined,{path:''});const j=await r.json();return (j.entries||[]).filter(x=>x['.tag']==='file'&&/^swiss-living-\d{4}-\d{2}-\d{2}\.json$/.test(x.name)).sort((a,b)=>a.name<b.name?1:-1)}
+async function dbxPrune(){const L=await dbxList();for(const f of L.slice(10))await dbxCall('https://api.dropboxapi.com/2/files/delete_v2',undefined,{path:f.path_lower})}
+async function dbxRestore(){let L;try{L=await dbxList()}catch(e){toast(e.message);return}
+sheet(`<h2>Aus Dropbox wiederherstellen</h2><p class="s" style="margin:6px 0 12px">Wähle eine Sicherung. Die aktuellen Daten auf diesem Gerät werden danach ersetzt.</p><div class="card list">${L.map((f,i)=>`<button class="row" data-dr="${i}"><span class="grow"><span class="t">${fmtD(f.name.slice(13,23))}</span><br><span class="s">${(f.size/1048576).toFixed(1)} MB</span></span><span class="chev">›</span></button>`).join('')||'<p class="empty">Noch keine Sicherung in Dropbox.</p>'}</div><button class="btn ghost w" style="margin-top:12px" id="dr_x">Abbrechen</button>`);
+layer.querySelector('#dr_x').onclick=close;layer.querySelectorAll('[data-dr]').forEach(b=>b.onclick=async()=>{const f=L[+b.dataset.dr];toast('Wird geladen …');try{const r=await dbxCall('https://content.dropboxapi.com/2/files/download',{path:f.path_lower});const bl=await r.blob();close();backupImport(bl)}catch(e){toast(e.message)}})}
+function dbxDisconnect(){const t=dbxTok();if(t&&t.at)fetch('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{Authorization:'Bearer '+t.at}}).catch(()=>{});dbxSet(null);localStorage.removeItem(dbxSK()+'-pw');toast('Dropbox getrennt');render()}
+function dbxKeySheet(){sheet(`<h2>Dropbox einrichten</h2><p style="margin:10px 0 12px">Einmalig nötig: Füge den «App key» deiner Dropbox-App ein. Die Anleitung habe ich dir im Chat geschickt.</p><div class="card"><div class="field"><label for="dk">App key</label><input id="dk" autocomplete="off" value="${esc(localStorage.getItem('sl-dbx-appkey')||'')}" placeholder="z. B. a1b2c3d4e5f6g7h"></div></div><button class="btn w" style="margin-top:14px" id="dk_ok">Speichern und verbinden</button>`);
+layer.querySelector('#dk_ok').onclick=()=>{const v=layer.querySelector('#dk').value.trim();if(!/^[a-z0-9]{8,32}$/i.test(v)){toast('Das sieht nicht wie ein App key aus');return}localStorage.setItem('sl-dbx-appkey',v);close();dbxConnect()}}
+function dbxPwSheet(){const cur=localStorage.getItem(dbxSK()+'-pw');sheet(`<h2>Sicherung verschlüsseln</h2><p style="margin:10px 0 12px">Mit Passwort kann niemand die Sicherung in Dropbox lesen, auch Dropbox nicht. Merke dir das Passwort gut: Ohne Passwort ist die Sicherung nicht wiederherstellbar.</p><div class="card"><div class="field"><label for="dp">${cur?'Neues ':''}Passwort (mind. 8 Zeichen)</label><input id="dp" type="password" autocomplete="new-password"></div><div class="field"><label for="dp2">Wiederholen</label><input id="dp2" type="password" autocomplete="new-password"></div></div><button class="btn w" style="margin-top:14px" id="dp_ok">Speichern</button>${cur?'<button class="btn ghost w" style="margin-top:10px" id="dp_rm">Verschlüsselung ausschalten</button>':''}`);
+const q=x=>layer.querySelector(x);q('#dp_ok').onclick=()=>{const a=q('#dp').value,b=q('#dp2').value;if(a.length<8){toast('Mindestens 8 Zeichen');return}if(a!==b){toast('Passwörter stimmen nicht überein');return}localStorage.setItem(dbxSK()+'-pw',a);close();render();toast('Neue Sicherungen werden verschlüsselt')};
+const rm=q('#dp_rm');if(rm)rm.onclick=()=>{localStorage.removeItem(dbxSK()+'-pw');close();render();toast('Verschlüsselung aus')}}
+function dbxAuto(){if(!dbxTok()||S.dbxAuto===false||!navigator.onLine)return;const last=S.dbxLast?Date.parse(S.dbxLast):0;if(Date.now()-last>7*864e5)setTimeout(()=>dbxBackup(true),5000)}
+async function buildBackup(){const files={};let n=0,miss=0;
 for(const k of fileKeys(S)){try{const b=await idbGet(k);if(b){files[k]=await blobToData(b);n++}else miss++}catch(e){miss++}}
-const blob=new Blob([JSON.stringify({app:'swiss-living',v:2,exported:new Date().toISOString(),data:S,files})],{type:'application/json'});
+return {json:JSON.stringify({app:'swiss-living',v:2,exported:new Date().toISOString(),data:S,files}),n,miss}}
+async function backupExport(){
+toast('Sicherung wird erstellt …');const {json,n,miss}=await buildBackup();
+const blob=new Blob([json],{type:'application/json'});
 const name='swiss-living-sicherung-'+iso(today())+'.json',file=new File([blob],name,{type:'application/json'});
 S.lastBackup=iso(today());save();
 const mb=(blob.size/1048576).toFixed(1);
@@ -1244,7 +1302,7 @@ ${navigator.canShare&&navigator.canShare({files:[file]})?'<button class="btn w" 
 const q=x=>layer.querySelector(x);const sh=q('#bx_sh');if(sh)sh.onclick=()=>navigator.share({files:[file],title:'Swiss Living Sicherung'}).catch(()=>{});
 q('#bx_dl').onclick=()=>dl(blob,name);q('#bx_x').onclick=()=>{close();render()}}
 async function backupImport(f){
-let j;try{j=JSON.parse(await f.text());if(!j.data||!j.data.v)throw 0}catch(err){toast('Diese Datei ist keine gültige Sicherung');return}
+let j;try{j=JSON.parse(await f.text());if(j.enc){const pw=await askPw('Diese Sicherung ist verschlüsselt. Passwort eingeben:');if(pw===null)return;try{j=JSON.parse(await decJSON(j,pw))}catch(e){toast('Passwort falsch');return}}if(!j.data||!j.data.v)throw 0}catch(err){toast('Diese Datei ist keine gültige Sicherung');return}
 const F=j.files||{},n=Object.keys(F).length;
 sheet(`<h2>Sicherung importieren?</h2><p style="margin:12px 0 18px">Sicherung vom ${j.exported?fmtD(j.exported.slice(0,10)):'unbekannten Datum'}${n?` mit ${n} Dateien`:''}. Die aktuellen Daten in diesem Konto auf diesem Gerät werden ersetzt.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Importieren</button></div>`);
 layer.querySelector('#no').onclick=close;
@@ -1523,7 +1581,7 @@ const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
 });
 render();
-bootAuth();
+dbxHandleRedirect();bootAuth();setTimeout(()=>{try{if(S&&S.onb)dbxAuto()}catch(e){}},8000);
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>checkReminders(false),1500);
 }
