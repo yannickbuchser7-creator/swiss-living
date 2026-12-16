@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Swiss Living">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; frame-src 'self' blob: data:; connect-src 'self' data: blob: https://mpvakzsztrbrbthglyop.supabase.co wss://mpvakzsztrbrbthglyop.supabase.co https://api.dropboxapi.com https://content.dropboxapi.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f5f6f8,#0b1416);--card:light-dark(#fff,#132024);--ink:light-dark(#10201f,#eef4f3);--mute:light-dark(#5a6668,#9fb0b2);
@@ -1170,7 +1170,7 @@ function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Einstellungen</h1></div>
-<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock],['s-recht','Rechtliches',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
@@ -1208,6 +1208,11 @@ ${dbxTok()?`<div class="row"><span class="grow"><span class="t">Dropbox verbunde
 <label class="row" for="imp" style="cursor:pointer"><span class="grow"><span class="t">Sicherung importieren</span><br><span class="s">Zum Beispiel auf einem neuen Handy</span></span><span class="chev">›</span></label><input type="file" id="imp" accept="application/json,.json" hidden>
 <button class="row" id="smp"><span class="grow"><span class="t">${S.bills.some(b=>!b.real)?'Beispielrechnungen entfernen':'Beispielrechnungen laden'}</span><br><span class="s">${S.bills.some(b=>!b.real)?'Deine echten Rechnungen bleiben':'Zum Ausprobieren, später wieder entfernbar'}</span></span><span class="chev">›</span></button>
 <button class="row" id="reset"><span class="grow"><span class="t" style="color:light-dark(#c62828,#ff8a80)">Alle Daten löschen</span></span><span class="chev">›</span></button></div></div>
+<div class="sec" id="s-recht"><h2>Rechtliches</h2><div class="card list">
+<a class="row" href="rechtliches.html#datenschutz" style="color:inherit;text-decoration:none"><span class="grow"><span class="t">Datenschutzerklärung</span><br><span class="s">Was wo gespeichert wird, deine Rechte</span></span><span class="chev">›</span></a>
+<a class="row" href="rechtliches.html#nutzung" style="color:inherit;text-decoration:none"><span class="grow t">Nutzungsbedingungen</span><span class="chev">›</span></a>
+<a class="row" href="rechtliches.html#impressum" style="color:inherit;text-decoration:none"><span class="grow t">Impressum</span><span class="chev">›</span></a>
+<a class="row" href="rechtliches.html#lizenzen" style="color:inherit;text-decoration:none"><span class="grow t">Lizenzen</span><span class="chev">›</span></a></div></div>
 <p class="legal">Die App gibt allgemeine Hinweise und keine konkrete Finanz-, Steuer- oder Versicherungsberatung. Fristen ohne Gewähr, bitte bei Kanton, Versicherer oder Vermieter prüfen.</p>`;
 accountSection();
 const q=x=>app.querySelector(x);
@@ -1477,11 +1482,11 @@ app.innerHTML=`<div class="top" style="min-height:34vh;display:flex;flex-directi
 <form class="sec" id="af">${mode!=='reset'?`<div class="seg" style="margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="${mode==='login'}" data-am="login">Anmelden</button><button type="button" aria-pressed="${mode==='signup'}" data-am="signup">Registrieren</button></div>`:''}
 <div class="card"><div class="field"><label for="a_mail">E-Mail</label><input id="a_mail" type="email" autocomplete="email" inputmode="email" required value="${esc(authScreen.mail||'')}"></div>
 ${mode!=='reset'?`<div class="field"><label for="a_pw">Passwort${mode==='signup'?' (neu wählen, mind. 10 Zeichen)':''}</label><input id="a_pw" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" required></div>`:''}</div>
-${mode==='signup'?'<p class="s" style="padding:10px 4px 0">Neu hier? Gib deine E-Mail-Adresse ein und wähle ein Passwort. Eine Bestätigungsmail ist nicht nötig.</p>':''}<p id="a_msg" class="note" style="padding:10px 4px 0" role="alert"></p><div id="a_hint"></div>
+${mode==='signup'?'<p class="s" style="padding:10px 4px 0">Neu hier? Gib deine E-Mail-Adresse ein und wähle ein Passwort. Eine Bestätigungsmail ist nicht nötig.</p><label class="s" for="a_ok" style="display:flex;gap:10px;align-items:flex-start;padding:12px 4px 0;cursor:pointer"><input type="checkbox" id="a_ok" style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)"><span>Ich habe die <a href="rechtliches.html#datenschutz" target="_blank" rel="noopener" style="color:inherit">Datenschutzerklärung</a> und die <a href="rechtliches.html#nutzung" target="_blank" rel="noopener" style="color:inherit">Nutzungsbedingungen</a> gelesen und bin einverstanden.</span></label>':''}<p id="a_msg" class="note" style="padding:10px 4px 0" role="alert"></p><div id="a_hint"></div>
 <button class="btn w" type="submit" style="margin-top:6px">${mode==='login'?'Anmelden':mode==='reset'?'Link zum Zurücksetzen senden':'Konto erstellen'}</button>
 ${mode==='login'?'<button type="button" class="btn ghost w" style="margin-top:10px" id="a_fg">Passwort vergessen?</button>':mode==='reset'?'<button type="button" class="btn ghost w" style="margin-top:10px" data-am="login">Zurück zur Anmeldung</button>':''}
 <button type="button" class="btn alt w" style="margin-top:22px" id="a_guest">Ohne Konto nutzen (nur auf diesem Gerät)</button></form>
-<p class="legal">Für das Konto speichern wir nur E-Mail und Passwort (verschlüsselt) auf einem Server in Zürich. Alle Inhalte bleiben auf dem Gerät. Sichere sie regelmässig unter Einstellungen › Sicherung.</p>`;
+<p class="legal">Für das Konto speichern wir nur E-Mail und Passwort (verschlüsselt) auf einem Server in Zürich. Alle Inhalte bleiben auf dem Gerät. Sichere sie regelmässig unter Einstellungen › Sicherung. <a href="rechtliches.html" style="color:inherit">Datenschutz und Impressum</a></p>`;
 const q=x=>app.querySelector(x),msg=t=>{q('#a_msg').textContent=t};
 app.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{authScreen.mail=q('#a_mail').value.trim();authScreen.m=b.dataset.am;authScreen()});
 const hint=(t,m)=>{q('#a_hint').innerHTML=`<button type="button" class="btn alt w" style="margin-top:8px" id="a_sw">${t}</button>`;q('#a_sw').onclick=()=>{authScreen.mail=q('#a_mail').value.trim();authScreen.m=m;authScreen()}};
@@ -1490,7 +1495,7 @@ q('#a_guest').onclick=()=>{setAuthMode('guest');render()};
 q('#af').onsubmit=async e=>{e.preventDefault();const email=q('#a_mail').value.trim(),pw=q('#a_pw')?.value||'';const btn=q('#af button[type=submit]');btn.disabled=true;msg('Bitte warten …');
 try{const c=await sbInit();if(!c)throw Object.assign(new Error('Keine Verbindung zum Server. Prüfe das Internet.'),{de:1});
 if(mode==='reset'){const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;msg('Falls ein Konto existiert, ist ein Link unterwegs. Prüfe dein Postfach.');btn.disabled=false;return}
-if(mode==='signup'){if(pw.length<10)throw Object.assign(new Error('Das Passwort braucht mindestens 10 Zeichen.'),{de:1});const {data,error}=await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+if(mode==='signup'){if(!q('#a_ok').checked)throw Object.assign(new Error('Bitte bestätige zuerst die Datenschutzerklärung und die Nutzungsbedingungen.'),{de:1});if(pw.length<10)throw Object.assign(new Error('Das Passwort braucht mindestens 10 Zeichen.'),{de:1});const {data,error}=await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
 if(!data.session){msg('Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin, dann kannst du dich anmelden.');btn.disabled=false;return}await afterLogin(data.user);return}
 const {data,error}=await c.auth.signInWithPassword({email,password:pw});if(error)throw error;
 const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel();if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){mfaPrompt();return}
@@ -1532,7 +1537,7 @@ const q=x=>el.querySelector(x);
 if(!mfa)q('#k_mfa').onclick=()=>mfaSetup();
 q('#k_pw').onclick=()=>newPwSheet();
 q('#k_out').onclick=async()=>{await sb.auth.signOut();setAuthMode('');USER=null;S=loadLocal();render()};
-q('#k_del').onclick=()=>sheet(`<h2>Konto löschen?</h2><p style="margin:12px 0 18px">Dein Konto wird endgültig gelöscht, ebenso alle Rechnungen, Dokumente und Budgetdaten dieses Kontos auf diesem Gerät. Das kann nicht rückgängig gemacht werden. Exportiere vorher eine Sicherung, falls du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Endgültig löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{const {error}=await sb.rpc('delete_my_account');if(error){toast('Löschen fehlgeschlagen: '+error.message);return}
+q('#k_del').onclick=()=>sheet(`<h2>Konto löschen?</h2><p style="margin:12px 0 18px">Dein Konto wird endgültig gelöscht, ebenso alle Rechnungen, Dokumente und Budgetdaten dieses Kontos auf diesem Gerät. Das kann nicht rückgängig gemacht werden. Exportiere vorher eine Sicherung, falls du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Endgültig löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{try{if(S.push&&S.push.on)await pushDisable()}catch(e){}try{localStorage.removeItem('sl-dbx-'+USER.id);localStorage.removeItem('sl-dbx-'+USER.id+'-pw')}catch(e){}const {error}=await sb.rpc('delete_my_account');if(error){toast('Löschen fehlgeschlagen: '+error.message);return}
 const files=[...(S.files||[]),...S.bills].map(x=>x.fileKey).filter(Boolean);files.forEach(k=>idbDel(k));try{localStorage.removeItem(userKey())}catch(e){}
 close();await sb.auth.signOut().catch(()=>{});setAuthMode('');USER=null;S=loadLocal();render();toast('Konto gelöscht')});
 }
