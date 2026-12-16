@@ -355,7 +355,7 @@ return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button clas
 }
 
 /* Erinnerung an Sicherung: Daten liegen nur auf diesem Gerät */
-function bkDue(){const has=(S.bills||[]).length+(S.files||[]).length+(S.tx||[]).length>0;if(!has)return false;
+function bkDue(){if(!S.onb)return false;
 if(S.bkSnooze&&days(S.bkSnooze)>0)return false;
 const last=[S.lastBackup,S.dbxLast&&S.dbxLast.slice(0,10)].filter(Boolean).sort().pop();return !last||days(last)<-30}
 function bkCard(){if(!bkDue())return '';return `<div class="sec"><div class="card" role="note" style="padding:16px"><div style="display:flex;gap:14px;align-items:center"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.lock}</span><span class="grow"><span class="t">Zeit für eine Sicherung</span><br><span class="s">Deine Daten sind nur auf diesem Handy. Geht es verloren, sind sie weg. Speichere die Sicherung z. B. in Dateien, iCloud oder Google Drive.</span></span></div><div class="row-btns" style="margin-top:14px"><button class="btn ghost" id="bk_later">Später</button><button class="btn" id="bk_now">Jetzt sichern</button></div></div></div>`}
