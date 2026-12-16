@@ -18,4 +18,4 @@ Kurzanleitung für alle, die mit ihrem eigenen Claude an der App mitarbeiten.
 - Keine kostenpflichtigen Dienste, kein Tracking, keine Daten auf fremde Server.
 - Keine konkrete Finanz-, Steuer- oder Versicherungsberatung in der App.
 
-Live-App: https://yannickbuchser7-creator.github.io/swiss-living/
+Live-App: https://organisierd.ch/

@@ -4,7 +4,7 @@ Diese Datei liest jede Claude-Sitzung, die an diesem Repo arbeitet. Zwei Persone
 
 ## Was die App ist
 Kostenlose Web-App (PWA) für Schweizer Privathaushalte: Rechnungen (QR-Rechnung), Dokumente, Fristen, Budget.
-Live: https://yannickbuchser7-creator.github.io/swiss-living/ (GitHub Pages, Branch `main`, Ordner root). Jeder Push auf `main` ist nach ca. 1 Minute live.
+Live: https://organisierd.ch/ (GitHub Pages mit eigener Domain, DNS bei Infomaniak, Branch `main`, Ordner root, Datei `CNAME` nicht löschen). Jeder Push auf `main` ist nach ca. 1 Minute live.
 
 ## Feste Regeln (nicht verhandelbar)
 - **Alles bleibt gratis.** Keine kostenpflichtigen Dienste, keine Abos, keine Werbung, kein Tracking.
