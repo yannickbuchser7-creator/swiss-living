@@ -252,7 +252,7 @@ const TAXF={'Aargau':[3,31,'Bis 30. Juni ohne Gesuch, keine Mahnung.'],'Appenzel
 const MAX3A={2026:7258,2027:7373};
 const lastWorkday=(y,m)=>{const d=new Date(y,m,0);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);return iso(d)};
 const nextFrom=f=>{const t=today();let x=f(t.getFullYear());if(parse(x)<t)x=f(t.getFullYear()+1);return x};
-function fristen(o){
+function fristen(o,all){
 const y=today().getFullYear();
 const tf=TAXF[o.kanton];
 const d3a=nextDate(12,31),y3a=+d3a.slice(0,4),m3a=MAX3A[y3a];
@@ -279,8 +279,8 @@ L.push({id:'frw',cat:'Fahrzeug',t:'Winterreifen montieren',d:nextDate(10,15),n:'
 }
 
 if(o.familie==='Paar'||o.familie==='Familie mit Kindern')L.push({id:'fp3a',cat:'Vorsorge',t:'Säule 3a der Partnerin oder des Partners',d:nextDate(12,31),n:'Jede erwerbstätige Person kann ein eigenes 3a-Konto füllen.'});
-const OV=S.fov||{},HI=S.fhide||{},NO=S.fnote||{};
-return L.filter(f=>!HI[f.id]).map(f=>OV[f.id]||NO[f.id]?{...f,d:OV[f.id]||f.d,ovr:!!OV[f.id],n:(NO[f.id]?NO[f.id]+(f.n?' · ':''):'')+(f.n||'')}:f).filter(f=>days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
+const OV=S.fov||{},HI=S.fhide||{},NO=S.fnote||{},DL=S.fdel||{};
+return L.filter(f=>!HI[f.id]&&!DL[f.id]).map(f=>OV[f.id]||NO[f.id]?{...f,d:OV[f.id]||f.d,ovr:!!OV[f.id],n:(NO[f.id]?NO[f.id]+(f.n?' · ':''):'')+(f.n||'')}:f).filter(f=>all||days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
 }
 
 const THEMES=[['Petrol','#0d5c63','#e8553a'],['Ozean','#1d4ed8','#f97316'],['Aubergine','#5b2a5e','#f0629a'],['Wald','#1f5137','#f2b705'],['Graphit','#2b2f36','#3fb8af'],['Bordeaux','#7a1f2b','#f4a259']];
@@ -1002,7 +1002,7 @@ q('#lf_x').onclick=()=>{close();render()}}
 function newLife(){sheet(`<h2>Eigene Checkliste</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nl_t">Name</label><input id="nl_t" placeholder="z. B. Hund, Pensionierung, Weiterbildung"></div><div class="field"><label for="nl_d">Name des Datums (optional)</label><input id="nl_d" placeholder="z. B. Starttermin"></div></div><button class="btn w" style="margin-top:14px" id="nl_ok">Erstellen</button>`);
 layer.querySelector('#nl_ok').onclick=()=>{const t=layer.querySelector('#nl_t').value.trim();if(!t){toast('Bitte einen Namen eingeben');return}const k='c'+Date.now();(S.lifeC=S.lifeC||{})[k]={t,ic:'cal',dl:layer.querySelector('#nl_d').value.trim()||'Datum',items:[]};save();lifeSheet(k)}}
 function frist(){
-const all=fristen(S.onb),cats=['Alle',...new Set(all.map(f=>f.cat))],ff=cats.includes(S.ff)?S.ff:'Alle';
+const all=fristen(S.onb).filter(f=>!S.done[f.id]),nDone=fristen(S.onb,1).filter(f=>S.done[f.id]).length,cats=['Alle',...new Set(all.map(f=>f.cat))],ff=cats.includes(S.ff)?S.ff:'Alle';
 const L=all.filter(f=>ff==='Alle'||f.cat===ff);
 const t=today(),start=new Date(t.getFullYear(),t.getMonth(),1);
 const cnt=Array.from({length:12},(_,i)=>{const d=new Date(start.getFullYear(),start.getMonth()+i,1);return{m:d.getMonth(),y:d.getFullYear(),n:L.filter(f=>{const x=parse(f.d);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear()}).length}});
@@ -1011,11 +1011,11 @@ const g={};L.forEach(f=>{const d=parse(f.d),k=MONL[d.getMonth()]+' '+d.getFullYe
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Swiss Living<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Dein Admin-Jahr</h1><p style="margin-top:8px;opacity:.92">${S.onb.kanton} · ${S.onb.wohnen} · ${S.onb.auto?'mit Auto':'ohne Auto'} · ${S.onb.familie}</p></div>
 <div class="card" style="margin:16px 16px 0;padding-bottom:10px"><div class="months">${cnt.map((c,i)=>`<button class="${i===0?'now':''}" data-m="${MONL[c.m]} ${c.y}" aria-label="${MONL[c.m]}: ${c.n} Fristen"><i style="height:${c.n?Math.max(10,c.n/mx*60):3}px;${c.n?'':'opacity:.25'}"></i><small>${MON[c.m].slice(0,1)}</small></button>`).join('')}</div></div>
 <div style="height:12px"></div><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>
-<div class="sec" style="padding-top:4px">${Object.entries(g).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
+<div class="sec" style="padding-top:4px">${nDone?`<div class="card list" style="margin-bottom:6px"><button class="row" id="fdone"><span class="ic" style="background:light-dark(#1b7f4c,#2fa36b);color:#fff">${IC.check}</span><span class="grow"><span class="t">Erledigt</span><br><span class="s">${nDone} ${nDone===1?'Frist':'Fristen'} · zurückholen oder löschen</span></span><span class="chev">›</span></button></div>`:''}${Object.keys(g).length?'':'<p class="empty">Alles erledigt. Neue Fristen erscheinen hier automatisch.</p>'}${Object.entries(g).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
 <div class="sec"><h2>Lebensereignisse</h2><p class="s" style="margin:-6px 4px 10px">Checklisten mit Fristen für grosse Veränderungen</p><div class="folds">${[...Object.keys(LIFE),...Object.keys(S.lifeC||{})].map(k=>{const E=lifeDef(k),st=(S.life||{})[k],I=lifeItems(k),n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${esc(E.t)}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+I.length+' erledigt':I.length+' Schritte'}</span></button>`}).join('')}<button class="fold add" id="newlife"><span class="ic">${IC.cal}</span><b>Eigene Checkliste</b><span class="s">Selbst erstellen</span></button></div></div>
 <div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button>${Object.keys(S.fhide||{}).length?`<button class="btn ghost w" style="margin-top:10px" id="fhid">Ausgeblendete Fristen (${Object.keys(S.fhide).length})</button>`:''}<p class="s" style="margin:10px 4px 0">Tipp: Tippe auf eine Frist, um Datum oder Notiz anzupassen.</p></div>
 <p class="legal">Fristen mit «Beispiel» sind ungefähre Werte. Konkrete Fristen hängen von Kanton, Versicherer und Vertrag ab. Hinweise ersetzen keine Beratung.</p>`;
-app.querySelector('#addf').onclick=()=>fristTpl();const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
+app.querySelector('#addf').onclick=()=>fristTpl();const fd_=app.querySelector('#fdone');if(fd_)fd_.onclick=doneSheet;const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
 app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;save();render()});
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
@@ -1480,6 +1480,17 @@ if(d&&orig&&d!==orig.d)S.fov[id]=d;else delete S.fov[id];if(n)S.fnote[id]=n;else
 const rs=q('#fe_rs');if(rs)rs.onclick=()=>{delete S.fov[id];save();close();render();toast('Datum zurückgesetzt')};
 q('#fe_hide').onclick=()=>{(S.fhide=S.fhide||{})[id]=f.t;save();close();render();toast('Ausgeblendet. Unter «Ausgeblendete Fristen» wieder einblenden.')};
 }
+function fristDelete(f){delete S.done[f.id];const c=f.cid&&(S.custom||[]).find(x=>x.id===f.cid);if(c&&c.rep!=='y')S.custom=S.custom.filter(x=>x.id!==c.id);else (S.fdel=S.fdel||{})[f.id]=1}
+function doneSheet(){const L=fristen(S.onb,1).filter(f=>S.done[f.id]).sort((a,b)=>a.d<b.d?1:-1);
+if(!L.length){close();render();return}
+sheet(`<h2>Erledigt</h2><p class="s" style="margin:6px 0 12px">Erledigte Fristen erinnern dich nicht mehr. Zurückholen macht sie wieder aktiv.</p><div class="card list">${L.map(f=>`<div class="row"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}</span></span><button class="btn alt" data-undo="${esc(f.id)}" style="min-height:40px;padding:0 12px;font-size:14px">Zurückholen</button><button class="btn ghost del" data-fdel="${esc(f.id)}" aria-label="Löschen" style="min-height:40px;width:40px;padding:0">${TRASH}</button></div>`).join('')}</div>
+<button class="btn ghost del w" style="margin-top:14px" id="fd_all">${TRASH}Alle löschen</button><button class="btn alt w" style="margin-top:10px" id="fd_x">Fertig</button>`);
+const q=x=>layer.querySelector(x);
+layer.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{delete S.done[b.dataset.undo];save();render();toast('Zurückgeholt, Erinnerung wieder aktiv');doneSheet()});
+layer.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{fristDelete(L.find(f=>f.id===b.dataset.fdel));save();render();toast('Gelöscht');doneSheet()});
+q('#fd_x').onclick=()=>{close();render()};
+q('#fd_all').onclick=()=>{sheet(`<h2>Alle erledigten Fristen löschen?</h2><p style="margin:12px 0 18px">${L.length} ${L.length===1?'Frist wird':'Fristen werden'} gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Alle löschen</button></div>`);layer.querySelector('#no').onclick=doneSheet;layer.querySelector('#yes').onclick=()=>{L.forEach(fristDelete);save();close();render();toast('Alle gelöscht')}};
+}
 function hiddenSheet(){const H=Object.keys(S.fhide||{});
 sheet(`<h2>Ausgeblendete Fristen</h2><div class="card list" style="margin-top:14px">${H.map(id=>`<div class="row"><span class="grow t">${esc(typeof S.fhide[id]==='string'?S.fhide[id]:id)}</span><button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-unhide="${esc(id)}">Einblenden</button></div>`).join('')||'<p class="empty">Keine.</p>'}</div><button class="btn w" style="margin-top:12px" id="hx">Fertig</button>`);
 layer.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>{delete S.fhide[b.dataset.unhide];save();hiddenSheet()});layer.querySelector('#hx').onclick=()=>{close();render()}}
@@ -1676,7 +1687,7 @@ tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dat
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristEdit(fe.dataset.fe);return}
-const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt');return}
+const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt, unter Fristen › Erledigt');return}
 const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===py.dataset.pay);if(bb)payBill(bb);return}
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
