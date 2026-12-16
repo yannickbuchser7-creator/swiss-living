@@ -56,6 +56,7 @@ button{cursor:pointer}
 .pill.g{background:var(--oksoft);color:var(--ok)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:16px}
 .btn.alt{background:var(--chip);color:var(--ink)}
+.btn.ghost.del{display:flex;gap:8px;align-items:center;justify-content:center;color:light-dark(#c62828,#ff8a80);border-color:color-mix(in srgb,light-dark(#c62828,#ff8a80) 35%,var(--line))}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn.w{width:100%}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 4px;scrollbar-width:none}
@@ -537,15 +538,17 @@ F.who=F0.who||A.issuer||(F0.title||'').split(' – ')[0]||'';F.what=F0.what||'';
 F.amt=F0.amt||(A.amt?A.amt.toFixed(2):'');F.iban=F0.iban||A.iban||'';F.ref=F0.ref||'';F.cat=CATS.includes(F0.cat)?F0.cat:CATS.includes(A.cat)?A.cat:'Abgaben';F.tax=!!(F0.tax||A.tax);F.mahnung=!!(F0.mahnung||A.mahnung);
 SC.fields=F;SC.src=SC.src||{};SC.steps=SC.steps||[];SC.kind='bill';SC.manual=SC.manual||!SC.thumb}
 function docToBill(d){close();SC={done:true,manual:true,kind:'bill',fromDoc:d.id,fields:{who:(d.title||'').split(' – ')[0],what:d.note||'',due:d.frist||'',cat:CATS.includes(d.cat)?d.cat:'Abgaben',tax:d.tax},src:{},steps:[],fileKey:d.fileKey||null,fileType:d.fileType||null,thumb:d.thumb||null};S.tab='scan';save();render();window.scrollTo(0,0)}
+const DELBTN=(id,t)=>`<button class="btn ghost del w" type="button" id="${id}" style="margin-top:10px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>${t||'Scan löschen'}</button>`;
+function discardScan(){if(SC&&SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);const had=SC&&SC.thumb;SC=null;render();window.scrollTo(0,0);toast(had?'Scan gelöscht':'Verworfen')}
 function typeChooser(){
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><span class="cross"></span>Swiss Living</div><h1>Was ist das?</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Wähle, was du erfassen möchtest.':'Kein QR-Code einer Rechnung gefunden. Wähle den Dokumenttyp.'}</p></div>
 <div class="sec">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="opt">${allTypes().map(t=>`<button data-ty="${esc(t)}" style="display:flex;gap:10px;align-items:center"><span class="ic" style="width:34px;height:34px">${typeIcon(t)}</span><span>${esc(t)}</span></button>`).join('')}</div>
 <div class="card" style="margin-top:12px;display:flex;gap:8px;padding:8px 8px 8px 14px;align-items:center"><input id="nt" placeholder="Eigene Kategorie, z. B. Hund" style="flex:1;border:0;background:none;font-size:16px;min-height:44px" aria-label="Eigene Kategorie"><button class="btn" id="nta" style="min-height:44px">Hinzufügen</button></div>
-<button class="btn ghost w" style="margin-top:12px" id="cx">Abbrechen</button></div>`;
+${DELBTN('cx',SC.manual&&!SC.thumb?'Abbrechen':'')}</div>`;
 app.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const t=b.dataset.ty;if(t==='Rechnung'){scanToBill()}else{SC.kind='doc';SC.dtype=t;SC.auto=false;if(SC.fields&&SC.fields.type){SC.fields={...SC.fields,type:t,cat:TYPECAT[t]||SC.fields.cat}}}render();window.scrollTo(0,0)});
 app.querySelector('#nta').onclick=()=>{const t=app.querySelector('#nt').value.trim();if(!t)return;if(!allTypes().includes(t)){(S.ctypes=S.ctypes||[]).push(t);save()}SC.kind='doc';SC.dtype=t;render()};
-app.querySelector('#cx').onclick=()=>{SC=null;render()};
+app.querySelector('#cx').onclick=discardScan;
 }
 function docForm(){
 const F=SC.fields||{},ed=SC.edit;
@@ -567,11 +570,12 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand"><
 <div class="card" style="margin-top:12px"><div class="field"><label for="d_note">Notiz</label><input id="d_note" value="${esc(F.note||'')}" placeholder="optional, z. B. Policennummer"></div></div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="d_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax||/Lohnausweis|Steuer|Arzt/.test(SC.dtype||'')?'checked':''}> Für die Steuern markieren</label>
 <button class="btn w" type="submit">Speichern</button>
-<button class="btn ghost w" type="button" id="dback" style="margin-top:10px">${ed?'Abbrechen':SC.auto?'Falsch erkannt? Anderen Typ wählen':'Anderen Typ wählen'}</button></form>`;
+<button class="btn ghost w" type="button" id="dback" style="margin-top:10px">${ed?'Abbrechen':SC.auto?'Falsch erkannt? Anderen Typ wählen':'Anderen Typ wählen'}</button>${ed?'':DELBTN('dx',SC.thumb||SC.fileKey?'':'Verwerfen')}</form>`;
 const q=x=>app.querySelector(x);
 q('#d_cat').onchange=e=>{if(e.target.value!=='__new')return;sheet(`<h2>Neue Kategorie</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nc">Name</label><input id="nc" placeholder="z. B. Hobby"></div></div><button class="btn w" style="margin-top:14px" id="nco">Hinzufügen</button>`);
 layer.querySelector('#nc').focus();layer.querySelector('#nco').onclick=()=>{const n=layer.querySelector('#nc').value.trim();if(!n)return;folders().some(x=>x.name===n)||folders().push({name:n,color:FCOL[folders().length%FCOL.length],icon:'folder'});save();const sel=q('#d_cat');const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n;close()}};
 q('#d_type').addEventListener('change',e=>{if(e.target.value!=='Rechnung')return;if(SC.edit){const d=(S.files||[]).find(x=>x.id===SC.edit);if(d){docToBill(d);return}}SC.fields={...SC.fields,title:q('#d_title').value};scanToBill();render();window.scrollTo(0,0);toast('Als Rechnung erfassen: erscheint danach unter Offen')});
+const dx=q('#dx');if(dx)dx.onclick=discardScan;
 q('#dback').onclick=()=>{if(ed){SC=null;S.tab='bills';save();render();return}SC.kind=null;render()};
 q('#df').onsubmit=e=>{e.preventDefault();const v=id=>q('#'+id).value.trim();
 const title=v('d_title')||v('d_type');let cat=v('d_cat');if(cat==='__new')cat='Sonstiges';
@@ -823,8 +827,8 @@ ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;ma
 </div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="c_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax?'checked':''}> Für die Steuern markieren</label>
 <button class="btn w" type="submit">Bestätigen und speichern</button>
-<button class="btn ghost w" type="button" id="other" style="margin-top:10px">Keine Rechnung? Anderen Typ wählen</button><button class="btn ghost w" type="button" id="again" style="margin-top:10px">Abbrechen</button></form>`;
-app.querySelector('#again').onclick=()=>{SC=null;render()};app.querySelector('#other').onclick=()=>{SC.kind=null;render();window.scrollTo(0,0)};
+<button class="btn ghost w" type="button" id="other" style="margin-top:10px">Keine Rechnung? Anderen Typ wählen</button>${DELBTN('again',SC.fromDoc?'Abbrechen':SC.thumb||SC.fileKey?'':'Verwerfen')}</form>`;
+app.querySelector('#again').onclick=()=>{if(SC.fromDoc){SC=null;render();return}discardScan()};app.querySelector('#other').onclick=()=>{SC.kind=null;render();window.scrollTo(0,0)};
 app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
 const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
 if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
