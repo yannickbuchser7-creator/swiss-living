@@ -68,7 +68,7 @@ nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;
 nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;justify-content:center}
 nav.tabs button svg{width:24px;height:24px}
 .iosb{display:flex;gap:10px;align-items:flex-start;margin:calc(10px + env(safe-area-inset-top)) 12px 0;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.4}.iosb button{background:none;border:0;font-size:18px;min-width:36px;min-height:36px;color:inherit}
-.fab{position:fixed;z-index:9;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}.fab[hidden]{display:none}
+.fab{position:fixed;z-index:9;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}.fab{transition:transform .25s,opacity .25s}.fab.away{transform:translateY(130px);opacity:0;pointer-events:none}.fab[hidden]{display:none}
 .addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.addgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}.addgrid b{font-size:15px}
 nav.tabs button[aria-current=page]{color:var(--red)}
 nav.tabs .scan{color:#fff}
@@ -1125,12 +1125,13 @@ layer.querySelector('#c_ok').onclick=()=>{close();render()};
 }
 function budgetSheet(){
 const B=S.budget||{};
-sheet(`<h2>Monatsbudgets</h2><p class="s" style="margin:6px 0 14px">Wie viel möchtest du pro Monat höchstens ausgeben? Leer lassen = kein Budget.</p>
-${outGroups().map((g,gi)=>`<p class="mhead">${esc(g.g)}</p><div class="card">${g.cats.map((c,i)=>`<div class="field" style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${g.c}"></span><label for="bb${gi}_${i}" style="flex:1;margin:0;font-size:15px;color:var(--ink)">${esc(c)}</label><input id="bb${gi}_${i}" data-c="${esc(c)}" inputmode="decimal" value="${B[c]||''}" placeholder="CHF" style="width:110px;text-align:right"></div>`).join('')}</div>`).join('')}
-<p class="s" style="margin:10px 4px 0">Jährliche Kosten wie Steuern, Vignette oder Franchise: Jahresbetrag durch 12 teilen, dann bist du nicht überrascht.</p>
+const Y=S.byear||{};
+sheet(`<h2>Budgets</h2><p class="s" style="margin:6px 0 14px">Wie viel möchtest du höchstens ausgeben? Pro Kategorie wählst du «pro Monat» oder «pro Jahr». Jahresbeträge teilen wir für die Monatsübersicht automatisch durch 12. Leer lassen = kein Budget.</p>
+${outGroups().map((g,gi)=>`<p class="mhead">${esc(g.g)}</p><div class="card">${g.cats.map((c,i)=>`<div class="field" style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${g.c}"></span><label for="bb${gi}_${i}" style="flex:1;margin:0;font-size:15px;color:var(--ink)">${esc(c)}</label><input id="bb${gi}_${i}" data-c="${esc(c)}" inputmode="decimal" value="${B[c]?(Y[c]?Math.round(B[c]*12*100)/100:B[c]):''}" placeholder="CHF" style="width:96px;text-align:right"><select class="sel" data-y="${esc(c)}" aria-label="Zeitraum ${esc(c)}" style="width:auto;min-height:44px;padding:0 8px;font-size:14px"><option value="m">/ Monat</option><option value="y" ${Y[c]?'selected':''}>/ Jahr</option></select></div>`).join('')}</div>`).join('')}
+<p class="s" style="margin:10px 4px 0">Tipp: Steuern, Vignette, Franchise oder Serafe am besten «pro Jahr» eintragen.</p>
 <button class="btn w" style="margin-top:14px;position:sticky;bottom:0" id="bb_ok">Speichern</button>`);
 const keep=Object.fromEntries(Object.entries(B).filter(([c])=>!outCats().includes(c)));
-layer.querySelector('#bb_ok').onclick=()=>{const nb={...keep};layer.querySelectorAll('[data-c]').forEach(i=>{const v=parseFloat(i.value.replace(/[^0-9.,]/g,'').replace(',','.'));if(v>0)nb[i.dataset.c]=v});S.budget=nb;save();close();render();toast('Budgets gespeichert')};
+layer.querySelector('#bb_ok').onclick=()=>{const nb={...keep},ny={};layer.querySelectorAll('[data-c]').forEach(i=>{const c=i.dataset.c,yr=i.nextElementSibling.value==='y',v=parseFloat(i.value.replace(/[^0-9.,]/g,'').replace(',','.'));if(v>0){nb[c]=yr?Math.round(v/12*100)/100:v;if(yr)ny[c]=1}});Object.keys(Y).forEach(c=>{if(c in keep)ny[c]=1});S.budget=nb;S.byear=ny;save();close();render();toast('Budgets gespeichert')};
 }
 function setupSheet(){
 budgetMigrate();const sug=Object.fromEntries(Object.entries({'Lebensmittel':600,'Drogerie & Hygiene':60,'Haushaltartikel':40,'ÖV-Abo (GA / Verbund)':0,'Benzin / Laden':0,'Restaurant & Take-away':150,'Hobbys':100,'Kleidung & Schuhe':80,'Franchise & Selbstbehalt':0,'Steuern (Raten / Rechnung)':0,'Säule 3a':0,'Sonstiges':100}).filter(([c])=>cOn(c)));
@@ -1559,6 +1560,7 @@ if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('a
 }
 /* ---------- Plus-Knopf: passender eigener Eintrag ---------- */
 const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';fab.hidden=true;document.body.append(fab);
+let fabY=0;addEventListener('scroll',()=>{const y=scrollY,end=y+innerHeight>=document.documentElement.scrollHeight-8;if(end||y>fabY+6)fab.classList.add('away');else if(y<fabY-6||y<40)fab.classList.remove('away');fabY=y},{passive:true});
 function fabUpdate(){const t=S.tab,hide=!S.onb||t==='scan'||t==='profil'||(!USER&&authMode()!=='guest');fab.hidden=hide;
 const lab={home:'Neuer Eintrag',bills:{offen:'Rechnung erfassen',bezahlt:'Rechnung erfassen',docs:S.folder?'Dokument in '+S.folder+' erfassen':'Dokument oder Ordner hinzufügen',steuer:'Steuerbeleg erfassen'}[S.bf||'offen'],budget:'Buchung oder Sparziel hinzufügen',frist:'Frist oder Checkliste hinzufügen'}[t]||'Hinzufügen';fab.setAttribute('aria-label',lab);fab.title=lab}
 const goManualBill=()=>{close();SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
