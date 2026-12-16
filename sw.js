@@ -1,12 +1,26 @@
-const C='sl-v35';
-const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','rechtliches.html','fonts/fonts.css','fonts/pjs-latin.woff2','fonts/pjs-latin-ext.woff2','lib/jsQR.js','lib/qrcode.js','lib/supabase.js','lib/pdf.min.js','lib/pdf.worker.min.js',
-'lib/ocr/tesseract.min.js','lib/ocr/worker.min.js','lib/ocr/deu.traineddata.gz','lib/ocr/fra.traineddata.gz',
-'lib/ocr/tesseract-core-lstm.wasm.js','lib/ocr/tesseract-core-simd-lstm.wasm.js','lib/ocr/tesseract-core-relaxedsimd-lstm.wasm.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+const C='sl-v36';
+// Grosse Bibliotheken liegen in einem eigenen Speicher, der bei Updates bleibt.
+// Nur erhöhen, wenn sich eine Datei in lib/ oder fonts/ ändert.
+const LIB='sl-lib-1';
+const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','rechtliches.html'];
+const LIBFILES=['fonts/fonts.css','fonts/pjs-latin.woff2','fonts/pjs-latin-ext.woff2','lib/jsQR.js','lib/qrcode.js','lib/supabase.js','lib/pdf.min.js','lib/pdf.worker.min.js'];
+// Texterkennung (lib/ocr/, rund 14 MB) wird erst beim ersten Scannen geladen und dann hier behalten.
+const isLib=u=>u.origin===location.origin&&/\/(lib|fonts)\//.test(u.pathname);
+self.addEventListener('install',e=>{e.waitUntil((async()=>{
+ await caches.open(C).then(c=>c.addAll(FILES));
+ const lc=await caches.open(LIB);
+ await Promise.all(LIBFILES.map(async f=>{if(await lc.match(f))return;
+  const old=await caches.match(f,{ignoreSearch:true});if(old){await lc.put(f,old);return}
+  await lc.add(f)}));
+ await self.skipWaiting()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{
+ const lc=await caches.open(LIB);
+ for(const k of await caches.keys()){if(k===C||k===LIB)continue;
+  if(k.startsWith('sl-v')){const oc=await caches.open(k);for(const r of await oc.keys()){if(isLib(new URL(r.url))&&!(await lc.match(r))){const x=await oc.match(r);if(x)await lc.put(r,x)}}}
+  await caches.delete(k)}
+ await self.clients.claim()})())});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);
- const big=u.origin===location.origin&&u.pathname.includes('/lib/');
- if(big){e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(n=>{if(n.ok){const cp=n.clone();caches.open(C).then(c=>c.put(e.request,cp))}return n})));return}
+ if(isLib(u)){e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(n=>{if(n.ok){const cp=n.clone();caches.open(LIB).then(c=>c.put(e.request,cp))}return n})));return}
  e.respondWith(fetch(e.request).then(r=>{if(r.ok&&u.origin===location.origin){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))))});
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(l=>l.length?l[0].focus():self.clients.openWindow('./')))});
 self.addEventListener('push',e=>{e.waitUntil((async()=>{let L=[];
