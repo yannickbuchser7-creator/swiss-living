@@ -295,7 +295,8 @@ const avatar=(m,i)=>`<span class="ic" style="background:${MCOL[i%MCOL.length]};c
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.v)S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};
-const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(userKey(),JSON.stringify(S))}catch(e){}if(S.push&&S.push.on)schedPush()};
+let saveWarned=0;
+const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(userKey(),JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=1;setTimeout(()=>toast('Speichern fehlgeschlagen: Der Speicher ist voll. Mach eine Sicherung und lösche alte Belege.'),50)}}if(S.push&&S.push.on)schedPush()};
 applyTheme();
 const app=document.getElementById('app'),tabs=document.getElementById('tabs'),layer=document.getElementById('layer');
 
@@ -343,7 +344,7 @@ const by={};S.bills.filter(b=>b.rec).forEach(b=>{by[b.cat]=Math.max(by[b.cat]||0
 const fx=Object.entries(by).sort((a,b)=>b[1]-a[1]),tot=fx.reduce((s,x)=>s+x[1],0),mx=fx.length?fx[0][1]:1;
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
 <div class="hero"><div><b>${over.length}</b><span>überfällig</span></div><div><b>${week.length}</b><span>diese Woche</span></div><div><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
-<div class="sec"><h2>Als Nächstes</h2><div class="card list">${items.map(i=>i.k==='b'?billRow(i.b):fristRow(i.f)).join('')||(S.bills.length?'<p class="empty">Alles erledigt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
+${bkCard()}<div class="sec"><h2>Als Nächstes</h2><div class="card list">${items.map(i=>i.k==='b'?billRow(i.b):fristRow(i.f)).join('')||(S.bills.length?'<p class="empty">Alles erledigt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
 ${(()=>{const bm=iso(today()).slice(0,7),I=monthItems(bm),ii=sumK(I,'in'),oo=sumK(I,'out');if(!ii&&!oo&&!Object.keys(S.budget||{}).length)return '';const B=S.budget||{},bc={};I.filter(x=>x.kind==='out').forEach(x=>bc[x.cat]=(bc[x.cat]||0)+x.amt);const over=Object.keys(B).filter(c=>(bc[c]||0)>B[c]);
 return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button class="card" data-go="budget" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.wallet}</span><span class="grow"><span class="t">Rest ${chf(ii-oo)}</span><br><span class="s">Einnahmen ${chf(ii)} · Ausgaben ${chf(oo)}${over.length?' · '+over.length+' Budget'+(over.length>1?'s':'')+' überschritten':''}</span></span><span class="chev">›</span></button></div>`})()}
 <div class="sec"><h2>Fixkosten pro Monat</h2><div class="card bars" style="padding:8px 0">${fx.map(([c,v])=>`<div class="b"><span>${c}</span><span class="track"><span class="fill" style="display:block;width:${(v/mx*100).toFixed(0)}%"></span></span><span class="amt" style="font-size:14px">${chf(v)}</span></div>`).join('')}
@@ -352,6 +353,13 @@ return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button clas
 <div class="sec"><div class="card" style="padding:16px;display:flex;gap:14px;align-items:center"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.Vorsorge}</span><span class="grow"><span class="t">Hinweis Säule 3a</span><br><span class="s">Einzahlungen zählen nur, wenn sie bis Ende Jahr gutgeschrieben sind. ${rel(nextDate(12,31))[0].toUpperCase()+rel(nextDate(12,31)).slice(1)} ist Jahresende.</span></span></div>
 <p class="note">Allgemeine Hinweise, keine Finanz-, Steuer- oder Versicherungsberatung.</p></div>`;
 }
+
+/* Erinnerung an Sicherung: Daten liegen nur auf diesem Gerät */
+function bkDue(){const has=(S.bills||[]).length+(S.files||[]).length+(S.tx||[]).length>0;if(!has)return false;
+if(S.bkSnooze&&days(S.bkSnooze)>0)return false;
+const last=[S.lastBackup,S.dbxLast&&S.dbxLast.slice(0,10)].filter(Boolean).sort().pop();return !last||days(last)<-30}
+function bkCard(){if(!bkDue())return '';return `<div class="sec"><div class="card" role="note" style="padding:16px"><div style="display:flex;gap:14px;align-items:center"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.lock}</span><span class="grow"><span class="t">Zeit für eine Sicherung</span><br><span class="s">Deine Daten sind nur auf diesem Handy. Geht es verloren, sind sie weg. Speichere die Sicherung z. B. in Dateien, iCloud oder Google Drive.</span></span></div><div class="row-btns" style="margin-top:14px"><button class="btn ghost" id="bk_later">Später</button><button class="btn" id="bk_now">Jetzt sichern</button></div></div></div>`}
+document.addEventListener('click',e=>{if(e.target.closest('#bk_now'))backupExport();else if(e.target.closest('#bk_later')){const d=today();d.setDate(d.getDate()+7);S.bkSnooze=iso(d);save();render()}});
 
 /* ---------- Rechnungen ---------- */
 function bills(){
@@ -1701,9 +1709,12 @@ if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;scanDirect=!!SC}
 tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''}><span>${i}</span><span>${l}</span></button>`).join('');
 ({home,bills,scan,frist,profil,budget}[S.tab]||home)();
 fabUpdate();
-if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('afterbegin',`<div class="iosb" role="note"><span class="grow"><b>Vollbild auf dem iPhone</b><br>Safari erlaubt Webseiten kein Vollbild. Tippe unten auf «Teilen» und dann «Zum Home-Bildschirm». Öffne die App danach über das neue Symbol.</span><button id="iosb_x" aria-label="Hinweis schliessen">✕</button></div>`);app.querySelector('#iosb_x').onclick=()=>{S.iosHint=1;save();render()}}
+if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('afterbegin',`<div class="iosb" role="note"><span class="grow"><b>Wichtig auf dem iPhone</b><br>Safari löscht Daten von Webseiten, die du eine Woche nicht öffnest. Tippe unten auf «Teilen» und dann «Zum Home-Bildschirm». Öffne die App danach über das neue Symbol. So bleiben deine Daten sicher und die App läuft im Vollbild.</span><button id="iosb_x" aria-label="Hinweis schliessen">✕</button></div>`);app.querySelector('#iosb_x').onclick=()=>{S.iosHint=1;save();render()}}
 navSync();
+persistAsk();
 }
+/* Browser bitten, die Daten nicht von selbst zu löschen (einmal pro Start) */
+let persistAsked=0;function persistAsk(){if(persistAsked||!S.onb)return;persistAsked=1;try{const st=navigator.storage;if(st&&st.persist)st.persisted().then(p=>p||st.persist()).catch(()=>{})}catch(e){}}
 /* ---------- Plus-Knopf: passender eigener Eintrag ---------- */
 const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';fab.hidden=true;document.body.append(fab);
 let fabY=0;addEventListener('scroll',()=>{const y=scrollY,end=y+innerHeight>=document.documentElement.scrollHeight-8;if(end||y>fabY+6)fab.classList.add('away');else if(y<fabY-6||y<40)fab.classList.remove('away');fabY=y},{passive:true});
