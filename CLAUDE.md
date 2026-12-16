@@ -27,7 +27,7 @@ Live: https://organisierd.ch/ (GitHub Pages mit eigener Domain, DNS bei Infomani
 - `index.html`: die ganze App (HTML, CSS, JS in einem `<script>`-Block). Zustand `S` in localStorage (`swissliving-proto-v1`, bei Konten `+':'+uid`), Dateien in IndexedDB `swissliving`/`files`.
 - Wichtige Bereiche (per Suche finden): `render()`, `profil()` (Einstellungen), Fristen (`TAXF`, `FTPL`, `LIFE`), Budget (`BGROUPS`), Scan/OCR (`analyze`, `ocrText`), Sicherung (`buildBackup`, `backupImport`), Dropbox (`dbx*`), Push (`push*`), Login (`authScreen`, `afterLogin`).
 - Benutzertexte immer mit `esc()` in HTML einsetzen (Schutz vor eingeschleustem Code).
-- `sw.js`: Service Worker (Offline-Cache). **Bei jeder Veröffentlichung `const C='sl-vNN'` um 1 erhöhen**, sonst sehen Nutzer die alte Version. Neue Dateien in `FILES` eintragen.
+- `sw.js`: Service Worker (Offline-Cache). **Bei jeder Veröffentlichung `const C='sl-vNN'` um 1 erhöhen**, sonst sehen Nutzer die alte Version. Neue Dateien in `FILES` eintragen. Bibliotheken (`lib/`, `fonts/`) liegen im eigenen Speicher `LIB='sl-lib-N'`, der Updates übersteht: **Nur wenn sich eine Datei in `lib/` oder `fonts/` ändert, `LIB` um 1 erhöhen.** Die Texterkennung (`lib/ocr/`) wird erst beim ersten Scannen geladen.
 - `lib/`: lokale Bibliotheken (jsQR, pdf.js, Tesseract OCR, qrcode, supabase-js). Nichts von CDNs laden.
 - `fonts/`: Schrift lokal (keine Google-Verbindung).
 - `rechtliches.html`: Datenschutz, Nutzungsbedingungen, Impressum, Lizenzen. Bei neuen Bibliotheken Lizenz ergänzen.
