@@ -318,7 +318,7 @@ const OQ=[
 function onboarding(){
 tabs.hidden=true;
 const st=S.step,d=S.draft;
-if(st===0){app.innerHTML=`<div class="top" style="min-height:62vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Rechnungen und Fristen an einem Ort.</h1><p style="margin-top:14px;font-size:17px;opacity:.92">Rechnung fotografieren, bestätigen, fertig. Dazu dein persönlicher Kalender für Krankenkasse, 3a, Steuern und Ausweise.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
+if(st===0){app.innerHTML=`<div class="top" style="min-height:62vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Dein Ordner fürs Leben in der Schweiz.</h1><p style="margin-top:14px;font-size:17px;opacity:.92">Rechnungen, Dokumente, Fristen und Budget an einem Ort. Raus aus dem Kopf, rein in den Ordner.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
 app.querySelector('#go').onclick=()=>{S.step=1;save();render()};return}
 const Q=OQ[st-1];
 const val=Q.k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[Q.k]||'');
