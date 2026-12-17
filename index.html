@@ -432,7 +432,7 @@ ${b.paid?'':`<div class="card list" style="margin-top:12px"><div class="row"><sp
 ${mem().length>1&&!b.paid?`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Wer bezahlt?</span><select class="sel" id="asg" style="width:auto;min-height:44px" aria-label="Zuständig">${mem().filter(m=>m.role==='Verwalten').map(m=>`<option value="${m.id}" ${(b.who2||'me')===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>`:''}
 ${b.paid?proofCard(b):''}
 <div class="row-btns"><button class="btn alt" id="pdf">Beleg ansehen</button><button class="btn alt" id="tax">${b.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
-${b.paid?'':'<div class="row-btns"><button class="btn" id="pay_e">Bezahlt</button><button class="btn" style="background:#111;color:#fff" id="pay_t">Bezahlt (TWINT)</button></div>'}
+${b.paid?'':'<button class="btn w" style="margin-top:12px" id="pay_e">Bezahlt</button>'}
 ${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als offen markieren</button>':''}<button class="btn ghost w" style="margin-top:10px" id="rmb">Rechnung löschen</button>
 ${b.paid?'':'<p class="note" style="padding:10px 4px 0">Die App überweist kein Geld. Kopiere IBAN, Referenz und Betrag oder scanne die Rechnung direkt in TWINT bzw. im E-Banking und hake sie danach hier ab.</p>'}`);
 layer.querySelectorAll('[data-copy]').forEach(c=>c.onclick=()=>{navigator.clipboard?.writeText(c.dataset.copy.replace(/ /g,'')).then(()=>toast('Kopiert, im E-Banking einfügen'),()=>toast('Kopieren nicht möglich'))});
@@ -443,7 +443,7 @@ const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefin
 const pn=layer.querySelector('#paynow');if(pn)pn.onclick=()=>payBill(b);
 bindProof(b,()=>openBill(id));
 const markPaid=v=>{b.paid=iso(today());b.via=v;save();render();askProof(b)};
-const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid('E-Banking');const pt=layer.querySelector('#pay_t');if(pt)pt.onclick=()=>markPaid('TWINT');
+const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid();
 layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);(b.proofs||[]).forEach(p=>idbDel(p.key));S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
 layer.querySelector('#pdf').onclick=()=>{if(b.fileKey){showFile(b,()=>openBill(id));return}if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
 <div class="slip"><div class="qrc"></div><div style="font-size:12px"><b>Konto / Zahlbar an</b><br>${b.iban}<br>${esc(b.who)}<br><b>Referenz</b><br>${b.ref}<br><b>Betrag</b><br>${chf(b.amt)}</div></div></div><p class="note" style="padding:10px 4px 0">Beispielrechnung, kein echter Beleg.</p><button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)}};
@@ -503,7 +503,7 @@ ${b.qrRaw?`<div class="card" style="padding:14px;text-align:center"><div id="qrb
 <div class="card list" style="margin-top:12px">${F.map(([l,show,v],i)=>`<button class="row cp" data-cp="${i}"><span class="grow"><span class="s">${l}</span><br><span class="t" style="font-size:17px;overflow-wrap:anywhere">${esc(show)}</span></span><span class="cpi">Kopieren</span></button>`).join('')}</div>
 <button class="btn w" style="margin-top:12px" id="cpall">Alles kopieren</button>
 ${navigator.share?'<button class="btn alt w" style="margin-top:10px" id="shall">An E-Banking-App teilen</button>':''}
-<p class="mhead">Danach als bezahlt markieren</p><div class="row-btns" style="margin-top:0"><button class="btn alt" id="pd_e">E-Banking</button><button class="btn alt" id="pd_t">TWINT</button></div>
+<p class="mhead">Danach als bezahlt markieren</p><button class="btn alt w" id="pd_e">Bezahlt</button>
 <p class="note" style="padding:10px 4px 0">Tipp für wiederkehrende Rechnungen: Viele Firmen bieten eBill an. Dann kommt die Rechnung direkt ins E-Banking und du gibst sie dort mit einem Tipp frei.</p>`);
 const q=x=>layer.querySelector(x);
 layer.querySelectorAll('[data-cp]').forEach(el=>el.onclick=()=>{const f=F[+el.dataset.cp];copyTxt(f[2],f[0],el)});
@@ -523,7 +523,7 @@ const rm=L('#bk_rm');if(rm)rm.onclick=()=>{S.bankUrl='';save();payBill(b)};L('#b
 const ps=q('#pw_share');if(ps)ps.onclick=shareFile;
 q('#pw_bank').onclick=()=>{if(!S.bankUrl){bankSheet();return}navigator.clipboard?.writeText(iban||all).catch(()=>{});toast(iban?'IBAN kopiert, Betrag und Referenz findest du hier':'Daten kopiert');window.open(S.bankUrl,'_blank','noopener')};
 const be=q('#pw_bank_ed');if(be)be.onclick=bankSheet;
-q('#pd_e').onclick=()=>done('E-Banking');q('#pd_t').onclick=()=>done('TWINT');
+q('#pd_e').onclick=()=>done();
 if(b.qrRaw){try{await loadJS(LIB.qrgen);const c=qrCanvas(b.qrRaw,560);c.style.width='220px';c.style.height='220px';c.style.borderRadius='8px';q('#qrbox').append(c);
 q('#qrbig').onclick=()=>{const big=qrCanvas(b.qrRaw,900);big.style.width='min(92vw,520px)';big.style.height='auto';const ov=document.createElement('div');ov.className='sheet-bg';ov.style.alignItems='center';ov.style.background='#fff';ov.append(big);ov.onclick=()=>ov.remove();document.body.append(ov)};
 q('#qrshare').onclick=()=>c.toBlob(async bl=>{const file=new File([bl],'qr-rechnung-'+b.who.replace(/[^\w]+/g,'-')+'.png',{type:'image/png'});
