@@ -80,6 +80,16 @@ nav.tabs button[aria-current=page]{color:var(--red)}
 nav.tabs .scan{color:#fff}
 nav.tabs .scan span:first-child{color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
+.mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
+.mm svg.ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mm .me{position:absolute;left:50%;top:48%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(160deg,color-mix(in srgb,var(--red) 60%,#fff),var(--red));display:grid;place-items:center;border:5px solid var(--card);box-shadow:0 10px 30px color-mix(in srgb,var(--red) 30%,transparent)}
+.mm .me svg{width:54%;height:54%}
+.mm .nd{position:absolute;transform:translate(-50%,-27px);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap;animation:mmpop .45s cubic-bezier(.2,1.4,.4,1) both}
+.mm .nd span{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.mm .nd svg{width:26px;height:26px}
+@keyframes mmpop{from{opacity:0;transform:translate(-50%,-27px) scale(.4)}}
+.mm .nd.up{flex-direction:column-reverse;transform:translate(-50%,calc(-100% + 27px))}
+@media(prefers-reduced-motion:reduce){.mm .nd{animation:none}}
 .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
 .hero div{background:rgba(255,255,255,.12);border-radius:14px;padding:12px 12px 10px}
 .hero b{display:block;font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;font-size:30px;line-height:1;font-weight:800}
@@ -325,7 +335,15 @@ const OQ=[
 function onboarding(){
 tabs.hidden=true;
 const st=S.step,d=S.draft;
-if(st===0){app.innerHTML=`<div class="top" style="min-height:62vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Dein Ordner fürs Leben in der Schweiz.</h1><p style="margin-top:14px;font-size:17px;opacity:.92">Rechnungen, Dokumente, Fristen und Budget an einem Ort. Raus aus dem Kopf, rein in den Ordner.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
+if(st===0){
+/* Start: Du in der Mitte, die Bereiche rundherum */
+const MM=[['Rechnungen','#ff3b30','bill'],['Dokumente','#007aff','folder'],['Fristen','#ff9500','cal'],['Budget','#34c759','wallet'],['Pass & ID','#5856d6','Ausweise'],['Versicherung','#af52de','Versicherung']];
+let ln='',nd='';MM.forEach(([t,c,i],k)=>{const a=-Math.PI/2+k*Math.PI/3,ux=Math.cos(a),uy=Math.sin(a),x=50+36*ux,y=48+37*uy;
+ln+=`<line x1="${50+16.5*ux}" y1="${48+15.5*uy}" x2="${50+(uy<-.9?22:26)*ux}" y2="${48+(uy<-.9?22:26)*uy}" stroke="${c}" stroke-opacity=".5" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+nd+=`<div class="nd${uy<0?' up':''}" style="left:${x}%;top:${y}%;animation-delay:${150+k*90}ms"><span style="color:${c}">${IC[i]}</span>${t}</div>`});
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand" style="margin-bottom:6px"><span class="cross"></span>Organisierd</div>
+<div class="mm" aria-hidden="true"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none">${ln}</svg><div class="me"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.8-4.4 4.1-7 8.2-7s7.4 2.6 8.2 7z"/></svg></div>${nd}</div></div>
+<div class="sec" style="padding-top:24px"><h1 style="font-size:clamp(28px,7.5vw,36px)">Dein Ordner fürs Leben in der Schweiz.</h1><p class="s" style="margin-top:10px;font-size:16px">Rechnungen, Dokumente, Fristen und Budget an einem Ort. Raus aus dem Kopf, rein in den Ordner.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
 app.querySelector('#go').onclick=()=>{S.step=1;save();render()};return}
 const Q=OQ[st-1];
 const val=Q.k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[Q.k]||'');
