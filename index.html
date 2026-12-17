@@ -149,6 +149,7 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .prog i{height:5px;border-radius:3px;background:rgba(255,255,255,.35)}
 .prog i.on{background:var(--red)}
 .sel{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;font-weight:600}
+#s-mehr>summary::-webkit-details-marker{display:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:20;max-width:90%;text-align:center}
 .search{margin:12px 16px 0;display:block}
 .search input{width:100%;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
@@ -319,7 +320,7 @@ const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(userKey(),JSON.str
 applyTheme();
 const app=document.getElementById('app'),tabs=document.getElementById('tabs'),layer=document.getElementById('layer');
 
-function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2400)}
+function toast(m,undo){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;if(undo){const u=document.createElement('button');u.type='button';u.textContent='Rückgängig';u.style.cssText='margin-left:12px;background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;padding:4px;cursor:pointer';u.onclick=()=>{t.remove();undo()};t.append(u)}document.body.append(t);setTimeout(()=>t.remove(),undo?5000:2400)}
 
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
@@ -347,7 +348,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand" s
 app.querySelector('#go').onclick=()=>{S.step=1;save();render()};return}
 const Q=OQ[st-1];
 const val=Q.k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[Q.k]||'');
-app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><div class="prog">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div><small>Schritt ${st} von 4</small><h1 style="margin-top:6px">${Q.q}</h1></div>
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><div class="prog">${OQ.map((_,i)=>`<i class="${i<st?'on':''}"></i>`).join('')}</div><small>Schritt ${st} von ${OQ.length}</small><h1 style="margin-top:6px">${Q.q}</h1></div>
 <div class="sec"><p class="s" style="margin:0 4px 14px;font-size:15px">${Q.h}</p>
 ${Q.o?`<div class="opt">${Q.o.map(x=>`<button aria-pressed="${val===x}" data-v="${x}">${x}</button>`).join('')}</div>`:`<select class="sel" id="kt" aria-label="Kanton"><option value="">Kanton wählen</option>${KANTONE.map(k=>`<option ${val===k?'selected':''}>${k}</option>`).join('')}</select>`}
 <div class="row-btns" style="margin-top:28px"><button class="btn ghost" id="back">Zurück</button><button class="btn" id="next" ${val?'':'disabled style="opacity:.45"'}>${st===4?'Kalender erstellen':'Weiter'}</button></div></div>`;
@@ -367,18 +368,12 @@ const F=fristen(o).filter(f=>!S.done[f.id]);
 const items=[...open.map(b=>({k:'b',d:b.due,b})),...F.filter(f=>days(f.d)<=45).map(f=>({k:'f',d:f.d,f}))].sort((a,b)=>a.d<b.d?-1:1).slice(0,7);
 const t=today(),m=t.getMonth(),yy=t.getFullYear();
 const inMonth=S.bills.filter(b=>{const d=parse(b.due);return b.rec&&d.getMonth()===m&&d.getFullYear()===yy||b.rec&&b.cat==='Wohnen'&&!b.paid});
-const by={};S.bills.filter(b=>b.rec).forEach(b=>{by[b.cat]=Math.max(by[b.cat]||0,b.cat==='Energie'?b.amt/3:b.amt)});
-const fx=Object.entries(by).sort((a,b)=>b[1]-a[1]),tot=fx.reduce((s,x)=>s+x[1],0),mx=fx.length?fx[0][1]:1;
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
 <div class="hero"><div><b>${over.length}</b><span>überfällig</span></div><div><b>${week.length}</b><span>diese Woche</span></div><div><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
 ${bkCard()}<div class="sec"><h2>Als Nächstes</h2><div class="card list">${items.map(i=>i.k==='b'?billRow(i.b):fristRow(i.f)).join('')||(S.bills.length?'<p class="empty">Alles erledigt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
 ${(()=>{const R=budCalc(iso(today()).slice(0,7));if(!R.inc&&!R.plan)return '';const neg=R.rest<0;
 return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button class="card" data-go="budget" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.wallet}</span><span class="grow"><span class="t" style="${neg?'color:light-dark(#c62828,#ff8a80)':''}">Ende Monat übrig: ${neg?'− ':''}${chf(Math.abs(R.rest))}</span><br><span class="s">Einnahmen ${chf(R.inc)} · eingeplant ${chf(R.plan)}</span></span><span class="chev">›</span></button></div>`})()}
-<div class="sec"><h2>Fixkosten pro Monat</h2><div class="card bars" style="padding:8px 0">${fx.map(([c,v])=>`<div class="b"><span>${c}</span><span class="track"><span class="fill" style="display:block;width:${(v/mx*100).toFixed(0)}%"></span></span><span class="amt" style="font-size:14px">${chf(v)}</span></div>`).join('')}
-<div class="b" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><b>Total</b><span></span><b class="amt">${chf(tot)}</b></div></div>
-<p class="note">Aus wiederkehrenden Rechnungen geschätzt. Strom pro Quartal ist auf den Monat umgerechnet.</p></div>
-<div class="sec"><div class="card" style="padding:16px;display:flex;gap:14px;align-items:center"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.Vorsorge}</span><span class="grow"><span class="t">Hinweis Säule 3a</span><br><span class="s">Einzahlungen zählen nur, wenn sie bis Ende Jahr gutgeschrieben sind. ${rel(nextDate(12,31))[0].toUpperCase()+rel(nextDate(12,31)).slice(1)} ist Jahresende.</span></span></div>
-<p class="note">Allgemeine Hinweise, keine Finanz-, Steuer- oder Versicherungsberatung.</p></div>`;
+`;
 }
 
 /* Erinnerung an Sicherung: Daten liegen nur auf diesem Gerät */
@@ -390,21 +385,19 @@ document.addEventListener('click',e=>{if(e.target.closest('#bk_now'))backupExpor
 
 /* ---------- Rechnungen ---------- */
 function bills(){
-const f=['offen','bezahlt','docs','steuer'].includes(S.bf)?S.bf:'offen',q=(S.q||'').toLowerCase();
+const f=['docs','steuer'].includes(S.bf)?S.bf:'offen',q=(S.q||'').toLowerCase();
 const files=S.files||[];
 const mB=b=>!q||(b.who+' '+(b.what||'')+' '+b.cat).toLowerCase().includes(q);
 const mD=d=>!q||(d.title+' '+d.type+' '+d.cat+' '+(d.note||'')).toLowerCase().includes(q);
 let body='',sub='';
-if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.due?-1:1);sub=`${L.length} offen · ${chf(L.reduce((s,b)=>s+b.amt,0))}`;
-body=`<div class="row-btns" style="margin:0 0 12px"><button class="btn" id="nb_scan">Rechnung scannen</button><button class="btn alt" id="nb_man">Von Hand erfassen</button></div><div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>`}
-else if(f==='bezahlt'){const L=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));const np=L.filter(b=>!(b.proofs||[]).length).length;sub=`${L.length} bezahlt`+(np?` · ${np} ohne Zahlungsnachweis`:'');
-const g={};L.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
-body=Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join('')||'<p class="empty">Noch keine bezahlten Rechnungen.</p>'}
+if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.due?-1:1),P=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));sub=`${L.length} offen · ${chf(L.reduce((s,b)=>s+b.amt,0))}`;
+const g={};P.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
+body=`<div class="row-btns" style="margin:0 0 12px"><button class="btn" id="nb_scan">Rechnung scannen</button><button class="btn alt" id="nb_man">Von Hand erfassen</button></div><p class="mhead" style="margin-top:0">Offen</p><div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>${P.length?`<h2 style="margin:26px 4px 4px">Bezahlt</h2>`+Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join(''):''}`}
 else if(f==='docs'){const V=docsView(q,mD);sub=V.sub;body=V.body}
 else{const B=S.bills.filter(b=>b.tax&&mB(b)),D=files.filter(d=>d.tax&&mD(d));sub=`${B.length+D.length} Belege für die Steuern`;
-body=(B.length?`<p class="mhead">Rechnungen</p><div class="card list">${B.map(billRow).join('')}</div>`:'')+(D.length?`<p class="mhead">Dokumente</p><div class="card list">${D.map(docRow).join('')}</div>`:'')||'<p class="empty">Noch nichts markiert.</p>'}
+body=`<button class="btn ghost" id="stback" style="min-height:40px;margin:0 0 8px;padding:0 14px">‹ Alle Ordner</button>`+(B.length?`<p class="mhead">Rechnungen</p><div class="card list">${B.map(billRow).join('')}</div>`:'')+(D.length?`<p class="mhead">Dokumente</p><div class="card list">${D.map(docRow).join('')}</div>`:'')||'<p class="empty">Noch nichts markiert.</p>'}
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Ablage</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
-<div style="height:14px"></div><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Ansicht">${[['offen','Offen'],['bezahlt','Bezahlt'],['docs','Dokumente'],['steuer','Steuern']].map(([k,l])=>`<button aria-pressed="${f===k}" data-bf="${k}" style="font-size:13.5px">${l}</button>`).join('')}</div>
+<div style="height:14px"></div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="group" aria-label="Ansicht">${[['offen','Rechnungen'],['docs','Dokumente']].map(([k,l])=>`<button aria-pressed="${f===k||(k==='docs'&&f==='steuer')}" data-bf="${k}">${l}</button>`).join('')}</div>
 <label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Ablage durchsuchen"></label>
 <div class="sec" style="padding-top:12px">${body}</div>
 ${f==='steuer'?'<p class="note">Ob ein Abzug möglich ist, hängt von Kanton und Situation ab.</p>':''}`;
@@ -413,7 +406,7 @@ app.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tf=b.dataset.tf;sa
 if(f==='docs')bindDocsView();
 const nbS=app.querySelector('#nb_scan');if(nbS)nbS.onclick=()=>{SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};
 const nbM=app.querySelector('#nb_man');if(nbM)nbM.onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
-const rt=app.querySelector('#rtile');if(rt)rt.onclick=()=>{S.bf='offen';save();render();window.scrollTo(0,0)};
+const rt=app.querySelector('#rtile');if(rt)rt.onclick=()=>{S.bf='steuer';save();render();window.scrollTo(0,0)};const sb=app.querySelector('#stback');if(sb)sb.onclick=()=>{S.bf='docs';save();render();window.scrollTo(0,0)};
 const qi=app.querySelector('#q');qi.oninput=()=>{S.q=qi.value;const p=qi.selectionStart;render();const n=app.querySelector('#q');n.focus();n.setSelectionRange(p,p)};
 }
 
@@ -706,7 +699,7 @@ if(!cur){
 const cards=F.map(f=>{const L=files.filter(d=>d.cat===f.name);const nf=L.filter(d=>d.frist&&days(d.frist)>=0).sort((a,b)=>a.frist<b.frist?-1:1)[0];
 return `<button class="fold" data-fold="${esc(f.name)}" style="--fc:${f.color}" aria-label="${esc(f.name)}, ${L.length} Dokument${L.length===1?'':'e'}"><span class="fcount${L.length?'':' zero'}" aria-hidden="true">${L.length>99?'99+':L.length}</span>${folderIc(f)}<b>${esc(f.name)}</b><span class="s">${L.length} Dokument${L.length===1?'':'e'}</span>${nf?`<span class="pill ${days(nf.frist)<=30?'w':''}">${esc(nf.fristLabel||'Frist')} ${fmtD(nf.frist)}</span>`:''}</button>`}).join('');
 const hidden=S.hideEmpty?F.filter(f=>!files.some(d=>d.cat===f.name)).length:0;
-const nOpen=S.bills.filter(b=>!b.paid).length,rTile=`<button class="fold" id="rtile" style="--fc:var(--red)" aria-label="Rechnungen, ${S.bills.length}"><span class="fcount${S.bills.length?'':' zero'}" aria-hidden="true">${S.bills.length>99?'99+':S.bills.length}</span><span class="ic" style="background:var(--red);color:#fff">${IC.bill}</span><b>Rechnungen</b><span class="s">${nOpen} offen · ${S.bills.length-nOpen} bezahlt</span></button>`;
+const nTax=S.bills.filter(b=>b.tax).length+files.filter(d=>d.tax).length,rTile=`<button class="fold" id="rtile" style="--fc:var(--red)" aria-label="Für die Steuern, ${nTax}"><span class="fcount${nTax?'':' zero'}" aria-hidden="true">${nTax>99?'99+':nTax}</span><span class="ic" style="background:var(--red);color:#fff">${IC.Steuern||IC.bill}</span><b>Für die Steuern</b><span class="s">${nTax} Beleg${nTax===1?'':'e'} markiert</span></button>`;
 return {sub:`${files.length} Dokument${files.length===1?'':'e'} in ${F.filter(f=>files.some(d=>d.cat===f.name)).length} Ordnern`,body:`<div class="folds">${rTile}${S.hideEmpty?F.filter(f=>files.some(d=>d.cat===f.name)).map(f=>cards.split('</button>').find(c=>c.includes(`data-fold="${esc(f.name)}"`))+'</button>').join(''):cards}<button class="fold add" id="newf"><span class="ic">${IC.folder}</span><b>Neuer Ordner</b><span class="s">Eigene Kategorie</span></button></div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="hide" ${S.hideEmpty?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Leere Ordner ausblenden${hidden?` (${hidden})`:''}</label>`};
 }
@@ -968,7 +961,7 @@ const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
 if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
 S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,qrRaw:SC.qrRaw||null,msg:(SC.qrRaw&&parseSPC(SC.qrRaw)||{}).msg||'',real:true});
 if(SC.fromDoc)S.files=(S.files||[]).filter(x=>x.id!==SC.fromDoc);
-SC=null;S.tab='bills';S.bf='offen';save();render();toast('Rechnung gespeichert, siehe Offen')};
+SC=null;S.tab='bills';S.bf='offen';save();render();toast('Rechnung gespeichert')};
 }
 
 /* ---------- Fristen ---------- */
@@ -1053,14 +1046,15 @@ const cnt=Array.from({length:12},(_,i)=>{const d=new Date(start.getFullYear(),st
 const mx=Math.max(1,...cnt.map(c=>c.n));
 const g={};L.forEach(f=>{const d=parse(f.d),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(f)});
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Dein Admin-Jahr</h1><p style="margin-top:8px;opacity:.92">${S.onb.kanton} · ${S.onb.wohnen} · ${S.onb.auto?'mit Auto':'ohne Auto'} · ${S.onb.familie}</p></div>
-<div class="card" style="margin:16px 16px 0;padding-bottom:10px"><div class="months">${cnt.map((c,i)=>`<button class="${i===0?'now':''}" data-m="${MONL[c.m]} ${c.y}" aria-label="${MONL[c.m]}: ${c.n} Fristen"><i style="height:${c.n?Math.max(10,c.n/mx*60):3}px;${c.n?'':'opacity:.25'}"></i><small>${MON[c.m].slice(0,1)}</small></button>`).join('')}</div></div>
-<div style="height:12px"></div><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>
+<div style="display:flex;justify-content:flex-end;padding:12px 16px 0"><button class="btn ghost" id="fflt" aria-expanded="${!!(S.fshow||ff!=='Alle')}" style="min-height:38px;padding:0 14px;font-size:15px">${S.fshow||ff!=='Alle'?'Filter ausblenden':'Filter'+(ff!=='Alle'?' · '+esc(ff):'')}</button></div>${S.fshow||ff!=='Alle'?`<div class="card" style="margin:16px 16px 0;padding-bottom:10px"><div class="months">${cnt.map((c,i)=>`<button class="${i===0?'now':''}" data-m="${MONL[c.m]} ${c.y}" aria-label="${MONL[c.m]}: ${c.n} Fristen"><i style="height:${c.n?Math.max(10,c.n/mx*60):3}px;${c.n?'':'opacity:.25'}"></i><small>${MON[c.m].slice(0,1)}</small></button>`).join('')}</div></div>
+<div style="height:12px"></div><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>`:''}
 <div class="sec" style="padding-top:4px">${nDone?`<div class="card list" style="margin-bottom:6px"><button class="row" id="fdone"><span class="ic" style="background:light-dark(#1b7f4c,#2fa36b);color:#fff">${IC.check}</span><span class="grow"><span class="t">Erledigt</span><br><span class="s">${nDone} ${nDone===1?'Frist':'Fristen'} · zurückholen oder löschen</span></span><span class="chev">›</span></button></div>`:''}${Object.keys(g).length?'':'<p class="empty">Alles erledigt. Neue Fristen erscheinen hier automatisch.</p>'}${Object.entries(g).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
 <div class="sec"><h2>Lebensereignisse</h2><p class="s" style="margin:-6px 4px 10px">Checklisten mit Fristen für grosse Veränderungen</p><div class="folds">${[...Object.keys(LIFE),...Object.keys(S.lifeC||{})].map(k=>{const E=lifeDef(k),st=(S.life||{})[k],I=lifeItems(k),n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${esc(E.t)}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+I.length+' erledigt':I.length+' Schritte'}</span></button>`}).join('')}<button class="fold add" id="newlife"><span class="ic">${IC.cal}</span><b>Eigene Checkliste</b><span class="s">Selbst erstellen</span></button></div></div>
 <div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button>${Object.keys(S.fhide||{}).length?`<button class="btn ghost w" style="margin-top:10px" id="fhid">Ausgeblendete Fristen (${Object.keys(S.fhide).length})</button>`:''}<p class="s" style="margin:10px 4px 0">Tipp: Tippe auf eine Frist, um Datum oder Notiz anzupassen.</p></div>
 <p class="legal">Fristen mit «Beispiel» sind ungefähre Werte. Konkrete Fristen hängen von Kanton, Versicherer und Vertrag ab. Hinweise ersetzen keine Beratung.</p>`;
 app.querySelector('#addf').onclick=()=>fristTpl();const fd_=app.querySelector('#fdone');if(fd_)fd_.onclick=doneSheet;const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
 app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;save();render()});
+app.querySelector('#fflt').onclick=()=>{if(S.fshow||(S.ff&&S.ff!=='Alle')){S.fshow=false;S.ff='Alle'}else S.fshow=true;save();render()};
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
 
@@ -1355,7 +1349,7 @@ function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Einstellungen</h1></div>
-<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-ausweise','Ausweise',IC.Ausweise],['s-familie','Haushalt',IC.Familie],['s-kalender','Kalender',IC.cal],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Daten und Datenschutz',IC.lock],['s-recht','Rechtliches',IC.lock]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-design','Design-Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
@@ -1401,7 +1395,9 @@ ${dbxTok()?`<div class="row"><span class="grow"><span class="t">Dropbox verbunde
 <p class="legal">Die App gibt allgemeine Hinweise und keine konkrete Finanz-, Steuer- oder Versicherungsberatung. Fristen ohne Gewähr, bitte bei Kanton, Versicherer oder Vermieter prüfen.</p>`;
 accountSection();
 const q=x=>app.querySelector(x);
-app.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth',block:'start'}));
+app.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const el=document.getElementById(b.dataset.jump);if(!el)return;const dm=el.closest('details');if(dm)dm.open=true;if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})});
+/* Weniger wichtige Einstellungen unter «Mehr» */
+{const dm=document.createElement('details');dm.id='s-mehr';dm.className='sec';dm.innerHTML='<summary class="btn ghost w" style="list-style:none;justify-content:center">Mehr Einstellungen</summary>';['s-ausweise','s-familie','s-kalender','s-vollbild','s-recht'].forEach(id=>{const el=document.getElementById(id);if(el)dm.append(el)});const dd=document.getElementById('s-daten');if(dd)dd.after(dm)}
 q('#docs2').onclick=()=>docsSheet();
 q('#inv').onclick=()=>member();
 app.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>member(b.dataset.mem));
@@ -1774,6 +1770,7 @@ if(MB){if(!MB.items.length)return()=>{MB=null;render();window.scrollTo(0,0)};ret
 return()=>backTo()}
 if(t==='profil')return()=>backTo();
 if(t==='bills'&&S.bf==='docs'&&S.folder)return()=>{S.folder=null;save();render();window.scrollTo(0,0)};
+if(t==='bills'&&S.bf==='steuer')return()=>{S.bf='docs';save();render();window.scrollTo(0,0)};
 if(t==='budget'&&BMORE)return()=>{BMORE=false;render();window.scrollTo(0,0)};
 if(t!=='home')return()=>backTo('home');
 return null}
@@ -1809,9 +1806,9 @@ goPending();
 /* Browser bitten, die Daten nicht von selbst zu löschen (einmal pro Start) */
 let persistAsked=0;function persistAsk(){if(persistAsked||!S.onb)return;persistAsked=1;try{const st=navigator.storage;if(st&&st.persist)st.persisted().then(p=>p||st.persist()).catch(()=>{})}catch(e){}}
 /* ---------- Plus-Knopf: passender eigener Eintrag ---------- */
-const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';fab.hidden=true;document.body.append(fab);
+const fab=document.createElement('button');fab.className='fab';fab.type='button';fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';fab.hidden=true;/* Plus-Knopf ausgeblendet: jede Seite hat eigene Knöpfe zum Hinzufügen */
 let fabY=0;addEventListener('scroll',()=>{const y=scrollY,end=y+innerHeight>=document.documentElement.scrollHeight-8;if(end||y>fabY+6)fab.classList.add('away');else if(y<fabY-6||y<40)fab.classList.remove('away');fabY=y},{passive:true});
-function fabUpdate(){const t=S.tab,hide=!S.onb||t==='scan'||t==='profil'||(!USER&&authMode()!=='guest');fab.hidden=hide;
+function fabUpdate(){const t=S.tab;fab.hidden=true;
 const lab={home:'Neuer Eintrag',bills:{offen:'Rechnung erfassen',bezahlt:'Rechnung erfassen',docs:S.folder?'Dokument in '+S.folder+' erfassen':'Dokument oder Ordner hinzufügen',steuer:'Steuerbeleg erfassen'}[S.bf||'offen'],budget:'Buchung oder Sparziel hinzufügen',frist:'Frist oder Checkliste hinzufügen'}[t]||'Hinzufügen';fab.setAttribute('aria-label',lab);fab.title=lab}
 const goManualBill=()=>{close();SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
 const goManualDoc=(cat,tax)=>{close();S.presetCat=cat||null;SC={name:'',steps:[],fields:tax?{tax:true}:{},src:{},done:true,manual:true,kind:null};S.tab='scan';save();render();window.scrollTo(0,0)};
@@ -1832,7 +1829,7 @@ tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(MB&&!MB.
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristEdit(fe.dataset.fe);return}
-const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt, unter Fristen › Erledigt');return}
+const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
 const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===py.dataset.pay);if(bb)payBill(bb);return}
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
