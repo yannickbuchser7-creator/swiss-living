@@ -1,4 +1,4 @@
-const C='sl-v54';
+const C='sl-v56';
 // Grosse Bibliotheken liegen in einem eigenen Speicher, der bei Updates bleibt.
 // Nur erhöhen, wenn sich eine Datei in lib/ oder fonts/ ändert.
 const LIB='sl-lib-1';
