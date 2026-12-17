@@ -9,8 +9,8 @@ Kurzanleitung für alle, die mit ihrem eigenen Claude an der App mitarbeiten.
 
 ## So arbeitest du
 - Sag deinem Claude einfach, was du willst, zum Beispiel: «Baue bei den Fristen eine Vorlage für Ferien-Rückerstattung ein.»
-- Dein Claude liest automatisch die Regeln in `CLAUDE.md`. Er arbeitet auf einem eigenen Zweig und öffnet einen **Pull Request** (einen Änderungsvorschlag).
-- yanko schaut den Vorschlag an. Wenn alles passt, wird er übernommen und ist nach ca. 1 Minute live.
+- Dein Claude liest automatisch die Regeln in `CLAUDE.md`. Er testet die Änderung und übernimmt sie **direkt in `main`**. Nach ca. 1 Minute ist sie auf organisierd.ch live. yanko muss nichts mehr freigeben.
+- Weil alles sofort live geht: vorher testen, und bei grösseren Umbauten lieber kurz mit yanko absprechen.
 - **Vorher absprechen, wer woran arbeitet.** Die App steckt fast ganz in einer Datei (`index.html`). Wenn zwei gleichzeitig dieselbe Stelle ändern, gibt es Konflikte.
 
 ## Was nicht geht

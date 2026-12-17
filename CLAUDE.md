@@ -18,9 +18,10 @@ Live: https://organisierd.ch/ (GitHub Pages mit eigener Domain, DNS bei Infomani
 
 ## Zusammenarbeit (wichtig, damit nichts verloren geht)
 - **Vor jeder Arbeit:** `git pull` auf `main`.
-- **Nie direkt auf `main` pushen, wenn du nicht yanko (Besitzer) bist.** Arbeite auf einem eigenen Zweig (`name/thema`, z. B. `max/fristen-ferien`) und öffne einen Pull Request. yanko oder sein Claude prüft und übernimmt ihn.
-- Kleine, abgeschlossene Änderungen. Ein Thema pro Pull Request.
-- Vor dem Merge den Zweig auf den neusten `main` aktualisieren (rebase oder merge) und Konflikte sauber lösen.
+- **Beide dürfen direkt auf `main` pushen** (yanko und sein Kollege, ohne Pull Request, seit 17.12.2026). Jeder Push ist nach ca. 1 Minute live, darum vorher unbedingt testen (siehe unten).
+- Direkt vor dem Push nochmals `git pull --rebase` und Konflikte sauber lösen, damit keine Änderung des anderen verloren geht.
+- Kleine, abgeschlossene Änderungen. Ein Thema pro Commit.
+- Ein Zweig mit Pull Request ist weiterhin möglich, wenn du etwas Grösseres zuerst zeigen willst.
 - In der Commit-Nachricht auf Deutsch kurz sagen, was sich für Nutzer ändert.
 
 ## Aufbau
