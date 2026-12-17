@@ -90,6 +90,12 @@ nav.tabs .scan span:last-child{color:var(--mute)}
 @keyframes mmpop{from{opacity:0;transform:translate(-50%,-27px) scale(.4)}}
 .mm .nd.up{flex-direction:column-reverse;transform:translate(-50%,calc(-100% + 27px))}
 @media(prefers-reduced-motion:reduce){.mm .nd{animation:none}}
+.fprev{width:100%;text-align:left;color:inherit;padding:6px 14px 4px;display:block}
+.fprev .fp{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.fpd{flex:none;width:44px;height:44px;border-radius:12px;background:var(--chip);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1;color:var(--mute)}.fpd b{font-size:17px;color:var(--ink)}
+.fpd.soon{background:var(--warnsoft)}.fpd.late{background:var(--redsoft)}
+.fpt{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fpm{display:block;text-align:center;padding:10px 0 8px;font-weight:600;color:var(--red);font-size:15px}
 .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
 .hero div{background:rgba(255,255,255,.12);border-radius:14px;padding:12px 12px 10px}
 .hero b{display:block;font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;font-size:30px;line-height:1;font-weight:800}
@@ -365,12 +371,13 @@ function home(){
 const o=S.onb,open=S.bills.filter(b=>!b.paid);
 const over=open.filter(b=>days(b.due)<0),week=open.filter(b=>days(b.due)>=0&&days(b.due)<=7);
 const F=fristen(o).filter(f=>!S.done[f.id]);
-const items=[...open.map(b=>({k:'b',d:b.due,b})),...F.filter(f=>days(f.d)<=45).map(f=>({k:'f',d:f.d,f}))].sort((a,b)=>a.d<b.d?-1:1).slice(0,7);
+const items=open.map(b=>({k:'b',d:b.due,b})).sort((a,b)=>a.d<b.d?-1:1).slice(0,5),nf=[...F].sort((a,b)=>a.d<b.d?-1:1).slice(0,3);
 const t=today(),m=t.getMonth(),yy=t.getFullYear();
 const inMonth=S.bills.filter(b=>{const d=parse(b.due);return b.rec&&d.getMonth()===m&&d.getFullYear()===yy||b.rec&&b.cat==='Wohnen'&&!b.paid});
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
 <div class="hero"><div><b>${over.length}</b><span>überfällig</span></div><div><b>${week.length}</b><span>diese Woche</span></div><div><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
-${bkCard()}<div class="sec"><h2>Als Nächstes</h2><div class="card list">${items.map(i=>i.k==='b'?billRow(i.b):fristRow(i.f)).join('')||(S.bills.length?'<p class="empty">Alles erledigt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
+${bkCard()}<div class="sec"><h2>Offene Rechnungen</h2><div class="card list">${items.map(i=>billRow(i.b)).join('')||(S.bills.length?'<p class="empty">Alles bezahlt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
+${nf.length?`<div class="sec"><h2>Anstehende Fristen</h2><button class="card fprev" data-go="frist">${nf.map(f=>{const d=parse(f.d),n=days(f.d);return `<span class="fp"><span class="fpd${n<0?' late':n<=7?' soon':''}"><b>${d.getDate()}</b>${MON[d.getMonth()]}</span><span class="grow fpt">${esc(f.t)}</span><span class="s">${n<0?'überfällig':n===0?'heute':'in '+n+' T.'}</span></span>`}).join('')}<span class="fpm">Alle Fristen ansehen ›</span></button></div>`:''}
 ${(()=>{const R=budCalc(iso(today()).slice(0,7));if(!R.inc&&!R.plan)return '';const neg=R.rest<0;
 return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button class="card" data-go="budget" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.wallet}</span><span class="grow"><span class="t" style="${neg?'color:light-dark(#c62828,#ff8a80)':''}">Ende Monat übrig: ${neg?'− ':''}${chf(Math.abs(R.rest))}</span><br><span class="s">Einnahmen ${chf(R.inc)} · eingeplant ${chf(R.plan)}</span></span><span class="chev">›</span></button></div>`})()}
 `;
