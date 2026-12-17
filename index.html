@@ -20,6 +20,11 @@
 --bg:light-dark(#f5f6f8,#0b1416);--card:light-dark(#fff,#132024);--ink:light-dark(#10201f,#eef4f3);--mute:light-dark(#5a6668,#9fb0b2);
 --line:light-dark(#e2e6e8,#22353a);--red:light-dark(#e8553a,#ff7a5c);--redsoft:color-mix(in srgb,var(--red) 15%,var(--card));--head:light-dark(#0d5c63,#0f3f45);--chip:light-dark(#eef1f3,#1c2c30);--ok:light-dark(#0f7a3d,#5fd18f);--oksoft:light-dark(#e3f4ea,#0f2a1a);
 --warn:light-dark(#a35a00,#f0b45a);--warnsoft:light-dark(#fdf0dc,#33240c)}
+:root[data-skin=hell]{--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1c1c1e,#f2f2f7);--mute:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#2c2c2e);--chip:light-dark(#e9e9ee,#2c2c2e);--ok:light-dark(#248a3d,#30d158);--oksoft:light-dark(#e4f4e8,#0d2a15)}
+[data-skin=hell] .top{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
+[data-skin=hell] .bbig,[data-skin=hell] .hero div{background:var(--bg)}
+[data-skin=hell] .brand .gear,[data-skin=hell] .brand .tback,[data-skin=hell] .mbtn{background:var(--chip);color:var(--ink)}
+[data-skin=hell] .bbig b.neg{color:light-dark(#d70015,#ff6961)}[data-skin=hell] .bbig b.pos{color:light-dark(#248a3d,#30d158)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -73,7 +78,7 @@ nav.tabs button svg{width:24px;height:24px}
 .addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.addgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}.addgrid b{font-size:15px}
 nav.tabs button[aria-current=page]{color:var(--red)}
 nav.tabs .scan{color:#fff}
-nav.tabs .scan span:first-child{color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px rgba(232,85,58,.35)}
+nav.tabs .scan span:first-child{color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
 .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
 .hero div{background:rgba(255,255,255,.12);border-radius:14px;padding:12px 12px 10px}
@@ -288,8 +293,9 @@ const OV=S.fov||{},HI=S.fhide||{},NO=S.fnote||{},DL=S.fdel||{};
 return L.filter(f=>!HI[f.id]&&!DL[f.id]).map(f=>OV[f.id]||NO[f.id]?{...f,d:OV[f.id]||f.d,ovr:!!OV[f.id],n:(NO[f.id]?NO[f.id]+(f.n?' · ':''):'')+(f.n||'')}:f).filter(f=>all||days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
 }
 
-const THEMES=[['Petrol','#0d5c63','#e8553a'],['Ozean','#1d4ed8','#f97316'],['Aubergine','#5b2a5e','#f0629a'],['Wald','#1f5137','#f2b705'],['Graphit','#2b2f36','#3fb8af'],['Bordeaux','#7a1f2b','#f4a259']];
-const applyTheme=()=>{const t=S.theme||{};const st=document.documentElement.style;if(t.head){st.setProperty('--head',t.head)}else st.removeProperty('--head');if(t.acc){st.setProperty('--red',t.acc)}else st.removeProperty('--red')};
+const THEMES=[['Petrol','#0d5c63','#e8553a'],['Ozean','#1d4ed8','#f97316'],['Aubergine','#5b2a5e','#f0629a'],['Wald','#1f5137','#f2b705'],['Graphit','#2b2f36','#3fb8af'],['Bordeaux','#7a1f2b','#f4a259'],['Hell','#007aff','#007aff',1]];
+const applyTheme=()=>{const t=S.theme||{},de=document.documentElement,st=de.style;if(t.light)de.dataset.skin='hell';else delete de.dataset.skin;
+const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=t.light?(matchMedia('(prefers-color-scheme: dark)').matches&&de.dataset.theme!=='light'||de.dataset.theme==='dark'?'#1c1c1e':'#ffffff'):(t.head||'#0d5c63');if(t.head){st.setProperty('--head',t.head)}else st.removeProperty('--head');if(t.acc){st.setProperty('--red',t.acc)}else st.removeProperty('--red')};
 const ROLES={'Verwalten':'Sieht und bearbeitet alle Rechnungen und Fristen','Ansehen':'Sieht alles, kann nichts ändern','Kind':'Sieht nur eigene Fristen, z. B. Ausweise'};
 const MCOL=['#3b82f6','#e05297','#f59e0b','#10b981','#8b5cf6'];
 const mem=()=>S.members||(S.members=[{id:'me',name:'Du',role:'Verwalten',st:'aktiv'}]);
@@ -1332,7 +1338,7 @@ ${fsCan()&&!standalone()?'<button class="row" id="fs_now"><span class="grow t">J
 ${installEvt?'<button class="row" id="inst"><span class="grow"><span class="t">Als App installieren</span><br><span class="s">Eigenes Symbol auf dem Home-Bildschirm, öffnet immer im Vollbild</span></span><span class="chev">›</span></button>':''}
 ${isIOS()&&!standalone()?'<div class="row"><span class="grow"><span class="t">iPhone: echtes Vollbild</span><br><span class="s">In Safari unten auf «Teilen» tippen, dann «Zum Home-Bildschirm». Danach die App über das neue Symbol öffnen.</span></span></div>':''}
 </div></div>
-<div class="sec" id="s-design"><h2>Design-Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Petrol')}"><span><i style="background:${h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
+<div class="sec" id="s-design"><h2>Design-Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a,l])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Petrol')}"><span style="${l?'box-shadow:inset 0 0 0 1px #d1d1d6':''}"><i style="background:${l?'#f2f2f7':h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
 <label class="pick" for="ph">Eigene Hauptfarbe<input type="color" id="ph" value="${(S.theme||{}).head||'#0d5c63'}"></label><label class="pick" for="pa">Eigene Akzentfarbe<input type="color" id="pa" value="${(S.theme||{}).acc||'#e8553a'}"></label></div></div>
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
 <div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Inhalte liegen nur auf diesem Gerät. Der Server in Zürich kennt nur dein Login.</span></span></div>
@@ -1369,10 +1375,10 @@ q('#exp').onclick=()=>backupExport();
 const dq=x=>q(x)||{};dq('#dbx_on').onclick=dbxConnect;dq('#dbx_up').onclick=()=>dbxBackup(false);dq('#dbx_rs').onclick=dbxRestore;dq('#dbx_off').onclick=dbxDisconnect;dq('#dbx_pw').onclick=dbxPwSheet;dq('#dbx_auto').onchange=e=>{S.dbxAuto=e.target.checked;save()};
 q('#imp').onchange=e=>{const f=e.target.files[0];if(f)backupImport(f)};
 q('#smp').onclick=()=>{if(S.bills.some(b=>!b.real)){S.bills=S.bills.filter(b=>b.real);toast('Beispielrechnungen entfernt')}else{S.bills=[...S.bills,...seedBills(S.onb)];toast('Beispielrechnungen geladen')}save();render()};
-app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);S.theme={name:t[0],head:t[1],acc:t[2]};applyTheme();save();render();toast('Farbe: '+t[0])});
+app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);S.theme={name:t[0],head:t[1],acc:t[2]};if(t[3])S.theme.light=1;applyTheme();save();render();toast('Farbe: '+t[0])});
 const ph=q('#ph'),pa=q('#pa');
-ph.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',head:ph.value};applyTheme();save()};
-pa.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',acc:pa.value};applyTheme();save()};
+ph.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',head:ph.value,light:0};applyTheme();save()};
+pa.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',acc:pa.value,light:0};applyTheme();save()};
 ph.onchange=pa.onchange=()=>render();
 q('#edit').onclick=()=>{S.draft={...o};S.step=1;S.onb=null;save();render()};
 q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Belege und Einstellungen auf diesem Gerät werden gelöscht. Exportiere vorher eine Sicherung, wenn du sie behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=()=>{try{localStorage.removeItem(userKey())}catch(e){}S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};applyTheme();close();render()});
