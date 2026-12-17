@@ -507,10 +507,10 @@ if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({file
 }
 
 /* ---------- Dokumente ---------- */
-const DTYPES=[['Rechnung','bill'],['Versicherungspolice','Versicherung'],['Vertrag','Abgaben'],['Lohnausweis / Lohn','Steuern'],['Steuerdokument','Steuern'],['Arzt & Gesundheit','Gesundheit'],['Quittung & Garantie','bill'],['Bank & Vorsorge','Vorsorge'],['Ausweis & Behörde','Ausweise'],['Wohnen & Miete','Wohnen'],['Fahrzeug','Fahrzeug'],['Brief & Sonstiges','Abgaben']];
+const DTYPES=[['Rechnung','bill'],['Versicherungspolice','Versicherung'],['Vertrag','Abgaben'],['Lohnausweis / Lohn','Steuern'],['Steuerdokument','Steuern'],['Arzt & Gesundheit','Gesundheit'],['Quittung & Garantie','bill'],['Bank & Vorsorge','Vorsorge'],['Pass & ID','Ausweise'],['Ausweis & Behörde','Ausweise'],['Wohnen & Miete','Wohnen'],['Fahrzeug','Fahrzeug'],['Brief & Sonstiges','Abgaben']];
 const allTypes=()=>[...DTYPES.map(x=>x[0]),...(S.ctypes||[])];
 const typeIcon=t=>{const d=DTYPES.find(x=>x[0]===t);return IC[d?d[1]:'bill']||IC.bill};
-const DCATS=['Wohnen','Versicherung','Gesundheit','Arbeit','Steuern','Vorsorge','Fahrzeug','Familie','Telekom','Energie','Behörden','Sonstiges'];
+const DCATS=['Wohnen','Versicherung','Gesundheit','Arbeit','Steuern','Vorsorge','Fahrzeug','Familie','Telekom','Energie','Pass & ID','Behörden','Sonstiges'];
 const FLAB=['Läuft ab am','Kündigen bis','Garantie bis','Frist bis','Termin am'];
 /* Belege im Gerätespeicher (IndexedDB) */
 const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('swissliving',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
@@ -566,8 +566,8 @@ app.querySelector('#cx').onclick=discardScan;
 }
 function docForm(){
 const F=SC.fields||{},ed=SC.edit;
-const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
-const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
+const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Pass & ID':'Pass & ID','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
+const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Pass & ID':'Läuft ab am','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
 const cats=folders().map(x=>x.name);
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
 <form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
@@ -627,11 +627,12 @@ const RULES=[
 ['Arzt & Gesundheit',['arzt','ärztin','praxis','patient','diagnose','rezept','tarmed','tardoc','spital','behandlung','apotheke','leistungsabrechnung','zahnarzt','physiotherapie','médecin']],
 ['Quittung & Garantie',['quittung','kassenbon','kaufbeleg','garantie','bar bezahlt','kartenzahlung','vielen dank für ihren einkauf','retour','ticket','beleg nr']],
 ['Bank & Vorsorge',['kontoauszug','saldo','säule 3a','vorsorgekonto','pensionskasse','vorsorgeausweis','zinsausweis','depot','freizügigkeit','bvg','kontonummer']],
+['Pass & ID',['reisepass','passeport','passport','identitätskarte','carte d\'identité','identity card','schweizer pass','pass nr','pass-nr']],
 ['Ausweis & Behörde',['gemeinde','einwohnerkontrolle','ausweis','bewilligung','migrationsamt','verfügung','betreibung','amtlich','kanton','bundesamt','passbüro','autorité']],
 ['Wohnen & Miete',['mietzins','vermieter','mieterin','mieter','nebenkosten','liegenschaft','wohnung','referenzzinssatz','mietvertrag','hauswart','verwaltung','loyer']],
 ['Fahrzeug',['fahrzeug','kontrollschild','strassenverkehrsamt','fahrzeugausweis','motorfahrzeug','leasing','fahrzeugprüfung','garage','pneu','véhicule']]
 ];
-const TYPECAT={'Rechnung':'Wohnen','Versicherungspolice':'Versicherung','Vertrag':'Sonstiges','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Quittung & Garantie':'Sonstiges','Bank & Vorsorge':'Vorsorge','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug','Brief & Sonstiges':'Sonstiges'};
+const TYPECAT={'Rechnung':'Wohnen','Versicherungspolice':'Versicherung','Vertrag':'Sonstiges','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Quittung & Garantie':'Sonstiges','Bank & Vorsorge':'Vorsorge','Pass & ID':'Pass & ID','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug','Brief & Sonstiges':'Sonstiges'};
 const BILLCAT=[['Versicherung',['versicherung','krankenkasse','prämie','assurance']],['Telekom',['swisscom','sunrise','salt','internet','mobile','abo','telefon']],['Energie',['strom','energie','elektrizität','gas','wasser','ewz','fernwärme']],['Steuern',['steuer','steueramt','impôt']],['Gesundheit',['arzt','praxis','apotheke','spital','zahnarzt','therapie']],['Wohnen',['miete','mietzins','nebenkosten','verwaltung','liegenschaft']],['Abgaben',['serafe','abgabe','gebühr','gemeinde']]];
 function analyze(raw){
 const t=raw.replace(/\r/g,''),lo=t.toLowerCase();
@@ -653,16 +654,17 @@ const ib=t.replace(/[  ]/g,'').match(/CH\d{2}[0-9A-Z]{17}/);
 let cat=TYPECAT[type]||'Sonstiges';
 if(type==='Rechnung'){const bc=BILLCAT.find(([c,kw])=>kw.some(k=>lo.includes(k)));cat=bc?bc[0]:'Wohnen'}
 const tax=type==='Lohnausweis / Lohn'||type==='Arzt & Gesundheit'||/spende|don |säule 3a|3a-bescheinigung|weiterbildung|lohnausweis/.test(lo);
-const fl=type==='Quittung & Garantie'?'Garantie bis':/kündigen bis|kündigung bis|kündbar/.test(lo)?'Kündigen bis':type==='Ausweis & Behörde'||/gültig bis|ablauf|läuft ab|vertragsende|endet am/.test(lo)?'Läuft ab am':/kündig/.test(lo)?'Kündigen bis':'Frist bis';
+const fl=type==='Quittung & Garantie'?'Garantie bis':/kündigen bis|kündigung bis|kündbar/.test(lo)?'Kündigen bis':type==='Ausweis & Behörde'||type==='Pass & ID'||/gültig bis|ablauf|läuft ab|vertragsende|endet am/.test(lo)?'Läuft ab am':/kündig/.test(lo)?'Kündigen bis':'Frist bis';
 return {type,score:score[0][1],issuer,docDate,due:due2||'',frist:frist&&frist!==docDate?frist:'',fristLabel:fl,amt,iban:ib?fmtIban(ib[0]):'',cat,tax,mahnung:/mahnung|zahlungserinnerung|rappel/.test(lo),text:t};
 }
 
 /* ---------- Ordner ---------- */
 const FCOL=['#0d5c63','#e8553a','#3b82f6','#8b5cf6','#10b981','#f59e0b','#e05297','#64748b'];
 const FICONS=['Wohnen','Versicherung','Gesundheit','Steuern','Vorsorge','Fahrzeug','Familie','Telekom','Energie','Ausweise','folder','bill'];
-const FDEF={Wohnen:'Wohnen',Versicherung:'Versicherung',Gesundheit:'Gesundheit',Arbeit:'Steuern',Steuern:'Steuern',Vorsorge:'Vorsorge',Fahrzeug:'Fahrzeug',Familie:'Familie',Telekom:'Telekom',Energie:'Energie','Behörden':'Ausweise',Sonstiges:'folder'};
+const FDEF={Wohnen:'Wohnen',Versicherung:'Versicherung',Gesundheit:'Gesundheit',Arbeit:'Steuern',Steuern:'Steuern',Vorsorge:'Vorsorge',Fahrzeug:'Fahrzeug',Familie:'Familie',Telekom:'Telekom',Energie:'Energie','Pass & ID':'Ausweise','Behörden':'Ausweise',Sonstiges:'folder'};
 function folders(){
 if(!S.folders){S.folders=DCATS.map((n,i)=>({name:n,color:FCOL[i%FCOL.length],icon:FDEF[n]||'folder'}));(S.ccats||[]).forEach((n,i)=>S.folders.push({name:n,color:FCOL[(i+3)%FCOL.length],icon:'folder'}))}
+if(!S.fpass){S.fpass=1;if(!S.folders.some(f=>f.name==='Pass & ID')){const i=S.folders.findIndex(f=>f.name==='Behörden');S.folders.splice(i<0?S.folders.length:i,0,{name:'Pass & ID',color:FCOL[2],icon:'Ausweise'})}}
 (S.files||[]).forEach(d=>{if(d.cat&&!S.folders.some(f=>f.name===d.cat))S.folders.push({name:d.cat,color:FCOL[S.folders.length%FCOL.length],icon:'folder'})});
 return S.folders;
 }
