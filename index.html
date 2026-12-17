@@ -432,7 +432,7 @@ ${b.paid?'':`<div class="card list" style="margin-top:12px"><div class="row"><sp
 ${mem().length>1&&!b.paid?`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Wer bezahlt?</span><select class="sel" id="asg" style="width:auto;min-height:44px" aria-label="Zuständig">${mem().filter(m=>m.role==='Verwalten').map(m=>`<option value="${m.id}" ${(b.who2||'me')===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>`:''}
 ${b.paid?proofCard(b):''}
 <div class="row-btns"><button class="btn alt" id="pdf">Beleg ansehen</button><button class="btn alt" id="tax">${b.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
-${b.paid?'':'<div class="row-btns"><button class="btn" id="pay_e">Bezahlt (E-Banking)</button><button class="btn" style="background:#111;color:#fff" id="pay_t">Bezahlt (TWINT)</button></div>'}
+${b.paid?'':'<div class="row-btns"><button class="btn" id="pay_e">Bezahlt</button><button class="btn" style="background:#111;color:#fff" id="pay_t">Bezahlt (TWINT)</button></div>'}
 ${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als offen markieren</button>':''}<button class="btn ghost w" style="margin-top:10px" id="rmb">Rechnung löschen</button>
 ${b.paid?'':'<p class="note" style="padding:10px 4px 0">Die App überweist kein Geld. Kopiere IBAN, Referenz und Betrag oder scanne die Rechnung direkt in TWINT bzw. im E-Banking und hake sie danach hier ab.</p>'}`);
 layer.querySelectorAll('[data-copy]').forEach(c=>c.onclick=()=>{navigator.clipboard?.writeText(c.dataset.copy.replace(/ /g,'')).then(()=>toast('Kopiert, im E-Banking einfügen'),()=>toast('Kopieren nicht möglich'))});
