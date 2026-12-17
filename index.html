@@ -1288,7 +1288,7 @@ const sh=layer.querySelector('#an_share');if(sh)sh.onclick=async()=>{const t=txt
 const YDEF=['Gebäudeversicherung','Hausrat & Privathaftpflicht','Lebens- / Risikoversicherung','Rechtsschutz','Weitere Versicherungen','Franchise & Selbstbehalt','Brille & Kontaktlinsen','Steuern (Raten / Rechnung)','Serafe (Radio/TV)','Wehrpflichtersatz','Halbtax','Autoversicherung','Verkehrssteuer','Vignette','Service & MFK','Ferien & Reisen','Geschenke','Vereine & Spenden','Hundesteuer','Säule 3a','Einkauf Pensionskasse','Unterhalt & Reparaturen'];
 function budgetSheet(){
 budgetMigrate();const B=S.budget||{},Y=S.byear||{};
-const hasInc=(S.tx||[]).some(t=>t.kind==='in'&&t.rep&&t.rep!=='none');
+const hasInc=(S.tx||[]).some(t=>t.kind==='in'&&((t.rep&&t.rep!=='none')||t.cat==='Lohn'));
 const isY=c=>B[c]?!!Y[c]:YDEF.includes(c);
 const groups=outGroups(c=>true);
 sheet(`<h2>Budget einstellen</h2>
