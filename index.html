@@ -589,15 +589,19 @@ app.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{const t=b.dataset.ty
 app.querySelector('#nta').onclick=()=>{const t=app.querySelector('#nt').value.trim();if(!t)return;if(!allTypes().includes(t)){(S.ctypes=S.ctypes||[]).push(t);save()}SC.kind='doc';SC.dtype=t;render()};
 app.querySelector('#cx').onclick=discardScan;
 }
+/* Beispiele für Titel und Notiz je Dokumenttyp */
+const DOCEX={'Rechnung':['z. B. Zahnarzt Dezember','optional, z. B. Rechnungsnummer'],'Versicherungspolice':['z. B. Police Hausrat 2027','optional, z. B. Policennummer'],'Vertrag':['z. B. Mietvertrag Wohnung','optional, z. B. Vertragsnummer'],'Lohnausweis / Lohn':['z. B. Lohnausweis 2026','optional, z. B. Arbeitgeber'],'Steuerdokument':['z. B. Steuerveranlagung 2025','optional, z. B. Steuernummer'],'Arzt & Gesundheit':['z. B. Arztzeugnis Januar','optional, z. B. Praxis oder Spital'],'Quittung & Garantie':['z. B. Quittung Waschmaschine','optional, z. B. Geschäft oder Seriennummer'],'Bank & Vorsorge':['z. B. Kontoauszug Säule 3a 2026','optional, z. B. Kontonummer'],'Pass & ID':['z. B. Pass oder Identitätskarte','optional, z. B. Ausweisnummer'],'Ausweis & Behörde':['z. B. Wohnsitzbestätigung','optional, z. B. Amt oder Gemeinde'],'Wohnen & Miete':['z. B. Nebenkostenabrechnung 2026','optional, z. B. Verwaltung'],'Fahrzeug':['z. B. Fahrzeugausweis Auto','optional, z. B. Kontrollschild'],'Brief & Sonstiges':['z. B. Brief der Gemeinde','optional']};
+const docEx=t=>DOCEX[t]||['z. B. Name des Dokuments','optional'];
 function docForm(){
 const F=SC.fields||{},ed=SC.edit;
 const guess={'Versicherungspolice':'Versicherung','Lohnausweis / Lohn':'Arbeit','Steuerdokument':'Steuern','Arzt & Gesundheit':'Gesundheit','Bank & Vorsorge':'Vorsorge','Pass & ID':'Pass & ID','Ausweis & Behörde':'Behörden','Wohnen & Miete':'Wohnen','Fahrzeug':'Fahrzeug'}[SC.dtype]||'Sonstiges';
 const fl={'Versicherungspolice':'Kündigen bis','Vertrag':'Kündigen bis','Quittung & Garantie':'Garantie bis','Pass & ID':'Läuft ab am','Ausweis & Behörde':'Läuft ab am'}[SC.dtype]||'Frist bis';
 const cats=folders().map(x=>x.name);
+const ex=docEx(F.type||SC.dtype);
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>${ed?'Dokument bearbeiten':esc(SC.dtype)}</h1><p style="margin-top:8px;opacity:.92">${ed?'Änderungen speichern.':SC.auto?'Automatisch erkannt. Kurz prüfen und speichern.':'Kurz beschreiben und ablegen.'}</p></div>
 <form class="sec" id="df">${SC.thumb?`<img src="${SC.thumb}" alt="Gescanntes Dokument" style="width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
-<div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="z. B. Hausratversicherung Mobilia" autocomplete="off"></div>
+<div class="field"><label for="d_title">Titel</label><input id="d_title" value="${esc(F.title||'')}" placeholder="${esc(ex[0])}" autocomplete="off"></div>
 <div class="field"><label for="d_type">Dokumenttyp</label><select id="d_type">${allTypes().map(t=>`<option ${t===(F.type||SC.dtype)?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
 <div class="field"><label for="d_cat">Kategorie</label><select id="d_cat">${cats.map(c=>`<option ${c===(F.cat||S.presetCat||guess)?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">Neue Kategorie …</option></select></div>
 <div class="field"><label for="d_date">Datum des Dokuments</label><input id="d_date" type="date" value="${esc(F.date||iso(today()))}"></div>
@@ -606,14 +610,14 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">$
 <div class="card"><div class="field"><label for="d_fl">Art</label><select id="d_fl">${FLAB.map(x=>`<option ${x===(F.fristLabel||fl)?'selected':''}>${x}</option>`).join('')}</select></div>
 <div class="field"><label for="d_fr">Datum</label><input id="d_fr" type="date" value="${esc(F.frist||'')}"></div></div>
 <p class="note" style="padding:6px 4px 0">Mit Datum erscheint die Frist im Kalender und in den Erinnerungen.</p>
-<div class="card" style="margin-top:12px"><div class="field"><label for="d_note">Notiz</label><input id="d_note" value="${esc(F.note||'')}" placeholder="optional, z. B. Policennummer"></div></div>
+<div class="card" style="margin-top:12px"><div class="field"><label for="d_note">Notiz</label><input id="d_note" value="${esc(F.note||'')}" placeholder="${esc(ex[1])}"></div></div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="d_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax||/Lohnausweis|Steuer|Arzt/.test(SC.dtype||'')?'checked':''}> Für die Steuern markieren</label>
 <button class="btn w" type="submit">Speichern</button>
 <button class="btn ghost w" type="button" id="dback" style="margin-top:10px">${ed?'Abbrechen':SC.auto?'Falsch erkannt? Anderen Typ wählen':'Anderen Typ wählen'}</button>${ed?'':DELBTN('dx',SC.thumb||SC.fileKey?'':'Verwerfen')}</form>`;
 const q=x=>app.querySelector(x);
 q('#d_cat').onchange=e=>{if(e.target.value!=='__new')return;sheet(`<h2>Neue Kategorie</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nc">Name</label><input id="nc" placeholder="z. B. Hobby"></div></div><button class="btn w" style="margin-top:14px" id="nco">Hinzufügen</button>`);
 layer.querySelector('#nc').focus();layer.querySelector('#nco').onclick=()=>{const n=layer.querySelector('#nc').value.trim();if(!n)return;folders().some(x=>x.name===n)||folders().push({name:n,color:FCOL[folders().length%FCOL.length],icon:'folder'});save();const sel=q('#d_cat');const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n;close()}};
-q('#d_type').addEventListener('change',e=>{if(e.target.value!=='Rechnung')return;if(SC.edit){const d=(S.files||[]).find(x=>x.id===SC.edit);if(d){docToBill(d);return}}SC.fields={...SC.fields,title:q('#d_title').value};scanToBill();render();window.scrollTo(0,0);toast('Als Rechnung erfassen: erscheint danach unter Offen')});
+q('#d_type').addEventListener('change',e=>{const x=docEx(e.target.value);q('#d_title').placeholder=x[0];q('#d_note').placeholder=x[1];if(e.target.value!=='Rechnung')return;if(SC.edit){const d=(S.files||[]).find(x=>x.id===SC.edit);if(d){docToBill(d);return}}SC.fields={...SC.fields,title:q('#d_title').value};scanToBill();render();window.scrollTo(0,0);toast('Als Rechnung erfassen: erscheint danach unter Offen')});
 const dx=q('#dx');if(dx)dx.onclick=discardScan;
 q('#dback').onclick=()=>{if(ed){SC=null;S.tab='bills';save();render();return}SC.kind=null;render()};
 q('#df').onsubmit=e=>{e.preventDefault();const v=id=>q('#'+id).value.trim();
