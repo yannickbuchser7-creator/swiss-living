@@ -1539,8 +1539,8 @@ return 'Mitteilungen vor Fristen und Rechnungen, auch wenn die App geschlossen i
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 function pushPlan(){const P=[],now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
-S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:chf(b.amt)+' fällig am '+fmtD(b.due)});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:chf(b.amt)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.'})});
-if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{[7,1].forEach(n=>P.push({at:at8(f.d,n),title:n===1?'Morgen: '+f.t:'In 7 Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)}))});
+S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:chf(b.amt)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:chf(b.amt)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
+if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{[7,1].forEach(n=>P.push({at:at8(f.d,n),title:n===1?'Morgen: '+f.t:'In 7 Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d),go:'f:'+f.id}))});
 if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
 return P.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at).slice(0,280)}
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),4000)}
@@ -1568,7 +1568,7 @@ if(!due.length&&!fr.length)return;
 S.lastNotif=key;save();
 const body=[...due.map(b=>`${b.who}: ${chf(b.amt)} ${days(b.due)<0?'überfällig':'fällig '+rel(b.due)}`),...fr.map(f=>`${f.t} ${rel(f.d)}`)].slice(0,4).join('\n');
 const title=due.length?`${due.length} Rechnung${due.length>1?'en':''} fällig`:'Fristen diese Woche';
-try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)reg.showNotification(title,{body,icon:'icon-192.png',tag:'sl-'+key});else new Notification(title,{body,icon:'icon-192.png'})}catch(e){}
+try{const reg=await navigator.serviceWorker?.getRegistration();const go=due.length===1&&!fr.length?'b:'+due[0].id:!due.length&&fr.length===1?'f:'+fr[0].id:'h';if(reg)reg.showNotification(title,{body,icon:'icon-192.png',tag:'sl-'+key,data:{go}});else new Notification(title,{body,icon:'icon-192.png'})}catch(e){}
 }
 
 /* ---------- Konto (Login über Supabase, Server Zürich). Daten bleiben auf dem Gerät. ---------- */
@@ -1701,6 +1701,15 @@ if(want&&!has)history.pushState({slb:1},'');else if(!want&&has&&!navSkip){navSki
 addEventListener('popstate',()=>{if(navSkip){navSkip=false;navSync();return}const f=backAct();if(f)f();navSync()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-back]')){e.preventDefault();e.stopPropagation();goBack()}},true);
 const TABS=[['home','Start',IC.home],['bills','Ablage',IC.folder],['scan','Scannen',IC.scan],['budget','Budget',IC.wallet],['frist','Fristen',IC.cal]];
+/* Tipp auf Mitteilung: direkt zur Rechnung / Frist */
+let pendGo='';function readGo(){try{const m=location.hash.match(/^#go=(.+)$/);if(m){pendGo=decodeURIComponent(m[1]);history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){}}readGo();
+addEventListener('hashchange',()=>{readGo();goPending()});
+function goPending(){if(!pendGo||!S||!S.onb||tabs.hidden)return;const g=pendGo;pendGo='';setTimeout(()=>openTarget(g),60)}
+function openTarget(g){const k=g.slice(0,1),id=g.slice(2);
+if(k==='b'){const b=S.bills.find(x=>x.id===id);S.tab='bills';if(b)S.bf=b.paid?'bezahlt':'offen';save();render();window.scrollTo(0,0);if(!b){toast('Diese Rechnung gibt es nicht mehr');return}if(b.paid)openBill(id);else payBill(b);return}
+if(k==='f'){S.tab='frist';save();render();window.scrollTo(0,0);if(fristen(S.onb,true).some(f=>f.id===id))fristEdit(id);return}
+S.tab='home';save();render();window.scrollTo(0,0)}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go){pendGo=e.data.go;goPending()}});
 function render(){
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){onboarding();return}
@@ -1712,6 +1721,7 @@ fabUpdate();
 if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('afterbegin',`<div class="iosb" role="note"><span class="grow"><b>Wichtig auf dem iPhone</b><br>Safari löscht Daten von Webseiten, die du eine Woche nicht öffnest. Tippe unten auf «Teilen» und dann «Zum Home-Bildschirm». Öffne die App danach über das neue Symbol. So bleiben deine Daten sicher und die App läuft im Vollbild.</span><button id="iosb_x" aria-label="Hinweis schliessen">✕</button></div>`);app.querySelector('#iosb_x').onclick=()=>{S.iosHint=1;save();render()}}
 navSync();
 persistAsk();
+goPending();
 }
 /* Browser bitten, die Daten nicht von selbst zu löschen (einmal pro Start) */
 let persistAsked=0;function persistAsk(){if(persistAsked||!S.onb)return;persistAsked=1;try{const st=navigator.storage;if(st&&st.persist)st.persisted().then(p=>p||st.persist()).catch(()=>{})}catch(e){}}
