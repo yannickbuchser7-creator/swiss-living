@@ -287,7 +287,7 @@ const L=[
 const D=S.docs||{};
 [['id','Identitätskarte läuft ab'],['pass','Pass läuft ab'],['bew','Aufenthaltsbewilligung läuft ab']].forEach(([k,t])=>{if(D[k])L.push({id:'fd_'+k+D[k],cat:'Ausweise',t,d:D[k],n:'Erneuerung früh genug bei Gemeinde oder Passbüro beantragen.'})});
 (S.files||[]).filter(x=>x.frist).forEach(x=>L.push({id:'fx_'+x.id+x.frist,cat:'Dokumente',t:(x.fristLabel||'Frist')+': '+x.title,d:x.frist,n:x.type+(x.note?' · '+x.note:'')}));
-(S.custom||[]).forEach(c=>{let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true})});
+(S.custom||[]).forEach(c=>{let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true,rem:c.rem})});
 L.push(...lifeFristen());
 if(o.wohnen==='Miete'){
 L.push({id:'fref',cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(3,2),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich. Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true});
@@ -1541,11 +1541,14 @@ sheet(`<h2>${ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.tpl?'<button c
 <div class="field"><label for="a_d">Datum</label><input type="date" id="a_d" value="${c.d||''}"></div>
 <div class="field"><label for="a_r">Wiederholen</label><select id="a_r"><option value="">Einmalig</option><option value="y" ${c.rep==='y'?'selected':''}>Jedes Jahr</option></select></div>
 <div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Familie','Arbeit','Eigene'].map(x=>`<option ${x===(c.cat||'Eigene')?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label for="a_e">Erinnerung</label><select id="a_e">${(()=>{const R=[['','7 Tage und 1 Tag vorher'],['0','Am Tag selbst'],['1','1 Tag vorher'],['2','2 Tage vorher'],['3','3 Tage vorher'],['5','5 Tage vorher'],['7','1 Woche vorher'],['14','2 Wochen vorher'],['30','1 Monat vorher'],['-1','Keine Erinnerung']],cur=c.rem==null?'':String(c.rem),own=cur&&!R.some(r=>r[0]===cur);return R.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}</option>`).join('')+`<option value="c" ${own?'selected':''}>Eigene Anzahl Tage …</option>`})()}</select></div>
+<div class="field" id="a_ew" style="display:${c.rem!=null&&![0,1,2,3,5,7,14,30,-1].includes(c.rem)?'block':'none'}"><label for="a_ec">Wie viele Tage vorher?</label><input id="a_ec" type="number" inputmode="numeric" min="0" max="365" value="${c.rem!=null&&c.rem>=0?c.rem:''}" placeholder="z. B. 10"></div>
 <div class="field"><label for="a_n">Notiz</label><input id="a_n" value="${esc(c.n||'')}" placeholder="optional"></div></div>
 <button class="btn w" style="margin-top:14px" id="a_ok">Speichern</button>${ed?'<button class="btn ghost w" style="margin-top:10px" id="a_del">Frist löschen</button>':''}`);
-const q=x=>layer.querySelector(x);const ab=q('#a_back');if(ab)ab.onclick=fristTpl;if(c.tpl)setTimeout(()=>{const el=q('#a_d');if(el)el.focus()},50);
+const q=x=>layer.querySelector(x);q('#a_e').onchange=e=>{q('#a_ew').style.display=e.target.value==='c'?'block':'none';if(e.target.value==='c')q('#a_ec').focus()};const ab=q('#a_back');if(ab)ab.onclick=fristTpl;if(c.tpl)setTimeout(()=>{const el=q('#a_d');if(el)el.focus()},50);
 q('#a_ok').onclick=()=>{const v=k=>q('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
-const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r')};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});save();close();render();toast('Frist gespeichert')};
+const e=v('e');let rem;if(e==='c'){rem=parseInt(v('ec'),10);if(!(rem>=0&&rem<=365)){toast('Bitte Anzahl Tage eingeben (0 bis 365)');return}}else if(e!=='')rem=+e;
+const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r'),rem};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});save();close();render();toast('Frist gespeichert')};
 const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!==c.id);save();close();render();toast('Frist gelöscht')};
 }
 function fristEdit(id){const f=fristen(S.onb).find(x=>x.id===id);if(!f)return;
@@ -1615,7 +1618,7 @@ const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+
 function pushPlan(){const P=[],now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
 S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:chf(b.amt)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:chf(b.amt)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
-if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{[7,1].forEach(n=>P.push({at:at8(f.d,n),title:n===1?'Morgen: '+f.t:'In 7 Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d),go:'f:'+f.id}))});
+if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{(f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d),go:'f:'+f.id}))});
 if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
 return P.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at).slice(0,280)}
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),4000)}
@@ -1638,7 +1641,7 @@ if(!('Notification' in window)||Notification.permission!=='granted'||!S.onb)retu
 const key=iso(today());if(!force&&S.lastNotif===key)return;
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
 const due=S.bills.filter(b=>!b.paid&&lead[b.rem||'3 Tage vorher']>=0&&days(b.due)<=lead[b.rem||'3 Tage vorher']);
-const fr=fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0&&days(f.d)<=7);
+const fr=fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0&&(f.rem==null?days(f.d)<=7:f.rem>=0&&days(f.d)<=f.rem));
 if(!due.length&&!fr.length)return;
 S.lastNotif=key;save();
 const body=[...due.map(b=>`${b.who}: ${chf(b.amt)} ${days(b.due)<0?'überfällig':'fällig '+rel(b.due)}`),...fr.map(f=>`${f.t} ${rel(f.d)}`)].slice(0,4).join('\n');
