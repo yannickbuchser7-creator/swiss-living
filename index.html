@@ -199,12 +199,13 @@ input,select,textarea{scroll-margin-bottom:90px}
 .vo-orb{position:relative;width:96px;height:96px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff6,transparent 45%),linear-gradient(135deg,var(--red),var(--head));color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px -8px var(--red);transition:transform .25s}
 .vo-orb svg{width:38px;height:38px;position:relative;z-index:2}
 .vo-orb i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--red);opacity:0}
-.vo.on .vo-orb{transform:scale(1.06);animation:vobreath 1.6s ease-in-out infinite}
+.vo.on .vo-orb{animation:vobreath 1.6s ease-in-out infinite;transition:transform .08s}
 .vo.on .vo-orb i{animation:voring 1.8s cubic-bezier(.2,.6,.3,1) infinite}.vo.on .vo-orb i:nth-child(2){animation-delay:.6s}.vo.on .vo-orb i:nth-child(3){animation-delay:1.2s}
 .vo-bars{display:flex;gap:5px;align-items:center;height:34px;margin-top:14px}
-.vo-bars b{width:5px;height:6px;border-radius:3px;background:linear-gradient(var(--red),var(--head));transition:height .12s}
-.vo.on .vo-bars b{animation:vobar .9s ease-in-out infinite}.vo.on .vo-bars b:nth-child(2){animation-delay:.15s}.vo.on .vo-bars b:nth-child(3){animation-delay:.3s}.vo.on .vo-bars b:nth-child(4){animation-delay:.45s}.vo.on .vo-bars b:nth-child(5){animation-delay:.6s}.vo.on .vo-bars b:nth-child(6){animation-delay:.75s}.vo.on .vo-bars b:nth-child(7){animation-delay:.3s}
-.vo.hit .vo-bars b{animation-duration:.45s}
+.vo-bars b{width:5px;height:6px;border-radius:3px;background:linear-gradient(var(--red),var(--head));transition:height .09s}
+.vo.load .vo-orb{animation:vobreath 1.2s ease-in-out infinite;opacity:.8}
+.vo.on .vo-orb i{border-width:calc(2px + var(--lv,0)*4px)}
+.vo.on .vo-bars b{}.vo.on .vo-bars b:nth-child(2){animation-delay:.15s}.vo.on .vo-bars b:nth-child(3){animation-delay:.3s}.vo.on .vo-bars b:nth-child(4){animation-delay:.45s}.vo.on .vo-bars b:nth-child(5){animation-delay:.6s}.vo.on .vo-bars b:nth-child(6){animation-delay:.75s}.vo.on .vo-bars b:nth-child(7){animation-delay:.3s}
 .vo-st{font-size:14px;color:var(--mut);margin-top:8px;min-height:20px;text-align:center}
 @keyframes voring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
 @keyframes vobreath{50%{box-shadow:0 14px 44px -6px var(--red)}}
@@ -1564,7 +1565,16 @@ layer.querySelector('#ft_empty').onclick=()=>addFrist();
 layer.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{const [gi,i]=b.dataset.ft.split('_').map(Number),[,cat,L]=FTPL[gi],x=L[i];addFrist({t:x[0],cat,rep:x[1]||'',n:x[2]||'',tpl:true})});
 }
 /* Sprache/Text in Frist umwandeln, z. B. «Morgen Zahnarzt um 10 Uhr», «am 15. Januar Steuererklärung», «in 3 Wochen Abo kündigen» */
-function voiceParse(raw){let t=' '+raw.replace(/[,!?]+/g,' ').replace(/(\D)\.(?=\s|$)/g,'$1').replace(/\s+/g,' ')+' ';const T=today();let d=null,note='';
+/* Zahlwörter (wie sie die Spracherkennung liefert) in Ziffern umwandeln: «am fünfzehnten januar um zehn uhr» -> «am 15. januar um 10 uhr» */
+function numWords(raw){const U={null:0,zwo:2,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,dreizehn:13,vierzehn:14,'fünfzehn':15,sechzehn:16,siebzehn:17,achtzehn:18,neunzehn:19,zwanzig:20,'dreissig':30,'dreißig':30,vierzig:40,'fünfzig':50};
+const OB={ers:1,zwei:2,drit:3,vier:4,'fünf':5,sechs:6,sieb:7,ach:8,neun:9};const E={ein:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9};
+const card=w=>{if(U[w]!=null)return U[w];const m=w.match(/^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und(zwanzig|dreissig|dreißig|vierzig|fünfzig)$/);return m?E[m[1]]+U[m[2]]:null};
+return raw.replace(/[a-zäöüß]+/gi,(w0,off,str)=>{const w=w0.toLowerCase();
+ if(/^(ein|eins|eine|einen|einem|einer)$/.test(w)){return /^\s+(tag|tage|tagen|woche|wochen|monat|monaten|jahr|uhr)\b/i.test(str.slice(off+w0.length))?'1':w0}
+ let v=card(w);if(v!=null)return String(v);
+ const o=w.match(/^(.+?)(sten|ster|stem|ste|ten|ter|tem|te)$/);if(o){v=OB[o[1]]!=null?OB[o[1]]:card(o[1]);if(v!=null&&v>=1&&v<=31)return v+'.'}
+ return w0})}
+function voiceParse(raw){raw=numWords(raw);let t=' '+raw.replace(/[,!?]+/g,' ').replace(/(\D)\.(?=\s|$)/g,'$1').replace(/\s+/g,' ')+' ';const T=today();let d=null,note='';
 const NUM={ein:1,eins:1,einen:1,einer:1,eine:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,zwanzig:20,'dreissig':30,'dreißig':30};
 const n=x=>{x=x.toLowerCase();return NUM[x]!=null?NUM[x]:parseInt(x,10)};const cut=re=>{t=t.replace(re,' ')};
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'],WD=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
@@ -1588,33 +1598,45 @@ for(let i=0;i<3;i++){cut(/ (bitte|erinnere mich|erinner mich|erinnerung|erinnere
 let title=t.replace(/\s+/g,' ').trim();title=title?title[0].toUpperCase()+title.slice(1):'';
 return {t:title,d:d?iso(d):'',n:note,rem}}
 const remLab=r=>r==null||r===0?'Erinnerung am Tag selbst':r<0?'ohne Erinnerung':r===1?'Erinnerung 1 Tag vorher':r%7===0&&r<30?'Erinnerung '+(r/7)+(r===7?' Woche':' Wochen')+' vorher':'Erinnerung '+r+' Tage vorher';
+/* Spracherkennung nur auf dem Gerät (Vosk, offline). Modell wird beim ersten Mal geladen und dann behalten. */
+let VOSK=null,VOSKP=null;
+function voskModel(){if(VOSK)return Promise.resolve(VOSK);if(!VOSKP)VOSKP=(async()=>{await loadJS('lib/vosk/vosk.js');VOSK=await window.Vosk.createModel(new URL('lib/vosk/model-de.tar.gz',location.href).href);return VOSK})().catch(e=>{VOSKP=null;throw e});return VOSKP}
 function voiceSheet(){
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition,MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)&&window.WebAssembly),MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-size:15px">Sag zum Beispiel: «Am 15. Januar Steuererklärung, 3 Tage vorher erinnern» oder «Morgen Zahnarzt um 10 Uhr».</p>
-<div class="vo" id="vo"><button class="vo-orb" id="vo_mic" aria-label="${SR?'Sprechen':'Ins Textfeld'}"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${SR?'Tippe auf das Mikrofon und sprich':'Tippe ins Feld und dann auf das Mikrofon deiner Tastatur'}</div></div>
+<div class="vo" id="vo"><button class="vo-orb" id="vo_mic" aria-label="Sprechen"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${OK?'Tippe auf das Mikrofon und sprich':'Tippe ins Feld und schreibe'}</div></div>
 <div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="2" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
 <p class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px"></p>
-<button class="btn w" style="margin-top:12px" id="vo_ok">Eintragen</button><button class="btn ghost w" style="margin-top:10px" id="vo_scan">Stattdessen scannen</button>`);
-const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st');let rec=null,hitT=null;
+<p class="note" style="margin-top:6px">🔒 Die Sprache wird nur hier auf deinem Handy erkannt. Nichts wird gesendet.</p>
+<button class="btn w" style="margin-top:10px" id="vo_ok">Eintragen</button><button class="btn ghost w" style="margin-top:10px" id="vo_scan">Stattdessen scannen</button>`);
+const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st'),orb=q('#vo_mic'),bars=[...box.querySelectorAll('.vo-bars b')];let A=null,busy=false;
 const prev=()=>{const r=voiceParse(ta.value);q('#vo_p').textContent=ta.value.trim()?(r.t||'(ohne Titel)')+' · '+(r.d?fmtD(r.d):'Datum fehlt noch')+(r.n?' · '+r.n:'')+' · '+remLab(r.rem):''};
-const hit=()=>{box.classList.add('hit');clearTimeout(hitT);hitT=setTimeout(()=>box.classList.remove('hit'),350)};
-ta.oninput=()=>{prev();hit()};
-function listen(){if(!SR){ta.focus();box.classList.add('on');return}
-if(rec){try{rec.stop()}catch(e){}return}
-rec=new SR();rec.lang='de-CH';rec.interimResults=true;rec.continuous=false;let fin='';
-rec.onstart=()=>{box.classList.add('on');st.textContent='Ich höre zu …'};
-rec.onresult=e=>{let it='';for(let k=e.resultIndex;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)fin+=x[0].transcript;else it+=x[0].transcript}ta.value=(fin+it).trim();prev();hit()};
-rec.onerror=e=>{st.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt. Tippe ins Feld und nutze das Mikrofon der Tastatur.':e.error==='no-speech'?'Nichts gehört. Tippe nochmals aufs Mikrofon.':'Spracheingabe geht hier nicht. Nutze das Mikrofon der Tastatur.'};
-rec.onend=()=>{box.classList.remove('on');rec=null;if(ta.value.trim()){const r=voiceParse(ta.value);if(r.d){st.textContent='Wird eingetragen …';setTimeout(()=>{if(layer.contains(ta))doSave()},900)}else st.textContent='Wann? Sag es nochmals mit Datum oder tippe auf «Eintragen».'}else if(st.textContent==='Ich höre zu …')st.textContent='Tippe auf das Mikrofon und sprich'}
-try{rec.start()}catch(e){rec=null;ta.focus()}}
+ta.oninput=prev;
+const lvl=v=>{box.style.setProperty('--lv',v.toFixed(3));orb.style.transform='scale('+(1.04+v*.28).toFixed(3)+')';bars.forEach((b,k)=>{b.style.height=(6+Math.min(30,v*(60+((k*37)%23))*(.6+Math.random()*.6))).toFixed(0)+'px'})};
+function stop(save){if(!A)return;const a=A;A=null;try{a.rec.retrieveFinalResult()}catch(e){}setTimeout(()=>{try{a.proc.disconnect();a.src.disconnect()}catch(e){}a.stream.getTracks().forEach(t=>t.stop());try{a.ctx.close()}catch(e){}try{a.rec.remove()}catch(e){}
+ box.classList.remove('on');orb.style.transform='';bars.forEach(b=>b.style.height='');
+ if(!layer.contains(ta))return;if(ta.value.trim()){const r=voiceParse(ta.value);if(r.d&&save){st.textContent='Wird eingetragen …';setTimeout(()=>{if(layer.contains(ta))doSave()},900)}else st.textContent=r.d?'Fertig. Tippe auf «Eintragen».':'Wann? Tippe aufs Mikrofon und sag das Datum dazu.'}else st.textContent='Nichts gehört. Tippe nochmals aufs Mikrofon.'},450)}
+async function listen(){if(A){stop(true);return}if(busy)return;if(!OK){ta.focus();return}busy=true;
+ const AC=window.AudioContext||window.webkitAudioContext;let ctx,stream,model;try{ctx=new AC()}catch(e){busy=false;ta.focus();return}
+ if(!VOSK){st.textContent='Spracherkennung wird vorbereitet … (nur beim ersten Mal, ca. 45 MB)';box.classList.add('load')}
+ try{model=await voskModel()}catch(e){busy=false;box.classList.remove('load');try{ctx.close()}catch(x){}st.textContent='Laden hat nicht geklappt. Prüfe die Internetverbindung und versuche es nochmals.';return}
+ box.classList.remove('load');if(!layer.contains(ta)){try{ctx.close()}catch(x){}busy=false;return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});if(ctx.state==='suspended')await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,600))]);if(ctx.state!=='running'){stream.getTracks().forEach(t=>t.stop());ctx.close();busy=false;st.textContent='Tippe auf das Mikrofon und sprich';return}}catch(e){busy=false;st.textContent='Mikrofon nicht erlaubt. Erlaube es in den Einstellungen deines Handys oder schreibe ins Feld.';try{ctx.close()}catch(x){}return}
+ const rec=new model.KaldiRecognizer(ctx.sampleRate);let fin=ta.value.trim(),last=Date.now(),spoke=false;
+ const show=p=>{ta.value=(fin+' '+(p||'')).trim();prev()};
+ rec.on('result',m=>{const x=(m.result&&m.result.text)||'';if(x){fin=(fin+' '+x).trim();spoke=true;last=Date.now()}show('')});
+ rec.on('partialresult',m=>{const x=(m.result&&m.result.partial)||'';if(x){spoke=true;last=Date.now()}show(x)});
+ const src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1);let sm=0;
+ proc.onaudioprocess=e=>{try{rec.acceptWaveform(e.inputBuffer)}catch(x){}const d=e.inputBuffer.getChannelData(0);let s2=0;for(let k=0;k<d.length;k+=4)s2+=d[k]*d[k];const r=Math.min(1,Math.sqrt(s2/(d.length/4))*7);sm=sm*.6+r*.4;lvl(sm);
+  if(A&&spoke&&Date.now()-last>1800)stop(true);if(A&&!spoke&&Date.now()-A.t0>9000)stop(false)};
+ src.connect(proc);proc.connect(ctx.destination);A={ctx,stream,rec,src,proc,t0:Date.now()};busy=false;box.classList.add('on');st.textContent='Ich höre zu … sprich jetzt'}
 const doSave=()=>{const r=voiceParse(ta.value),t=r.t||ta.value.trim();if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}
 if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
 const rm=r.rem==null?0:r.rem;S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,rep:'',rem:rm});close();S.tab='frist';save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
-ta.onfocus=()=>{if(!SR)box.classList.add('on')};ta.onblur=()=>{if(!SR)box.classList.remove('on')};
-q('#vo_mic').onclick=listen;q('#vo_ok').onclick=()=>{if(rec)try{rec.abort()}catch(e){}doSave()};
-q('#vo_scan').onclick=()=>{if(rec)try{rec.abort()}catch(e){}close();S.tab='scan';save();render();window.scrollTo(0,0)};
-const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg'&&rec)try{rec.abort()}catch(x){}});
-setTimeout(()=>{if(SR)listen();else ta.focus()},120)}
+orb.onclick=listen;q('#vo_ok').onclick=()=>{stop(false);doSave()};
+q('#vo_scan').onclick=()=>{stop(false);close();S.tab='scan';save();render();window.scrollTo(0,0)};
+const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg')stop(false)});
+if(OK&&VOSK)setTimeout(listen,120);else if(OK)voskModel().catch(()=>{})}
 function addFrist(c){c=c||{};const ed=!!c.id;
 sheet(`<h2>${ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
 <div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo"></div>

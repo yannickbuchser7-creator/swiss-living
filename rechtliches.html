@@ -51,7 +51,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;b
 <tr><th>Was</th><th>Wozu</th><th>Wo</th></tr>
 <tr><td><b>Konto</b>: E-Mail, Passwort (nur als verschlüsselter Hash), falls eingerichtet der Zwei-Faktor-Schlüssel, Zeitpunkt der Anmeldungen, technische Protokolle mit IP-Adresse</td><td>Anmeldung und Schutz deines Kontos</td><td>Supabase (Supabase Inc., USA), Rechenzentrum in Zürich, Schweiz</td></tr>
 <tr><td><b>Push-Erinnerungen</b> (nur wenn du sie einschaltest): Adresse deines Geräts beim Push-Dienst und die Zeitpunkte der Erinnerungen. <b>Keine Texte</b>: die Inhalte der Erinnerungen liegen nur auf deinem Gerät.</td><td>Erinnerungen auch bei geschlossener App</td><td>Supabase Zürich; Zustellung über den Push-Dienst deines Browsers (Google, Apple oder Mozilla)</td></tr>
-<tr><td><b>Spracheingabe</b> (nur wenn du aufs Mikrofon tippst): deine gesprochenen Worte</td><td>Umwandlung in Text für eine Erinnerung</td><td>Die Spracherkennung deines Browsers bzw. Handys (z. B. Google bei Chrome/Android, Apple bei Safari/iPhone). Die App startet sie nur auf deinen Tipp und erhält nur den fertigen Text, keine Tonaufnahme. Der Text bleibt auf deinem Gerät.</td></tr>
+<tr><td><b>Spracheingabe</b> (nur wenn du aufs Mikrofon tippst): deine gesprochenen Worte</td><td>Umwandlung in Text für eine Erinnerung</td><td>Niemand. Die Spracherkennung (Vosk) läuft vollständig auf deinem Gerät. Ton und Text verlassen dein Handy nicht. Das Sprachmodell wird beim ersten Mal von organisierd.ch geladen.</td></tr>
 <tr><td><b>Dropbox-Sicherung</b> (nur wenn du sie verbindest): deine Sicherungsdatei, auf Wunsch mit Passwort verschlüsselt</td><td>Sicherung in deine eigene Dropbox, nur in einem eigenen App-Ordner</td><td>Dropbox (Dropbox Inc., USA). Die Verbindung läuft direkt von deinem Gerät zu Dropbox. Wir sehen weder die Datei noch den Zugangsschlüssel.</td></tr>
 <tr><td><b>Aufruf der App</b>: IP-Adresse, Browser, Zeitpunkt (technische Server-Protokolle)</td><td>Auslieferung der App-Dateien</td><td>GitHub Pages (GitHub Inc., USA)</td></tr>
 </table>
@@ -106,6 +106,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;b
 <tr><td>PDF.js (PDFs anzeigen), Mozilla</td><td>Apache License 2.0</td></tr>
 <tr><td>Tesseract.js und tesseract.js-core (Texterkennung)</td><td>Apache License 2.0</td></tr>
 <tr><td>Tesseract-Sprachdaten (deu, fra)</td><td>Apache License 2.0</td></tr>
+<tr><td>vosk-browser (Spracherkennung, © Ciaran O'Reilly, basiert auf Vosk/Kaldi)</td><td>Apache License 2.0</td></tr>
+<tr><td>Vosk-Sprachmodell Deutsch klein 0.15 (© Alpha Cephei Inc)</td><td>Apache License 2.0</td></tr>
 <tr><td>QR Code Generator, Kazuhiko Arase</td><td>MIT License</td></tr>
 <tr><td>supabase-js, Supabase</td><td>MIT License</td></tr>
 <tr><td>Schrift Plus Jakarta Sans, Tokotype</td><td>SIL Open Font License 1.1</td></tr>
