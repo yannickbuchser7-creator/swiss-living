@@ -341,7 +341,7 @@ const L=[
 const D=S.docs||{};
 [['id','Identitätskarte läuft ab'],['pass','Pass läuft ab'],['bew','Aufenthaltsbewilligung läuft ab']].forEach(([k,t])=>{if(D[k])L.push({id:'fd_'+k+D[k],cat:'Ausweise',t,d:D[k],n:'Erneuerung früh genug bei Gemeinde oder Passbüro beantragen.'})});
 (S.files||[]).filter(x=>x.frist).forEach(x=>L.push({id:'fx_'+x.id+x.frist,cat:'Dokumente',t:(x.fristLabel||'Frist')+': '+x.title,d:x.frist,n:x.type+(x.note?' · '+x.note:'')}));
-(S.custom||[]).forEach(c=>{let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true,rem:c.rem,ort:c.ort})});
+(S.custom||[]).forEach(c=>{let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true,rem:c.rem,ort:c.ort,zt:c.zt})});
 L.push(...lifeFristen());
 if(o.wohnen==='Miete'){
 L.push({id:'fref',cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(3,2),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich. Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true});
@@ -377,7 +377,7 @@ function toast(m,undo){document.querySelectorAll('.toast').forEach(x=>x.remove()
 
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
-const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)} · ${rel(f.d)}${f.ort?' · 📍 '+esc(f.ort):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?' · <span class="pill">angepasst</span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+' Uhr':''} · ${rel(f.d)}${f.ort?' · 📍 '+esc(f.ort):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?' · <span class="pill">angepasst</span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
 
 /* ---------- Onboarding ---------- */
 const OQ=[
@@ -1768,17 +1768,37 @@ return raw.replace(/[a-zäöüß]+/gi,(w0,off,str)=>{const w=w0.toLowerCase();
  let v=card(w);if(v!=null)return String(v);
  const o=w.match(/^(.+?)(sten|ster|stem|ste|ten|ter|tem|te)$/);if(o){v=OB[o[1]]!=null?OB[o[1]]:card(o[1]);if(v!=null&&v>=1&&v<=31)return v+'.'}
  return w0})}
+/* Schweizer Orte für die Spracheingabe: hilft, wenn die Erkennung den Namen leicht falsch schreibt (z. B. «winter tour» → Winterthur) */
+const ORTE='Zürich,Genf,Basel,Lausanne,Bern,Winterthur,Luzern,St. Gallen,Lugano,Biel,Thun,Bellinzona,Köniz,Freiburg,Fribourg,La Chaux-de-Fonds,Schaffhausen,Chur,Vernier,Uster,Sitten,Sion,Lancy,Emmen,Neuenburg,Neuchâtel,Kriens,Rapperswil-Jona,Zug,Yverdon,Dübendorf,Montreux,Dietikon,Frauenfeld,Wetzikon,Baar,Riehen,Meyrin,Wädenswil,Wettingen,Carouge,Renens,Kreuzlingen,Aarau,Allschwil,Bulle,Horgen,Reinach,Kloten,Wil,Nyon,Baden,Olten,Gossau,Vevey,Bülach,Pully,Littau,Muttenz,Monthey,Opfikon,Volketswil,Martigny,Adliswil,Thalwil,Solothurn,Pratteln,Oftringen,Burgdorf,Schlieren,Grenchen,Langenthal,Regensdorf,Ostermundigen,Spiez,Wohlen,Steffisburg,Illnau-Effretikon,Siders,Sierre,Locarno,Morges,Freienbach,Muri,Ebikon,Herisau,Binningen,Delsberg,Delémont,Arbon,Rheinfelden,Brugg,Lenzburg,Zofingen,Liestal,Wallisellen,Horw,Altstätten,Einsiedeln,Küsnacht,Meilen,Stäfa,Männedorf,Richterswil,Zollikon,Affoltern am Albis,Bassersdorf,Hinwil,Rüti,Pfäffikon,Glattbrugg,Wallisellen,Embrach,Winterthur,Sursee,Hochdorf,Schwyz,Brig,Visp,Zermatt,Davos,St. Moritz,Arosa,Interlaken,Grindelwald,Gstaad,Frutigen,Langnau,Münsingen,Belp,Worb,Zollikofen,Lyss,Aarberg,Langenthal,Huttwil,Sarnen,Stans,Altdorf,Glarus,Appenzell,Weinfelden,Amriswil,Romanshorn,Rorschach,Uzwil,Flawil,Wattwil,Buchs,Sargans,Mels,Bad Ragaz,Landquart,Ilanz,Thusis,Poschiavo,Mendrisio,Chiasso,Ascona,Biasca,Airolo,Payerne,Estavayer,Moutier,Porrentruy,Pruntrut,Laufen,Dornach,Balsthal,Oensingen,Gerlafingen,Zuchwil,Biberist,Suhr,Buchs AG,Spreitenbach,Dietikon,Mellingen,Bremgarten,Muri AG,Wohlen AG,Villmergen,Möhlin,Frick,Laufenburg,Zurzach,Kaiseraugst,Birsfelden,Münchenstein,Arlesheim,Oberwil,Therwil,Glattzentrum,Sihlcity,Shoppi Tivoli,Westside,Flughafen Zürich,Oerlikon,Altstetten,Wollishofen,Seebach,Schwamendingen,Höngg,Wipkingen,Enge,Hottingen,Wiedikon,Bümpliz,Wabern,Liebefeld,Emmenbrücke,Littau'.split(',').filter((x,i,a)=>a.indexOf(x)===i);
+const ORTZ=new Set(['baden','wil','zug','muri','buchs','enge','suhr','belp','worb','reinach','laufen','frick','spiez','rüti','mels','sion','thun','au','emmen','uster','olten','wohlen','horw','arbon','lyss','visp','brig','stans','glarus']);/* kurze oder mehrdeutige Namen nur nach «in/bei/nach» */
+const onorm=s=>String(s).toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/[éèê]/g,'e').replace(/â/g,'a').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/[^a-z]/g,'');
+const OIDX=ORTE.map(o=>({o,n:onorm(o)}));
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+/* sucht einen Ort in den Wörtern W; gibt {i,len,o,prep} zurück */
+function findOrt(W){let best=null;const PREP=/^(in|im|nach|bei|beim|ort|adresse|treffpunkt|zu|zum)$/i;
+for(let i=0;i<W.length;i++)for(let L=3;L>=1;L--){if(i+L>W.length)continue;const n=onorm(W.slice(i,i+L).join(''));if(n.length<2)continue;
+ let hit=null,dist=9;for(const x of OIDX){if(Math.abs(x.n.length-n.length)>2)continue;const dd=x.n===n?0:lev(x.n,n);const tol=x.n.length<=5?0:x.n.length<=8?1:2;if(dd<=tol&&dd<dist){dist=dd;hit=x}}
+ if(!hit)continue;const prep=i>0&&PREP.test(W[i-1]);if((dist>0||ORTZ.has(hit.n))&&!prep)continue;
+ const sc=(prep?2:0)-dist+L*0.1;if(!best||sc>best.sc)best={i,len:L,o:hit.o,prep,sc};break}
+return best}
 function voiceParse(raw){raw=numWords(raw);let t=' '+raw.replace(/[,!?]+/g,' ').replace(/(\D)\.(?=\s|$)/g,'$1').replace(/\s+/g,' ')+' ';const T=today();let d=null,note='';
 const NUM={ein:1,eins:1,einen:1,einer:1,eine:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,zwanzig:20,'dreissig':30,'dreißig':30};
 const n=x=>{x=x.toLowerCase();return NUM[x]!=null?NUM[x]:parseInt(x,10)};const cut=re=>{t=t.replace(re,' ')};
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'],WD=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
-let m,rem=null,ort='';
+let m,rem=null,ort='',zt='';
 if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich |mit erinnerung |erinnerung )?(\S+) (tag|tage|tagen|woche|wochen|monat|monate|monaten) (?:vorher|vor her|davor|zuvor|früher|vorab|vor)(?: erinnern| erinnert| benachrichtigen)? /i)){const k=n(m[1]),u=m[2].toLowerCase();if(k>=0){rem=u.startsWith('tag')?k:u.startsWith('woche')?7*k:30*k;cut(m[0])}}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:am vortag|einen tag vorher|tag vorher) /i)){rem=1;cut(m[0])}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:eine woche vorher|woche vorher) /i)){rem=7;cut(m[0])}
 else if(m=t.match(/ (?:ohne erinnerung|keine erinnerung) /i)){rem=-1;cut(m[0])}
-if(m=t.match(/ um (\d{1,2})(?:[:.](\d{2}))?(?: uhr)? /i)){note='um '+m[1]+(m[2]?':'+m[2]:'')+' Uhr';cut(m[0])}
-else if(m=t.match(/ (\d{1,2}) uhr(?: (\d{1,2}))? /i)){note='um '+m[1]+(m[2]?':'+m[2].padStart(2,'0'):'')+' Uhr';cut(m[0])}
+{const T2=(h,mi)=>{h=+h;mi=+mi||0;if(h>=0&&h<24&&mi>=0&&mi<60)zt=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')};const pm=()=>{const x=t.match(/ (nachmittags?|abends?|am nachmittag|am abend|in der nacht) /i);if(x&&zt&&+zt.slice(0,2)<12){zt=String(+zt.slice(0,2)+12).padStart(2,'0')+zt.slice(2);cut(x[0])}else if(x&&!zt){}const y=t.match(/ (morgens|am morgen|früh|in der früh|vormittags|am vormittag|mittags|am mittag) /i);if(y&&zt)cut(y[0]);else if(!x&&zt){const h=+zt.slice(0,2);if(h>=1&&h<=6)zt=String(h+12)+zt.slice(2)}};
+if(m=t.match(/ (?:um )?(?:ca |circa |etwa )?halb (\d{1,2})(?: uhr)? /i)){T2((+m[1]+23)%24,30);cut(m[0])}
+else if(m=t.match(/ (?:um )?viertel nach (\d{1,2})(?: uhr)? /i)){T2(m[1],15);cut(m[0])}
+else if(m=t.match(/ (?:um )?viertel vor (\d{1,2})(?: uhr)? /i)){T2((+m[1]+23)%24,45);cut(m[0])}
+else if(m=t.match(/ (?:um )?(\d{1,2}) (?:minuten )?(nach|vor) (\d{1,2})(?: uhr)? /i)){const k=+m[1],h=+m[3];if(m[2].toLowerCase()==='nach')T2(h,k);else T2((h+23)%24,60-k);cut(m[0])}
+else if(m=t.match(/ um (\d{1,2})(?:[:.](\d{2}))?(?: uhr)?(?: (\d{1,2})(?= ))? /i)){T2(m[1],m[2]||m[3]);cut(m[0])}
+else if(m=t.match(/ (\d{1,2})(?:[:.](\d{2}))? uhr(?: (\d{1,2}))? /i)){T2(m[1],m[2]||m[3]);cut(m[0])}
+else if(m=t.match(/ (\d{1,2})[:](\d{2}) /)){T2(m[1],m[2]);cut(m[0])}
+pm()}
 if(m=t.match(/ übermorgen /i)){d=new Date(T);d.setDate(d.getDate()+2);cut(m[0])}
 else if(m=t.match(/ morgen /i)){d=new Date(T);d.setDate(d.getDate()+1);cut(m[0])}
 else if(m=t.match(/ heute /i)){d=new Date(T);cut(m[0])}
@@ -1788,24 +1808,28 @@ if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am |bis zum |zum )?(?:den )?(\\S+
 if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am )?(?:nächsten |kommenden )?('+WD.join('|')+') ','i')))){const w=WD.indexOf(m[1].toLowerCase());d=new Date(T);let k=(w-d.getDay()+7)%7;if(k===0)k=7;d.setDate(d.getDate()+k);cut(m[0])}
 if(!d&&(m=t.match(/ nächste woche /i))){d=new Date(T);d.setDate(d.getDate()+7);cut(m[0])}
 if(!d&&(m=t.match(/ (?:ende (?:des )?monats?|ende monat|monatsende) /i))){d=new Date(T.getFullYear(),T.getMonth()+1,0);cut(m[0])}
-{let om=t.match(/ (?:ort|adresse|treffpunkt) (.+?) $/i);if(om&&!t.slice(0,om.index).trim())om=t.match(/ (?:ort|adresse|treffpunkt) ((?:\S+ ){0,2}\S+) (?=\S)/i);if(!om)om=t.match(/ (?:in der|in den|in dem|bei der|bei dem|beim|in|im|bei) ((?!\d)\S+(?: \S+){0,2}) $/i);if(om){let o=om[1].trim().replace(/^(der|die|das|den|dem)\s+/i,'');if(o.length>1){ort=o.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');cut(om[0])}}}
+{const W=t.trim().split(' '),fo=findOrt(W);let om=t.match(/ (?:ort|adresse|treffpunkt) (.+?) $/i);if(om&&!t.slice(0,om.index).trim())om=t.match(/ (?:ort|adresse|treffpunkt) ((?:\S+ ){0,2}\S+) (?=\S)/i);if(om){let o=om[1].trim().replace(/^(der|die|das|den|dem)\s+/i,'');if(o.length>1){const OW=o.split(' '),f2=findOrt(['in',...OW]);if(f2){OW.splice(f2.i-1,f2.len,f2.o)}ort=OW.map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');cut(om[0])}}
+ else if(fo){const ph=t.match(/ (?:in der|in den|in dem|bei der|bei dem|beim|in|im|bei) ((?!\d)\S+(?: \S+){0,3}) $/i),cw=W.slice(fo.i,fo.i+fo.len).join(' ');
+  if(ph&&ph[1].endsWith(cw)&&ph[1]!==cw){let o=ph[1].slice(0,-cw.length).trim().replace(/^(der|die|das|den|dem)\s+/i,'');const sep=/ (in|im|bei|beim|in der)$/i.test(' '+o)?', ':' ';o=(' '+o).replace(/ (in der|in|im|bei|beim)$/i,'').trim();ort=(o?o.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')+sep:'')+fo.o;cut(ph[0])}
+  else{const pre=fo.prep?W.slice(0,fo.i-1):W.slice(0,fo.i);ort=fo.o;t=' '+[...pre,...W.slice(fo.i+fo.len)].join(' ')+' '}}
+ else{om=t.match(/ (?:in der|in den|in dem|bei der|bei dem|beim|in|im|bei) ((?!\d)\S+(?: \S+){0,2}) $/i);if(om){let o=om[1].trim().replace(/^(der|die|das|den|dem)\s+/i,'');if(o.length>1){ort=o.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');cut(om[0])}}}}
 for(let i=0;i<3;i++){cut(/ (bitte|erinnere mich|erinner mich|erinnerung|erinnere|mich|daran|dass ich|das ich|an das|ans|an den|an die|noch)(?= )/gi);t=' '+t.trim()+' ';cut(/^ (an|zu|zum|für|die|der|das|den) /i)}
 let title=t.replace(/\s+/g,' ').trim();for(let k=0;k<3;k++)title=title.replace(/^(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch)\s+/i,'').replace(/\s+(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch|vorher)$/i,'');title=title?title[0].toUpperCase()+title.slice(1):'';
-return {t:title,d:d?iso(d):'',n:note,rem,ort}}
+return {t:title,d:d?iso(d):'',n:note,rem,ort,zt}}
 const remLab=r=>r==null||r===0?'Erinnerung am Tag selbst':r<0?'ohne Erinnerung':r===1?'Erinnerung 1 Tag vorher':r%7===0&&r<30?'Erinnerung '+(r/7)+(r===7?' Woche':' Wochen')+' vorher':'Erinnerung '+r+' Tage vorher';
 /* Spracherkennung nur auf dem Gerät (Vosk, offline). Modell wird beim ersten Mal geladen und dann behalten. */
 let VOSK=null,VOSKP=null;
 function voskModel(){if(VOSK)return Promise.resolve(VOSK);if(!VOSKP)VOSKP=(async()=>{await loadJS('lib/vosk/vosk.js');VOSK=await window.Vosk.createModel(new URL('lib/vosk/model-de.tar.gz',location.href).href);return VOSK})().catch(e=>{VOSKP=null;throw e});return VOSKP}
 function voiceSheet(){
 const OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)&&window.WebAssembly),MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-size:15px">Sag zum Beispiel: «Morgen Zahnarzt um 10 Uhr in Bern, 1 Tag vorher erinnern».</p>
+sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-size:15px">Sag zum Beispiel: «Morgen um halb 3 Zahnarzt in Winterthur, 1 Tag vorher erinnern».</p>
 <div class="vo" id="vo"><button class="vo-orb" id="vo_mic" aria-label="Sprechen"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${OK?'Tippe auf das Mikrofon und sprich':'Tippe ins Feld und schreibe'}</div><button class="vo-x" id="vo_x" type="button">✕ Aufnahme abbrechen</button></div>
 <div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="2" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
 <p class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px"></p>
 <p class="note" style="margin-top:6px">🔒 Die Sprache wird nur hier auf deinem Handy erkannt. Nichts wird gesendet.</p>
 <button class="btn w" style="margin-top:10px" id="vo_ok">Weiter</button><button class="btn ghost w" style="margin-top:10px" id="vo_scan">Stattdessen scannen</button>`);
 const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st'),orb=q('#vo_mic'),bars=[...box.querySelectorAll('.vo-bars b')];let A=null,busy=false,abort=false;
-const prev=()=>{const r=voiceParse(ta.value);q('#vo_p').textContent=ta.value.trim()?(r.t||'(ohne Titel)')+' · '+(r.d?fmtD(r.d):'Datum fehlt noch')+(r.n?' · '+r.n:'')+(r.ort?' · 📍 '+r.ort:'')+' · '+remLab(r.rem):''};
+const prev=()=>{const r=voiceParse(ta.value);q('#vo_p').textContent=ta.value.trim()?(r.t||'(ohne Titel)')+' · '+(r.d?fmtD(r.d):'Datum fehlt noch')+(r.zt?' · '+r.zt+' Uhr':'')+(r.n?' · '+r.n:'')+(r.ort?' · 📍 '+r.ort:'')+' · '+remLab(r.rem):''};
 ta.oninput=prev;
 const lvl=v=>{box.style.setProperty('--lv',v.toFixed(3));orb.style.transform='scale('+(1.04+v*.28).toFixed(3)+')';bars.forEach((b,k)=>{b.style.height=(6+Math.min(30,v*(60+((k*37)%23))*(.6+Math.random()*.6))).toFixed(0)+'px'})};
 function stop(save){if(!A)return;const a=A;A=null;if(save==='x'){a.kill();ta.value=a.fin0;prev()}else try{a.rec.retrieveFinalResult()}catch(e){}setTimeout(()=>{try{a.proc.disconnect();a.src.disconnect()}catch(e){}a.stream.getTracks().forEach(t=>t.stop());try{a.ctx.close()}catch(e){}try{a.rec.remove()}catch(e){}
@@ -1825,10 +1849,10 @@ async function listen(){if(A){stop(true);return}if(busy)return;if(!OK){ta.focus(
  proc.onaudioprocess=e=>{try{rec.acceptWaveform(e.inputBuffer)}catch(x){}const d=e.inputBuffer.getChannelData(0);let s2=0;for(let k=0;k<d.length;k+=4)s2+=d[k]*d[k];const r=Math.min(1,Math.sqrt(s2/(d.length/4))*7);sm=sm*.6+r*.4;lvl(sm);
   if(A&&spoke&&Date.now()-last>1800)stop(true);if(A&&!spoke&&Date.now()-A.t0>9000)stop(false)};
  src.connect(proc);proc.connect(ctx.destination);A={ctx,stream,rec,src,proc,t0:Date.now(),fin0,kill:()=>{dead=true}};busy=false;box.classList.add('on');st.textContent='Ich höre zu … sprich jetzt'}
-const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}const r=voiceParse(ta.value);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,rem:r.rem==null?0:r.rem,cat:'Eigene',voice:1})};
+const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}const r=voiceParse(ta.value);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,zt:r.zt,rem:r.rem==null?0:r.rem,cat:'Eigene',voice:1})};
 const doSave=()=>{const r=voiceParse(ta.value),t=r.t||ta.value.trim();if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}
-if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,ort:r.ort,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
-const rm=r.rem==null?0:r.rem;S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,ort:r.ort,rep:'',rem:rm});close();S.tab='frist';save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
+if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,ort:r.ort,zt:r.zt,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
+const rm=r.rem==null?0:r.rem;S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,ort:r.ort,zt:r.zt,rep:'',rem:rm});close();S.tab='frist';save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
 orb.onclick=listen;q('#vo_x').onclick=()=>{if(A)stop('x');else if(busy){abort=true;box.classList.remove('load');st.textContent='Abgebrochen. Tippe aufs Mikrofon, um neu zu sprechen.'}};q('#vo_ok').onclick=()=>{stop(false);review()};
 q('#vo_scan').onclick=()=>{stop(false);close();S.tab='scan';save();render();window.scrollTo(0,0)};
 const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg')stop(false)});
@@ -1837,6 +1861,7 @@ function addFrist(c){c=c||{};const ed=!!c.id;
 sheet(`<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.voice?'<p class="s" style="margin:6px 0 0;font-size:15px">Das habe ich verstanden. Korrigiere, was nicht passt, und tippe auf «Eintragen».</p>':''}${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
 <div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo"></div>
 <div class="field"><label for="a_d">Datum</label><input type="date" id="a_d" value="${c.d||''}"></div>
+<div class="field"><label for="a_z">Uhrzeit (optional)</label><input type="time" id="a_z" value="${c.zt||''}"></div>
 <div class="field"><label for="a_o">Ort</label><input id="a_o" value="${esc(c.ort||'')}" placeholder="optional, z. B. Praxis Dr. Muster, Bern" autocomplete="off"></div>
 <div class="field"><label for="a_r">Wiederholen</label><select id="a_r"><option value="">Einmalig</option><option value="y" ${c.rep==='y'?'selected':''}>Jedes Jahr</option></select></div>
 <div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Familie','Arbeit','Eigene'].map(x=>`<option ${x===(c.cat||'Eigene')?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -1847,7 +1872,7 @@ sheet(`<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist
 const q=x=>layer.querySelector(x);q('#a_e').onchange=e=>{q('#a_ew').style.display=e.target.value==='c'?'block':'none';if(e.target.value==='c')q('#a_ec').focus()};const ab=q('#a_back');if(ab)ab.onclick=fristTpl;if(c.tpl)setTimeout(()=>{const el=q('#a_d');if(el)el.focus()},50);
 {const ag=layer.querySelector('#a_again');if(ag)ag.onclick=()=>voiceSheet()}q('#a_ok').onclick=()=>{const v=k=>q('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
 const e=v('e');let rem;if(e==='c'){rem=parseInt(v('ec'),10);if(!(rem>=0&&rem<=365)){toast('Bitte Anzahl Tage eingeben (0 bis 365)');return}}else if(e!=='')rem=+e;
-const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r'),rem,ort:v('o')};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});if(c.voice)S.tab='frist';save();close();render();if(c.voice)window.scrollTo(0,0);toast((c.voice?'Eingetragen · ':'Frist gespeichert · ')+(rem==null?'Erinnerung 7 und 1 Tag vorher':remLab(rem))+(rem!==-1&&!(S.push&&S.push.on)?' · Push unter Einstellungen einschalten':''))};
+const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r'),rem,ort:v('o'),zt:v('z')};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});if(c.voice)S.tab='frist';save();close();render();if(c.voice)window.scrollTo(0,0);toast((c.voice?'Eingetragen · ':'Frist gespeichert · ')+(rem==null?'Erinnerung 7 und 1 Tag vorher':remLab(rem))+(rem!==-1&&!(S.push&&S.push.on)?' · Push unter Einstellungen einschalten':''))};
 const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!==c.id);save();close();render();toast('Frist gelöscht')};
 }
 function fristEdit(id){const f=fristen(S.onb).find(x=>x.id===id);if(!f)return;
@@ -1888,8 +1913,8 @@ const e=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,
 const ymd=d=>d.replace(/-/g,'');const next=d=>{const x=parse(d);x.setDate(x.getDate()+1);return ymd(iso(x))};
 const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
 const ev=[];
-const add=(uid,d,title,desc,loc)=>ev.push(['BEGIN:VEVENT','UID:'+uid+'@swissliving','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+next(d),'SUMMARY:'+e(title),'DESCRIPTION:'+e(desc),...(loc?['LOCATION:'+e(loc)]:[]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(title),'TRIGGER:'+off,'END:VALARM','END:VEVENT'].join('\r\n'));
-if(sel.f)fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0).forEach(f=>add('f-'+f.id+'-'+f.d,f.d,f.t,f.n,f.ort));
+const add=(uid,d,title,desc,loc,zt)=>ev.push(['BEGIN:VEVENT','UID:'+uid+'@swissliving','DTSTAMP:'+stamp,...(zt?['DTSTART:'+ymd(d)+'T'+zt.replace(':','')+'00','DURATION:PT1H']:['DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+next(d)]),'SUMMARY:'+e(title),'DESCRIPTION:'+e(desc),...(loc?['LOCATION:'+e(loc)]:[]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(title),'TRIGGER:'+off,'END:VALARM','END:VEVENT'].join('\r\n'));
+if(sel.f)fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0).forEach(f=>add('f-'+f.id+'-'+f.d,f.d,f.t,f.n,f.ort,f.zt));
 if(sel.b)S.bills.filter(b=>!b.paid).forEach(b=>add('b-'+b.id,b.due,'Rechnung fällig: '+b.who+' '+chf(b.amt),(b.what||'')+(b.iban?'\nIBAN '+b.iban:'')+(b.ref?'\nReferenz '+b.ref:'')));
 if(!ev.length){toast('Keine Termine zum Exportieren');return}
 const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Organisierd//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Organisierd',...ev,'END:VCALENDAR'].join('\r\n');
@@ -1917,7 +1942,7 @@ const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+
 function pushPlan(){const P=[],now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
 S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:chf(b.amt)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:chf(b.amt)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
-if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{(f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)+(f.ort?' · '+f.ort:''),go:'f:'+f.id}))});
+if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{(f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)+(f.zt?', '+f.zt+' Uhr':'')+(f.ort?' · '+f.ort:''),go:'f:'+f.id}))});
 if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
 return P.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at).slice(0,280)}
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),4000)}
