@@ -1,4 +1,4 @@
-const C='sl-v91';
+const C='sl-v93';
 // Grosse Bibliotheken liegen in einem eigenen Speicher, der bei Updates bleibt.
 // Nur erhöhen, wenn sich eine Datei in lib/ oder fonts/ ändert.
 const LIB='sl-lib-1';
@@ -21,7 +21,8 @@ self.addEventListener('activate',e=>{e.waitUntil((async()=>{
  await self.clients.claim()})())});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);
  if(isLib(u)){e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(n=>{if(n.ok){const cp=n.clone();caches.open(LIB).then(c=>c.put(e.request,cp))}return n})));return}
- e.respondWith(fetch(e.request).then(r=>{if(r.ok&&u.origin===location.origin){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))))});
+ /* eigene Seiten am Browser-Zwischenspeicher vorbei holen, damit neue Versionen sofort ankommen */
+ e.respondWith((u.origin===location.origin?fetch(u.href,{cache:'no-cache'}):fetch(e.request)).then(r=>{if(r.ok&&u.origin===location.origin){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const go=(e.notification.data&&e.notification.data.go)||'';
  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{if(l.length){if(go)l[0].postMessage({go});return l[0].focus()}return self.clients.openWindow('./'+(go?'#go='+encodeURIComponent(go):''))}))});
 self.addEventListener('push',e=>{e.waitUntil((async()=>{let L=[];
