@@ -347,7 +347,7 @@ function toast(m,undo){document.querySelectorAll('.toast').forEach(x=>x.remove()
 
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
-const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)} · ${rel(f.d)}${f.ovr?' · <span class="pill">angepasst</span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)} · ${rel(f.d)}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?' · <span class="pill">angepasst</span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
 
 /* ---------- Onboarding ---------- */
 const OQ=[
@@ -1579,7 +1579,7 @@ const NUM={ein:1,eins:1,einen:1,einer:1,eine:1,zwei:2,drei:3,vier:4,'fünf':5,se
 const n=x=>{x=x.toLowerCase();return NUM[x]!=null?NUM[x]:parseInt(x,10)};const cut=re=>{t=t.replace(re,' ')};
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'],WD=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
 let m,rem=null;
-if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich |mit erinnerung |erinnerung )?(\S+) (tag|tage|tagen|woche|wochen|monat|monate|monaten) (?:vorher|davor|zuvor|früher|vorab)(?: erinnern)? /i)){const k=n(m[1]),u=m[2].toLowerCase();if(k>=0){rem=u.startsWith('tag')?k:u.startsWith('woche')?7*k:30*k;cut(m[0])}}
+if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich |mit erinnerung |erinnerung )?(\S+) (tag|tage|tagen|woche|wochen|monat|monate|monaten) (?:vorher|vor her|davor|zuvor|früher|vorab|vor)(?: erinnern| erinnert| benachrichtigen)? /i)){const k=n(m[1]),u=m[2].toLowerCase();if(k>=0){rem=u.startsWith('tag')?k:u.startsWith('woche')?7*k:30*k;cut(m[0])}}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:am vortag|einen tag vorher|tag vorher) /i)){rem=1;cut(m[0])}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:eine woche vorher|woche vorher) /i)){rem=7;cut(m[0])}
 else if(m=t.match(/ (?:ohne erinnerung|keine erinnerung) /i)){rem=-1;cut(m[0])}
@@ -1590,12 +1590,12 @@ else if(m=t.match(/ morgen /i)){d=new Date(T);d.setDate(d.getDate()+1);cut(m[0])
 else if(m=t.match(/ heute /i)){d=new Date(T);cut(m[0])}
 else if(m=t.match(/ in (\S+) (tag|tagen|woche|wochen|monat|monaten|jahr|jahren) /i)){const k=n(m[1]);if(k>0){d=new Date(T);m[2]=m[2].toLowerCase();if(m[2].startsWith('tag'))d.setDate(d.getDate()+k);else if(m[2].startsWith('woche'))d.setDate(d.getDate()+7*k);else if(m[2].startsWith('monat'))d.setMonth(d.getMonth()+k);else d.setFullYear(d.getFullYear()+k);cut(m[0])}}
 else if(m=t.match(/ (?:am |bis |bis am |bis zum |zum )?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})? /i)){const dd=+m[1],mm=+m[2];let yy=m[3]?+m[3]:null;if(yy&&yy<100)yy+=2000;if(dd>=1&&dd<=31&&mm>=1&&mm<=12){d=new Date(yy||T.getFullYear(),mm-1,dd);if(!yy&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}}
-if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am |bis zum |zum )?(?:den )?(\\S+?)\\.? ('+MON.join('|')+')(?: (\\d{4}))? ','i')))){const dd=n(m[1].replace(/(ten|sten|ter|ste|te)$/,'')),mm=MON.indexOf(m[2].toLowerCase());if(dd>=1&&dd<=31){d=new Date(m[3]?+m[3]:T.getFullYear(),mm,dd);if(!m[3]&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}}
+if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am |bis zum |zum )?(?:den )?(\\S+?)\\.? (?:(?:zum|im|des|den|der) )?('+MON.join('|')+')(?: (\\d{4}))? ','i')))){const dd=n(m[1].replace(/(ten|sten|ter|ste|te)$/,'')),mm=MON.indexOf(m[2].toLowerCase());if(dd>=1&&dd<=31){d=new Date(m[3]?+m[3]:T.getFullYear(),mm,dd);if(!m[3]&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}}
 if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am )?(?:nächsten |kommenden )?('+WD.join('|')+') ','i')))){const w=WD.indexOf(m[1].toLowerCase());d=new Date(T);let k=(w-d.getDay()+7)%7;if(k===0)k=7;d.setDate(d.getDate()+k);cut(m[0])}
 if(!d&&(m=t.match(/ nächste woche /i))){d=new Date(T);d.setDate(d.getDate()+7);cut(m[0])}
 if(!d&&(m=t.match(/ (?:ende (?:des )?monats?|ende monat|monatsende) /i))){d=new Date(T.getFullYear(),T.getMonth()+1,0);cut(m[0])}
 for(let i=0;i<3;i++){cut(/ (bitte|erinnere mich|erinner mich|erinnerung|erinnere|mich|daran|dass ich|das ich|an das|ans|an den|an die|noch)(?= )/gi);t=' '+t.trim()+' ';cut(/^ (an|zu|zum|für|die|der|das|den) /i)}
-let title=t.replace(/\s+/g,' ').trim();title=title?title[0].toUpperCase()+title.slice(1):'';
+let title=t.replace(/\s+/g,' ').trim();for(let k=0;k<3;k++)title=title.replace(/^(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch)\s+/i,'').replace(/\s+(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch|vorher)$/i,'');title=title?title[0].toUpperCase()+title.slice(1):'';
 return {t:title,d:d?iso(d):'',n:note,rem}}
 const remLab=r=>r==null||r===0?'Erinnerung am Tag selbst':r<0?'ohne Erinnerung':r===1?'Erinnerung 1 Tag vorher':r%7===0&&r<30?'Erinnerung '+(r/7)+(r===7?' Woche':' Wochen')+' vorher':'Erinnerung '+r+' Tage vorher';
 /* Spracherkennung nur auf dem Gerät (Vosk, offline). Modell wird beim ersten Mal geladen und dann behalten. */
@@ -1608,14 +1608,14 @@ sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-siz
 <div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="2" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
 <p class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px"></p>
 <p class="note" style="margin-top:6px">🔒 Die Sprache wird nur hier auf deinem Handy erkannt. Nichts wird gesendet.</p>
-<button class="btn w" style="margin-top:10px" id="vo_ok">Eintragen</button><button class="btn ghost w" style="margin-top:10px" id="vo_scan">Stattdessen scannen</button>`);
+<button class="btn w" style="margin-top:10px" id="vo_ok">Weiter</button><button class="btn ghost w" style="margin-top:10px" id="vo_scan">Stattdessen scannen</button>`);
 const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st'),orb=q('#vo_mic'),bars=[...box.querySelectorAll('.vo-bars b')];let A=null,busy=false;
 const prev=()=>{const r=voiceParse(ta.value);q('#vo_p').textContent=ta.value.trim()?(r.t||'(ohne Titel)')+' · '+(r.d?fmtD(r.d):'Datum fehlt noch')+(r.n?' · '+r.n:'')+' · '+remLab(r.rem):''};
 ta.oninput=prev;
 const lvl=v=>{box.style.setProperty('--lv',v.toFixed(3));orb.style.transform='scale('+(1.04+v*.28).toFixed(3)+')';bars.forEach((b,k)=>{b.style.height=(6+Math.min(30,v*(60+((k*37)%23))*(.6+Math.random()*.6))).toFixed(0)+'px'})};
 function stop(save){if(!A)return;const a=A;A=null;try{a.rec.retrieveFinalResult()}catch(e){}setTimeout(()=>{try{a.proc.disconnect();a.src.disconnect()}catch(e){}a.stream.getTracks().forEach(t=>t.stop());try{a.ctx.close()}catch(e){}try{a.rec.remove()}catch(e){}
  box.classList.remove('on');orb.style.transform='';bars.forEach(b=>b.style.height='');
- if(!layer.contains(ta))return;if(ta.value.trim()){const r=voiceParse(ta.value);if(r.d&&save){st.textContent='Wird eingetragen …';setTimeout(()=>{if(layer.contains(ta))doSave()},900)}else st.textContent=r.d?'Fertig. Tippe auf «Eintragen».':'Wann? Tippe aufs Mikrofon und sag das Datum dazu.'}else st.textContent='Nichts gehört. Tippe nochmals aufs Mikrofon.'},450)}
+ if(!layer.contains(ta))return;if(ta.value.trim()){const r=voiceParse(ta.value);if(save){st.textContent='Fertig. Bitte kurz kontrollieren …';setTimeout(()=>{if(layer.contains(ta))review()},700)}else st.textContent='Fertig. Tippe auf «Weiter».'}else st.textContent='Nichts gehört. Tippe nochmals aufs Mikrofon.'},450)}
 async function listen(){if(A){stop(true);return}if(busy)return;if(!OK){ta.focus();return}busy=true;
  const AC=window.AudioContext||window.webkitAudioContext;let ctx,stream,model;try{ctx=new AC()}catch(e){busy=false;ta.focus();return}
  if(!VOSK){st.textContent='Spracherkennung wird vorbereitet … (nur beim ersten Mal, ca. 45 MB)';box.classList.add('load')}
@@ -1630,15 +1630,16 @@ async function listen(){if(A){stop(true);return}if(busy)return;if(!OK){ta.focus(
  proc.onaudioprocess=e=>{try{rec.acceptWaveform(e.inputBuffer)}catch(x){}const d=e.inputBuffer.getChannelData(0);let s2=0;for(let k=0;k<d.length;k+=4)s2+=d[k]*d[k];const r=Math.min(1,Math.sqrt(s2/(d.length/4))*7);sm=sm*.6+r*.4;lvl(sm);
   if(A&&spoke&&Date.now()-last>1800)stop(true);if(A&&!spoke&&Date.now()-A.t0>9000)stop(false)};
  src.connect(proc);proc.connect(ctx.destination);A={ctx,stream,rec,src,proc,t0:Date.now()};busy=false;box.classList.add('on');st.textContent='Ich höre zu … sprich jetzt'}
+const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}const r=voiceParse(ta.value);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,rem:r.rem==null?0:r.rem,cat:'Eigene',voice:1})};
 const doSave=()=>{const r=voiceParse(ta.value),t=r.t||ta.value.trim();if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}
 if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
 const rm=r.rem==null?0:r.rem;S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,rep:'',rem:rm});close();S.tab='frist';save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
-orb.onclick=listen;q('#vo_ok').onclick=()=>{stop(false);doSave()};
+orb.onclick=listen;q('#vo_ok').onclick=()=>{stop(false);review()};
 q('#vo_scan').onclick=()=>{stop(false);close();S.tab='scan';save();render();window.scrollTo(0,0)};
 const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg')stop(false)});
 if(OK&&VOSK)setTimeout(listen,120);else if(OK)voskModel().catch(()=>{})}
 function addFrist(c){c=c||{};const ed=!!c.id;
-sheet(`<h2>${ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
+sheet(`<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.voice?'<p class="s" style="margin:6px 0 0;font-size:15px">Das habe ich verstanden. Korrigiere, was nicht passt, und tippe auf «Eintragen».</p>':''}${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
 <div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo"></div>
 <div class="field"><label for="a_d">Datum</label><input type="date" id="a_d" value="${c.d||''}"></div>
 <div class="field"><label for="a_r">Wiederholen</label><select id="a_r"><option value="">Einmalig</option><option value="y" ${c.rep==='y'?'selected':''}>Jedes Jahr</option></select></div>
@@ -1646,11 +1647,11 @@ sheet(`<h2>${ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.tpl?'<button c
 <div class="field"><label for="a_e">Erinnerung</label><select id="a_e">${(()=>{const R=[['','7 Tage und 1 Tag vorher'],['0','Am Tag selbst'],['1','1 Tag vorher'],['2','2 Tage vorher'],['3','3 Tage vorher'],['5','5 Tage vorher'],['7','1 Woche vorher'],['14','2 Wochen vorher'],['30','1 Monat vorher'],['-1','Keine Erinnerung']],cur=c.rem==null?'':String(c.rem),own=cur&&!R.some(r=>r[0]===cur);return R.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}</option>`).join('')+`<option value="c" ${own?'selected':''}>Eigene Anzahl Tage …</option>`})()}</select></div>
 <div class="field" id="a_ew" style="display:${c.rem!=null&&![0,1,2,3,5,7,14,30,-1].includes(c.rem)?'block':'none'}"><label for="a_ec">Wie viele Tage vorher?</label><input id="a_ec" type="number" inputmode="numeric" min="0" max="365" value="${c.rem!=null&&c.rem>=0?c.rem:''}" placeholder="z. B. 10"></div>
 <div class="field"><label for="a_n">Notiz</label><input id="a_n" value="${esc(c.n||'')}" placeholder="optional"></div></div>
-<button class="btn w" style="margin-top:14px" id="a_ok">Speichern</button>${ed?'<button class="btn ghost w" style="margin-top:10px" id="a_del">Frist löschen</button>':''}`);
+<button class="btn w" style="margin-top:14px" id="a_ok">${c.voice?'Eintragen':'Speichern'}</button>${c.voice?'<button class="btn ghost w" style="margin-top:10px" id="a_again">🎙️ Nochmals sprechen</button>':''}${ed?'<button class="btn ghost w" style="margin-top:10px" id="a_del">Frist löschen</button>':''}`);
 const q=x=>layer.querySelector(x);q('#a_e').onchange=e=>{q('#a_ew').style.display=e.target.value==='c'?'block':'none';if(e.target.value==='c')q('#a_ec').focus()};const ab=q('#a_back');if(ab)ab.onclick=fristTpl;if(c.tpl)setTimeout(()=>{const el=q('#a_d');if(el)el.focus()},50);
-q('#a_ok').onclick=()=>{const v=k=>q('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
+{const ag=layer.querySelector('#a_again');if(ag)ag.onclick=()=>voiceSheet()}q('#a_ok').onclick=()=>{const v=k=>q('#a_'+k).value.trim();if(!v('t')||!v('d')){toast('Bitte Titel und Datum eingeben');return}
 const e=v('e');let rem;if(e==='c'){rem=parseInt(v('ec'),10);if(!(rem>=0&&rem<=365)){toast('Bitte Anzahl Tage eingeben (0 bis 365)');return}}else if(e!=='')rem=+e;
-const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r'),rem};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});save();close();render();toast('Frist gespeichert')};
+const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r'),rem};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});if(c.voice)S.tab='frist';save();close();render();if(c.voice)window.scrollTo(0,0);toast((c.voice?'Eingetragen · ':'Frist gespeichert · ')+(rem==null?'Erinnerung 7 und 1 Tag vorher':remLab(rem))+(rem!==-1&&!(S.push&&S.push.on)?' · Push unter Einstellungen einschalten':''))};
 const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!==c.id);save();close();render();toast('Frist gelöscht')};
 }
 function fristEdit(id){const f=fristen(S.onb).find(x=>x.id===id);if(!f)return;
