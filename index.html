@@ -423,11 +423,24 @@ const ROLES={'Verwalten':'Sieht und bearbeitet alle Rechnungen und Fristen','Ans
 const MCOL=['#3b82f6','#e05297','#f59e0b','#10b981','#8b5cf6'];
 const mem=()=>S.members||(S.members=[{id:'me',name:'Du',role:'Verwalten',st:'aktiv'}]);
 const avatar=(m,i)=>`<span class="ic" style="background:${MCOL[i%MCOL.length]};color:#fff;font-weight:800;border-radius:50%">${esc(m.name.slice(0,1).toUpperCase())}</span>`;
+/* Vorschaubilder liegen in IndexedDB statt im kleinen localStorage (rund 5 MB). Im gespeicherten Zustand steht nur «th:<Kennung>». */
+const TH=new Map(),THOK=new Set(),THP=[];let thBusy=null,thGCd=0;
+const thHash=s=>{let a=0x811c9dc5,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0}return (a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
+function stParse(t){const x=JSON.parse(t,function(k,v){if((k==='thumb'||k==='_th')&&typeof v==='string'&&v.startsWith('th:')){THP.push(this);if(k==='thumb'){this._th=v;return undefined}}return v});if(THP.length)setTimeout(thResolve,0);return x}
+function stJSON(o){return JSON.stringify(o,function(k,v){if(k==='thumb'&&typeof v==='string'&&v.startsWith('data:')){let h=TH.get(v);if(!h){h=thHash(v);TH.set(v,h)}if(!THOK.has(h)){THOK.add(h);setTimeout(()=>idbPut('th_'+h,v).catch(()=>THOK.delete(h)),0)}return 'th:'+h}if(k==='_th'&&this.thumb)return undefined;return v})}
+function thResolve(){if(!THP.length)return thBusy;const L=THP.splice(0);thBusy=(async()=>{try{const db=await idb(),keys=[...new Set(L.map(o=>o._th).filter(Boolean))],got={};let ok=false;
+ await new Promise(res=>{const tx=db.transaction('files','readonly'),st=tx.objectStore('files');keys.forEach(r=>{const q=st.get('th_'+r.slice(3));q.onsuccess=()=>{if(q.result)got[r]=q.result}});tx.oncomplete=()=>{ok=true;res()};tx.onerror=tx.onabort=()=>res()});
+ if(!ok)return;let n=0;L.forEach(o=>{const r=o._th;if(!r)return;const v=got[r];if(v){TH.set(v,r.slice(3));THOK.add(r.slice(3));o.thumb=v;n++}delete o._th});
+ const busy=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);if(n&&!busy&&!layer.innerHTML)render()}catch(e){}})();
+ thBusy.then(()=>{if(!thGCd){thGCd=1;setTimeout(thGC,15000)}});return thBusy}
+/* nicht mehr gebrauchte Vorschaubilder entfernen (z. B. nach dem Löschen einer Rechnung) */
+async function thGC(){try{const used=new Set();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(KEY))continue;const t=localStorage.getItem(k)||'';for(const m of t.matchAll(/"(?:thumb|_th)":"th:([0-9a-z]+)"/g))used.add(m[1])}
+ const keys=await idbDo('readonly',s=>s.getAllKeys());const del=(keys||[]).filter(k=>typeof k==='string'&&k.startsWith('th_')&&!used.has(k.slice(3)));for(const k of del){await idbDel(k);THOK.delete(k.slice(3))}}catch(e){}}
 let S;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+try{S=stParse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.v)S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};
 let saveWarned=0;
-const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(userKey(),JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=1;setTimeout(()=>toast('Speichern fehlgeschlagen: Der Speicher ist voll. Mach eine Sicherung und lösche alte Belege.'),50)}}if(S.push&&S.push.on)schedPush()};
+const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(userKey(),stJSON(S))}catch(e){if(!saveWarned){saveWarned=1;setTimeout(()=>toast('Speichern fehlgeschlagen: Der Speicher ist voll. Mach eine Sicherung und lösche alte Belege.'),50)}}if(S.push&&S.push.on)schedPush()};
 applyTheme();
 const app=document.getElementById('app'),tabs=document.getElementById('tabs'),layer=document.getElementById('layer');
 
@@ -1842,7 +1855,7 @@ function dbxPwSheet(){const cur=localStorage.getItem(dbxSK()+'-pw');sheet(`<h2>S
 const q=x=>layer.querySelector(x);q('#dp_ok').onclick=()=>{const a=q('#dp').value,b=q('#dp2').value;if(a.length<8){toast('Mindestens 8 Zeichen');return}if(a!==b){toast('Passwörter stimmen nicht überein');return}localStorage.setItem(dbxSK()+'-pw',a);close();render();toast('Neue Sicherungen werden verschlüsselt')};
 const rm=q('#dp_rm');if(rm)rm.onclick=()=>{localStorage.removeItem(dbxSK()+'-pw');close();render();toast('Verschlüsselung aus')}}
 function dbxAuto(){if(!dbxTok()||S.dbxAuto===false||!navigator.onLine)return;const last=S.dbxLast?Date.parse(S.dbxLast):0;if(Date.now()-last>7*864e5)setTimeout(()=>dbxBackup(true),5000)}
-async function buildBackup(){const files={};let n=0,miss=0;
+async function buildBackup(){await thResolve();const files={};let n=0,miss=0;
 for(const k of fileKeys(S)){try{const b=await idbGet(k);if(b){files[k]=await blobToData(b);n++}else miss++}catch(e){miss++}}
 return {json:JSON.stringify({app:'swiss-living',v:2,exported:new Date().toISOString(),data:S,files}),n,miss}}
 /* Passwort für die Sicherung wählen (zweimal eingeben). null = abgebrochen, '' = ohne Passwort */
@@ -2280,7 +2293,7 @@ const times=[...new Set(P.map(x=>new Date(x.at).toISOString()))],h=times.join('|
 if(!force&&S.push.hash===h)return true;
 const c=await sbInit();if(!c)return false;const j=sub.toJSON();
 const {error}=await c.rpc('push_sync',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_times:times});if(error)throw error;
-S.push.hash=h;S.push.last=new Date().toISOString();localStorage.setItem(userKey(),JSON.stringify(S));return true}catch(e){console.warn('push',e);return false}}
+S.push.hash=h;S.push.last=new Date().toISOString();localStorage.setItem(userKey(),stJSON(S));return true}catch(e){console.warn('push',e);return false}}
 async function pushEnable(){if(isIOS()&&!standalone()){toast('Zuerst zum Home-Bildschirm hinzufügen');return}
 try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Mitteilungen wurden nicht erlaubt');render();return}
 const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
@@ -2307,11 +2320,11 @@ const authMode=()=>{try{return localStorage.getItem('sl-auth-mode')||''}catch(e)
 const setAuthMode=v=>{try{v?localStorage.setItem('sl-auth-mode',v):localStorage.removeItem('sl-auth-mode')}catch(e){}};
 async function sbInit(){if(sb||SB_URL.startsWith('__'))return sb;try{await loadJS('lib/supabase.js');sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}return sb}
 function userKey(){return USER?KEY+':'+USER.id:KEY}
-function loadLocal(){let x=null;try{x=JSON.parse(localStorage.getItem(userKey()))}catch(e){}return x&&x.v?x:{v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}}}
+function loadLocal(){let x=null;try{x=stParse(localStorage.getItem(userKey()))}catch(e){}return x&&x.v?x:{v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}}}
 async function afterLogin(user){
 USER=user;setAuthMode('account');try{localStorage.setItem('sl-last-user',user.id)}catch(e){}
 let local=loadLocal();
-if(!local.onb){let guest=null;try{guest=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(guest&&guest.onb&&!localStorage.getItem('sl-guest-taken')){local=guest;try{localStorage.setItem('sl-guest-taken','1')}catch(e){}}}
+if(!local.onb){let guest=null;try{guest=stParse(localStorage.getItem(KEY))}catch(e){}if(guest&&guest.onb&&!localStorage.getItem('sl-guest-taken')){local=guest;try{localStorage.setItem('sl-guest-taken','1')}catch(e){}}}
 {let nn='';try{nn=localStorage.getItem('sl-new-name')||'';localStorage.removeItem('sl-new-name')}catch(e){}if(nn&&!local.name)local.name=nn[0].toUpperCase()+nn.slice(1)}
 S=local;save();applyTheme();render();
 }
