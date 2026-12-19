@@ -1479,14 +1479,23 @@ function dbxAuto(){if(!dbxTok()||S.dbxAuto===false||!navigator.onLine)return;con
 async function buildBackup(){const files={};let n=0,miss=0;
 for(const k of fileKeys(S)){try{const b=await idbGet(k);if(b){files[k]=await blobToData(b);n++}else miss++}catch(e){miss++}}
 return {json:JSON.stringify({app:'swiss-living',v:2,exported:new Date().toISOString(),data:S,files}),n,miss}}
+/* Passwort für die Sicherung wählen (zweimal eingeben). null = abgebrochen, '' = ohne Passwort */
+function askNewPw(){return new Promise(res=>{sheet(`<h2>Sicherung verschlüsseln</h2><p style="margin:10px 0 14px">Die Sicherung wird hier auf dem Handy mit deinem Passwort verschlüsselt. Ohne Passwort kann sie niemand öffnen, auch wir nicht. <b>Merke dir das Passwort gut</b>, sonst lässt sich die Sicherung nicht mehr herstellen.</p>
+<div class="card"><div class="field"><label for="np_1">Passwort (mind. 6 Zeichen)</label><input id="np_1" type="password" autocomplete="new-password"></div><div class="field"><label for="np_2">Passwort wiederholen</label><input id="np_2" type="password" autocomplete="new-password"></div></div>
+<button class="btn w" style="margin-top:14px" id="np_ok">Verschlüsseln und sichern</button><button class="btn ghost w" style="margin-top:10px" id="np_no">Ohne Passwort sichern (nicht empfohlen)</button>`);
+const q=x=>layer.querySelector(x);setTimeout(()=>q('#np_1')&&q('#np_1').focus(),50);
+q('#np_ok').onclick=()=>{const a=q('#np_1').value,b=q('#np_2').value;if(a.length<6){toast('Bitte mindestens 6 Zeichen');return}if(a!==b){toast('Die Passwörter sind nicht gleich');return}res(a)};
+q('#np_no').onclick=()=>res('');layer.querySelector('#bg').addEventListener('click',e=>{if(e.target.id==='bg')res(null)})})}
 async function backupExport(){
-toast('Sicherung wird erstellt …');const {json,n,miss}=await buildBackup();
+const pw=await askNewPw();if(pw===null)return;
+sheet('<h2>Sicherung wird erstellt …</h2><p class="s" style="margin:10px 0 20px">Einen Moment, die Daten werden gepackt'+(pw?' und verschlüsselt':'')+'.</p>');
+const {json:raw,n,miss}=await buildBackup();const json=pw?await encJSON(raw,pw):raw;
 const blob=new Blob([json],{type:'application/json'});
 const name='organisierd-sicherung-'+iso(today())+'.json',file=new File([blob],name,{type:'application/json'});
 S.lastBackup=iso(today());save();
 const mb=(blob.size/1048576).toFixed(1);
 sheet(`<h2>Sicherung bereit</h2><p style="margin:10px 0 6px">${n} Datei${n===1?'':'en'} (Belege und Zahlungsnachweise) und alle Daten, zusammen ${mb} MB.${miss?` ${miss} ältere Belege waren nicht mehr auf dem Gerät.`:''}</p>
-<p class="s" style="margin:0 0 16px">Speichere die Datei an einem sicheren Ort, z. B. in iCloud Drive, Google Drive oder auf dem Computer. Sie ist nicht verschlüsselt: Gib sie nicht weiter.</p>
+<p class="s" style="margin:0 0 16px">${pw?'🔒 Die Datei ist mit deinem Passwort verschlüsselt. Du kannst sie ruhig in iCloud Drive, Google Drive oder auf dem Computer speichern.':'Die Datei ist <b>nicht verschlüsselt</b>. Speichere sie nur an einem sicheren Ort und gib sie nicht weiter.'}</p>
 ${navigator.canShare&&navigator.canShare({files:[file]})?'<button class="btn w" id="bx_sh">In Dateien / Cloud sichern</button>':''}<button class="btn alt w" style="margin-top:10px" id="bx_dl">Herunterladen</button><button class="btn ghost w" style="margin-top:10px" id="bx_x">Schliessen</button>`);
 const q=x=>layer.querySelector(x);const sh=q('#bx_sh');if(sh)sh.onclick=()=>navigator.share({files:[file],title:'Organisierd Sicherung'}).catch(()=>{});
 q('#bx_dl').onclick=()=>dl(blob,name);q('#bx_x').onclick=()=>{close();render()}}
