@@ -256,6 +256,9 @@ input,select,textarea{scroll-margin-bottom:90px}
 <nav class="tabs" id="tabs" hidden></nav>
 <div id="layer"></div>
 <script>
+/* Echte App (Android, Capacitor): gleiche Seite, aber Erinnerungen und Speichern laufen über das Handy */
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const capP=n=>NATIVE?(Capacitor.Plugins&&Capacitor.Plugins[n])||(Capacitor.registerPlugin&&Capacitor.registerPlugin(n))||null:null;
 {
 const KEY='swissliving-proto-v1';
 const MS=864e5;
@@ -1955,19 +1958,19 @@ ${HASCT?'<button class="btn alt w" style="margin-top:10px" id="pers_ct">Aus Kont
 <button class="btn w" style="margin-top:10px" id="ics">Kalenderdatei herunterladen</button>
 <p class="note" style="padding:8px 4px 0">Öffne die Datei auf dem Handy: Apple Kalender, Google Kalender und Outlook übernehmen alle Termine mit Erinnerung. Nach neuen Rechnungen einfach erneut herunterladen.</p></div>
 <div class="sec" id="s-erinn"><h2>Erinnerungen</h2><div class="card list">
-<div class="row"><span class="grow"><span class="t">Mitteilungen auf diesem Gerät</span><br><span class="s">${notif==='granted'?'Erlaubt. Du wirst beim Öffnen der App an fällige Rechnungen erinnert.':notif==='denied'?'Blockiert. In den Handy-Einstellungen erlauben.':notif==='unsupported'?'Auf dem iPhone zuerst die App zum Home-Bildschirm hinzufügen.':'Noch nicht erlaubt'}</span></span>${notif==='default'?'<button class="btn" style="min-height:40px;padding:0 12px;font-size:14px" id="nperm">Erlauben</button>':''}</div>
-${PUSH_READY?'':'<!--'}<div class="row"><span class="grow"><span class="t">Push-Erinnerungen</span><br><span class="s">${pushInfo()}</span></span>${S.push&&S.push.on?'<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" id="push_off">Ausschalten</button>':pushSupported()?'<button class="btn" style="min-height:40px;padding:0 12px;font-size:14px" id="push_on">Einschalten</button>':''}</div>
-${S.push&&S.push.on?'<button class="row" id="push_test"><span class="grow"><span class="t">Test-Erinnerung senden</span><br><span class="s">Kommt innerhalb von etwa 10 Minuten, auch wenn die App geschlossen ist</span></span><span class="chev">›</span></button>':''}${PUSH_READY?'':'-->'}
+${NATIVE?'<!--':''}<div class="row"><span class="grow"><span class="t">Mitteilungen auf diesem Gerät</span><br><span class="s">${notif==='granted'?'Erlaubt. Du wirst beim Öffnen der App an fällige Rechnungen erinnert.':notif==='denied'?'Blockiert. In den Handy-Einstellungen erlauben.':notif==='unsupported'?'Auf dem iPhone zuerst die App zum Home-Bildschirm hinzufügen.':'Noch nicht erlaubt'}</span></span>${notif==='default'?'<button class="btn" style="min-height:40px;padding:0 12px;font-size:14px" id="nperm">Erlauben</button>':''}</div>${NATIVE?'-->':''}
+${PUSH_READY?'':'<!--'}<div class="row"><span class="grow"><span class="t">${NATIVE?'Erinnerungen aufs Handy':'Push-Erinnerungen'}</span><br><span class="s">${pushInfo()}</span></span>${S.push&&S.push.on?'<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" id="push_off">Ausschalten</button>':pushSupported()?'<button class="btn" style="min-height:40px;padding:0 12px;font-size:14px" id="push_on">Einschalten</button>':''}</div>
+${S.push&&S.push.on?'<button class="row" id="push_test"><span class="grow"><span class="t">Test-Erinnerung senden</span><br><span class="s">'+(NATIVE?'Kommt in etwa einer Minute':'Kommt innerhalb von etwa 10 Minuten')+', auch wenn die App geschlossen ist</span></span><span class="chev">›</span></button>':''}${PUSH_READY?'':'-->'}
 <div class="row"><span class="grow t">Standard-Erinnerung neuer Rechnungen</span><select class="sel" id="defrem" style="width:auto;min-height:44px">${['3 Tage vorher','1 Tag vorher','Am Fälligkeitstag','Keine'].map(x=>`<option ${(S.defRem||'3 Tage vorher')===x?'selected':''}>${x}</option>`).join('')}</select></div></div></div>
 <div class="sec" id="s-sprache"><h2>Spracheingabe</h2><p class="s" style="margin:-6px 4px 10px">Die Sprache wird immer nur auf deinem Handy erkannt, auch ohne Internet. Nichts wird gesendet.</p><div class="card list">
 ${[['w','Genau (empfohlen)','Versteht besser. Einmal ca. 105 MB laden, am besten im WLAN. Nach dem Sprechen dauert es ein paar Sekunden.'],['vosk','Schnell','Zeigt den Text schon beim Sprechen. Kleiner (ca. 45 MB), versteht aber weniger gut.']].map(([k,l,h])=>`<label class="row" style="cursor:pointer"><input type="radio" name="asr" value="${k}" ${(S.asr==='vosk')===(k==='vosk')?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--red)"><span class="grow"><span class="t">${l}</span><br><span class="s">${h}</span></span></label>`).join('')}
 <div class="row"><span class="grow"><span class="t">Gelernte Wörter</span><br><span class="s">${Object.keys(S.vfix||{}).length?Object.keys(S.vfix).length+(Object.keys(S.vfix).length===1?' Korrektur':' Korrekturen')+' gemerkt. Wenn du ein falsch erkanntes Wort änderst, merkt sich die App das.':'Noch keine. Wenn du ein falsch erkanntes Wort änderst, merkt sich die App das.'}</span></span>${Object.keys(S.vfix||{}).length?'<button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" id="vfix_clr">Vergessen</button>':''}</div></div></div>
-<div class="sec" id="s-vollbild"><h2>Vollbild</h2><div class="card list">
+${NATIVE?'':`<div class="sec" id="s-vollbild"><h2>Vollbild</h2><div class="card list">
 <div class="row"><span class="grow"><span class="t">Im Browser automatisch Vollbild</span><br><span class="s">${standalone()?'Läuft bereits als App vom Home-Bildschirm.':fsCan()?'Beim ersten Tippen wechselt die App ins Vollbild.':'Dieser Browser erlaubt kein Vollbild für Webseiten (z. B. Safari auf dem iPhone). Nutze «Zum Home-Bildschirm».'}</span></span>${fsCan()&&!standalone()?`<input type="checkbox" id="fs_auto" ${S.fsAuto!==false?'checked':''} style="width:24px;height:24px;accent-color:var(--red)" aria-label="Automatisch Vollbild">`:''}</div>
 ${fsCan()&&!standalone()?'<button class="row" id="fs_now"><span class="grow t">Jetzt Vollbild</span><span class="chev">›</span></button>':''}
 ${installEvt?'<button class="row" id="inst"><span class="grow"><span class="t">Als App installieren</span><br><span class="s">Eigenes Symbol auf dem Home-Bildschirm, öffnet immer im Vollbild</span></span><span class="chev">›</span></button>':''}
 ${isIOS()&&!standalone()?'<div class="row"><span class="grow"><span class="t">iPhone: echtes Vollbild</span><br><span class="s">In Safari unten auf «Teilen» tippen, dann «Zum Home-Bildschirm». Danach die App über das neue Symbol öffnen.</span></span></div>':''}
-</div></div>
+</div></div>`}
 <div class="sec" id="s-design"><h2>Design-Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a,l])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Hell')}"><span style="${l?'box-shadow:inset 0 0 0 1px #d1d1d6':''}"><i style="background:${l?'#f2f2f7':h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
 <label class="pick" for="ph">Eigene Hauptfarbe<input type="color" id="ph" value="${(S.theme||{}).head||'#0d5c63'}"></label><label class="pick" for="pa">Eigene Akzentfarbe<input type="color" id="pa" value="${(S.theme||{}).acc||'#e8553a'}"></label></div></div>
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
@@ -1999,7 +2002,7 @@ app.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>member(b.dataset.mem
 ['f','b'].forEach(k=>q('#cal_'+k).onchange=e=>{S.calSel={...(S.calSel||{f:1,b:1}),[k]:e.target.checked?1:0};save()});
 q('#cal_r').onchange=e=>{S.calR=e.target.value;save()};
 q('#ics').onclick=()=>downloadICS();
-const pon=q('#push_on');if(pon)pon.onclick=pushEnable;const pof=q('#push_off');if(pof)pof.onclick=pushDisable;const pt=q('#push_test');if(pt)pt.onclick=()=>{S.push.test=Date.now()+60e3;save();pushSync(true).then(ok=>toast(ok?'Test geplant. Du kannst die App jetzt schliessen.':'Senden nicht möglich, bitte Internet prüfen'))};
+const pon=q('#push_on');if(pon)pon.onclick=pushEnable;const pof=q('#push_off');if(pof)pof.onclick=pushDisable;const pt=q('#push_test');if(pt)pt.onclick=()=>{S.push.test=Date.now()+60e3;save();pushSync(true).then(ok=>toast(ok?'Test geplant. Du kannst die App jetzt schliessen.':NATIVE?'Planen nicht möglich. Sind Mitteilungen erlaubt?':'Senden nicht möglich, bitte Internet prüfen'))};
 const fa_=q('#fs_auto');if(fa_)fa_.onchange=e=>{S.fsAuto=e.target.checked;save()};const fn_=q('#fs_now');if(fn_)fn_.onclick=()=>fsEnter(true);const in_=q('#inst');if(in_)in_.onclick=async()=>{const e=installEvt;installEvt=null;try{await e.prompt();await e.userChoice}catch(x){}render()};
 const np=q('#nperm');if(np)np.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render();checkReminders(true)};
 q('#defrem').onchange=e=>{S.defRem=e.target.value;save()};
@@ -2098,7 +2101,10 @@ sheet(`<h2>Sicherung importieren?</h2><p style="margin:12px 0 18px">Sicherung vo
 layer.querySelector('#no').onclick=close;
 layer.querySelector('#yes').onclick=async()=>{let ok=0;for(const [k,d] of Object.entries(F)){try{const b=await (await fetch(d)).blob();await idbPut(k,b);ok++}catch(e){}}
 S=j.data;applyTheme();save();close();render();toast(n?`Sicherung importiert, ${ok} von ${n} Dateien`:'Sicherung importiert')}}
-function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function natSave(blob,name){const FS=capP('Filesystem'),SH=capP('Share');if(!FS||!SH){toast('Speichern nicht möglich');return}
+try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
+const w=await FS.writeFile({path:String(name).replace(/[\\/:*?"<>|]/g,'_'),data:b64,directory:'CACHE'});await SH.share({title:name,files:[w.uri],dialogTitle:'Speichern oder teilen'})}catch(e){const m=String(e&&e.message||e);if(!/cancel|abgebrochen/i.test(m))toast('Speichern nicht möglich: '+m)}}
+function dl(blob,name){if(NATIVE){natSave(blob,name);return}const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function member(id){
 const m=id?mem().find(x=>x.id===id):null;
 sheet(`<h2>${m?'Person bearbeiten':'Person hinzufügen'}</h2>
@@ -2502,14 +2508,15 @@ let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 const fsCan=()=>!/iphone|ipod/i.test(navigator.userAgent)&&!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 async function fsEnter(manual){if(fsOn()||!fsCan())return;const el=document.documentElement;try{await (el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen())}catch(e){if(manual)toast('Vollbild nicht möglich')}}
-document.addEventListener('click',()=>{if(S&&S.fsAuto!==false&&!standalone()&&!(typeof isIOS==='function'&&isIOS()))fsEnter(false)},{capture:true});
+document.addEventListener('click',()=>{if(!NATIVE&&S&&S.fsAuto!==false&&!standalone()&&!(typeof isIOS==='function'&&isIOS()))fsEnter(false)},{capture:true});
 /* ---------- Push-Erinnerungen ---------- */
 const VAPID_PUB='BCSMWCrKMRD0L73s8kRPpxFlrnd42y2TE6iZCXHdXEP46At2OTHD9xS46JssB2wLSIigcmwMOYir2KCFYk016vw';
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const PUSH_READY=true;
-const pushSupported=()=>PUSH_READY&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-function pushInfo(){if(S.push&&S.push.on)return 'Aktiv. Du bekommst Mitteilungen vor Fristen und fälligen Rechnungen, auch wenn die App zu ist.'+(S.push.last?' Zuletzt abgeglichen: '+fmtD(S.push.last.slice(0,10))+'.':'');
+const pushSupported=()=>NATIVE?!!capP('LocalNotifications'):PUSH_READY&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function pushInfo(){if(NATIVE)return S.push&&S.push.on?'Aktiv. Das Handy erinnert dich selbst vor Fristen und fälligen Rechnungen, auch ohne Internet und wenn die App zu ist.':'Das Handy erinnert dich selbst vor Fristen und Rechnungen, auch ohne Internet. Nichts wird gesendet.';
+if(S.push&&S.push.on)return 'Aktiv. Du bekommst Mitteilungen vor Fristen und fälligen Rechnungen, auch wenn die App zu ist.'+(S.push.last?' Zuletzt abgeglichen: '+fmtD(S.push.last.slice(0,10))+'.':'');
 if(isIOS()&&!standalone())return 'Auf dem iPhone: Zuerst im Safari «Teilen › Zum Home-Bildschirm» wählen und die App von dort öffnen.';
 if(!pushSupported())return 'Dieser Browser unterstützt keine Push-Mitteilungen.';
 return 'Mitteilungen vor Fristen und Rechnungen, auch wenn die App geschlossen ist. Gratis.'}
@@ -2521,7 +2528,15 @@ if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{(f.rem==null?[7,1]:
 if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
 return P.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at).slice(0,280)}
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),4000)}
-async function pushSync(force){if(!S.push||!S.push.on||!pushSupported())return false;
+/* Echte App: Erinnerungen plant das Handy selbst (kein Server, funktioniert offline) */
+async function natSync(force){const LN=capP('LocalNotifications');if(!LN)return false;
+try{const pm=await LN.checkPermissions();if(pm.display!=='granted')return false;
+const P=pushPlan().slice(0,200),h=P.map(x=>x.at+'|'+x.title+'|'+x.body+'|'+(x.go||'')).join('\n');
+if(!force&&S.push.hash===h)return true;
+const pend=await LN.getPending();if(pend&&pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+if(P.length)await LN.schedule({notifications:P.map((x,i)=>({id:i+1,title:x.title,body:x.body,schedule:{at:new Date(x.at),allowWhileIdle:true},extra:{go:x.go||'h'},smallIcon:'ic_stat_organisierd'}))});
+S.push.hash=h;S.push.last=new Date().toISOString();localStorage.setItem(userKey(),stJSON(S));return true}catch(e){console.warn('erinnerungen',e);return false}}
+async function pushSync(force){if(!S.push||!S.push.on||!pushSupported())return false;if(NATIVE)return natSync(force);
 try{const P=pushPlan();await idbPut('__reminders',P);
 const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(!sub){S.push.on=false;save();return false}
 const times=[...new Set(P.map(x=>new Date(x.at).toISOString()))],h=times.join('|')+sub.endpoint;
@@ -2529,11 +2544,15 @@ if(!force&&S.push.hash===h)return true;
 const c=await sbInit();if(!c)return false;const j=sub.toJSON();
 const {error}=await c.rpc('push_sync',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_times:times});if(error)throw error;
 S.push.hash=h;S.push.last=new Date().toISOString();localStorage.setItem(userKey(),stJSON(S));return true}catch(e){console.warn('push',e);return false}}
-async function pushEnable(){if(isIOS()&&!standalone()){toast('Zuerst zum Home-Bildschirm hinzufügen');return}
+async function pushEnable(){if(NATIVE){const LN=capP('LocalNotifications');try{let pm=await LN.checkPermissions();if(pm.display!=='granted')pm=await LN.requestPermissions();
+if(pm.display!=='granted'){toast('Mitteilungen nicht erlaubt. In den Handy-Einstellungen bei Organisierd erlauben.');render();return}
+S.push={on:true};save();const ok=await natSync(true);render();toast(ok?'Erinnerungen aktiv':'Einschalten nicht möglich')}catch(e){toast('Einschalten nicht möglich: '+(e.message||e))}return}
+if(isIOS()&&!standalone()){toast('Zuerst zum Home-Bildschirm hinzufügen');return}
 try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Mitteilungen wurden nicht erlaubt');render();return}
 const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
 S.push={on:true};save();const ok=await pushSync(true);render();toast(ok?'Push-Erinnerungen aktiv':'Aktiviert, Abgleich folgt sobald Internet da ist')}catch(e){toast('Einschalten nicht möglich: '+(e.message||e))}}
-async function pushDisable(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){const c=await sbInit();if(c)await c.rpc('push_unsub',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}
+async function pushDisable(){if(NATIVE){try{const LN=capP('LocalNotifications'),pend=await LN.getPending();if(pend&&pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))})}catch(e){}S.push={on:false};save();render();toast('Erinnerungen aus');return}
+try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){const c=await sbInit();if(c)await c.rpc('push_unsub',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}
 S.push={on:false};save();idbDel('__reminders');render();toast('Push-Erinnerungen aus')}
 async function checkReminders(force){
 if(!('Notification' in window)||Notification.permission!=='granted'||!S.onb)return;
@@ -2691,6 +2710,7 @@ if(k==='b'){const b=S.bills.find(x=>x.id===id);S.tab='bills';if(b)S.bf=b.paid?'b
 if(k==='f'){S.tab='frist';save();render();window.scrollTo(0,0);if(fristen(S.onb,true).some(f=>f.id===id))fristView(id);return}
 S.tab='home';save();render();window.scrollTo(0,0)}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go){pendGo=e.data.go;goPending()}});
+if(NATIVE){const LN=capP('LocalNotifications');if(LN&&LN.addListener)LN.addListener('localNotificationActionPerformed',a=>{const g=a&&a.notification&&a.notification.extra&&a.notification.extra.go;if(g){pendGo=g;goPending()}})}
 function render(){
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){onboarding();return}
@@ -2756,15 +2776,16 @@ const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
 });
 render();
 dbxHandleRedirect();bootAuth();setTimeout(()=>{try{if(S&&S.onb)dbxAuto()}catch(e){}},8000);
-if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Updates: beim Zurückkehren in die App nach neuer Version fragen und neu laden, sobald sie da ist (nicht mitten in einer Eingabe) */
-if('serviceWorker' in navigator&&window.isSecureContext){const had=!!navigator.serviceWorker.controller;let rl=false;
+if(!NATIVE&&'serviceWorker' in navigator&&window.isSecureContext){const had=!!navigator.serviceWorker.controller;let rl=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;const go=()=>{if(layer.innerHTML||document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){setTimeout(go,3000);return}location.reload()};go()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})})}
 /* Versionsnummer in den Einstellungen (zum Prüfen, ob das Handy die neuste Version hat) */
-function showVer(){const el=document.getElementById('appver');if(!el||!window.caches)return;caches.keys().then(k=>{const v=k.filter(x=>/^sl-v\d+$/.test(x)).map(x=>+x.slice(4)).sort((a,b)=>b-a)[0];if(v&&el.isConnected)el.textContent='Version '+v}).catch(()=>{})}
+function showVer(){const el=document.getElementById('appver');if(el&&NATIVE){fetch('sw.js').then(r=>r.text()).then(t=>{const m=t.match(/sl-v(\d+)/);if(m&&el.isConnected)el.textContent='Android-App, Version '+m[1]}).catch(()=>{});return}if(!el||!window.caches)return;caches.keys().then(k=>{const v=k.filter(x=>/^sl-v\d+$/.test(x)).map(x=>+x.slice(4)).sort((a,b)=>b-a)[0];if(v&&el.isConnected)el.textContent='Version '+v}).catch(()=>{})}
 new MutationObserver(()=>{micFields(layer)}).observe(layer,{childList:true,subtree:true});new MutationObserver(()=>{micFields(app)}).observe(app,{childList:true});new MutationObserver(()=>{const el=document.getElementById('appver');if(el&&!el.textContent)showVer()}).observe(app,{childList:true});showVer();
 setTimeout(()=>checkReminders(false),1500);
+if(NATIVE){setTimeout(()=>{if(S&&S.push&&S.push.on)pushSync(false)},2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.push&&S.push.on)pushSync(false)})}
 }
 </script>
 </body>

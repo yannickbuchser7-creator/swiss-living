@@ -1,0 +1,14 @@
+{
+  "appId": "ch.organisierd.app",
+  "appName": "Organisierd",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f9f4f1"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#d52b1e",
+      "smallIcon": "ic_stat_organisierd"
+    }
+  }
+}
