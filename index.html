@@ -2075,13 +2075,21 @@ let VOSK=null,VOSKP=null;
 /* Genaue Spracherkennung (Whisper, lokal im Worker). Fällt auf Vosk zurück, wenn das Handy es nicht kann. */
 let WH=null,WHP=null,WHPROG=null,WFAIL=0;const WHCB={};
 const useW=()=>S.asr!=='vosk'&&!WFAIL&&typeof Worker!=='undefined'&&!!window.WebAssembly;
-function whisperW(){if(WH)return Promise.resolve(WH);if(WHP)return WHP;WHP=new Promise((ok,no)=>{let w;try{w=new Worker('lib/whisper/asr-worker.js',{type:'module'})}catch(e){no(e);return}const L={};
+function whisperW(){if(WH)return Promise.resolve(WH);if(WHP)return WHP;WHP=new Promise((ok,no)=>{let w;try{w=new Worker('lib/whisper/asr-worker-2.js',{type:'module'})}catch(e){no(e);return}const L={};
  w.onmessage=e=>{const m=e.data;if(m.t==='ready'){WH=w;ok(w)}else if(m.t==='prog'){L[m.f]=[m.l,m.n];const a=Object.values(L),tot=a.reduce((s,x)=>s+(x[1]||0),0);if(WHPROG&&tot)WHPROG(Math.min(1,a.reduce((s,x)=>s+x[0],0)/Math.max(tot,1e8)))}
   else if(m.t==='err'&&!m.id&&!WH){no(new Error(m.e))}else if(m.id&&WHCB[m.id]){const cb=WHCB[m.id];delete WHCB[m.id];cb(m)}};
  w.onerror=e=>{if(!WH){e.preventDefault&&e.preventDefault();no(new Error('worker'))}};w.postMessage({t:'load'})});WHP.catch(()=>{WHP=null});return WHP}
-function whisperText(a){return whisperW().then(w=>new Promise((ok,no)=>{const id='a'+Date.now()+Math.random().toString(36).slice(2,6);WHCB[id]=m=>m.t==='text'?ok(m.text):no(new Error(m.e));w.postMessage({t:'asr',id,a},[a.buffer])}))}
+function whisperText(a){const pr=vPrompt();return whisperW().then(w=>new Promise((ok,no)=>{const id='a'+Date.now()+Math.random().toString(36).slice(2,6);WHCB[id]=m=>{if(m.t!=='text'){no(new Error(m.e));return}let x=m.text;
+ /* Bei Stille gibt Whisper manchmal nur die Wortliste zurück: dann nichts übernehmen */const n=onorm(x);if(n.length>12&&onorm(pr).includes(n))x='';ok(x)};w.postMessage({t:'asr',id,a,p:pr},[a.buffer])}))}
+/* Wortliste für Whisper: zuerst deine Personen, Orte und Korrekturen, dann typische Wörter für Erinnerungen und Schweizer Admin-Begriffe. Bleibt auf dem Handy. */
+const VWORDS='Zahnarzt, Hausarzt, Augenarzt, Frauenarzt, Kinderarzt, Dentalhygiene, Physio, Coiffeur, Tierarzt, Apotheke, Elternabend, Sitzung, Besprechung, Vorstellungsgespräch, Abendessen, Mittagessen, Znacht, Zmittag, Apéro, Geburtstag, Hochzeit, Training, Fussball, Probe, Kita, Schule, Steuererklärung, Steueramt, Krankenkasse, Franchise, Prämienverbilligung, Serafe, Säule 3a, Pensionskasse, AHV, MFK, Vignette, Halbtax, GA, Mietvertrag, Kündigung, Nebenkosten, Hausrat, Haftpflicht, Rechnung, QR-Rechnung, TWINT, Post, Paket abholen, Gemeinde, Passbüro, Identitätskarte, Zügeln, Wohnungsabgabe, Velo, Garage, Reifenwechsel, Service';
+const VTIME='Morgen um 10 Uhr, übermorgen, nächsten Montag, am 3. Januar um halb drei, um Viertel nach 9, 1 Tag vorher erinnern, jeden Dienstag.';
+const VORTE='Zürich, Bern, Basel, Luzern, St. Gallen, Winterthur, Aarau, Baden, Zug, Thun, Biel, Chur, Schaffhausen, Frauenfeld, Wädenswil, Rapperswil, Dübendorf, Uster, Olten, Solothurn, Burgdorf, Langenthal, Sursee';
+function vPrompt(){const uniq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(x=>x&&x.length<40))];
+ const P=uniq((S.people||[]).map(p=>p.name)).slice(0,25),O=uniq([...(S.places||[]).map(o=>String(o).split(',')[0]),...(S.people||[]).map(p=>String(p.adr||'').split(',').pop().replace(/\d{4}/,'').trim())]).slice(0,15),F=uniq(Object.values(S.vfix||{})).slice(-15);
+ return [P.length?'Termin mit '+P.join(', ')+'.':'',O.length?'Orte: '+O.join(', ')+'.':'',F.length?F.join(', ')+'.':'',VTIME,'Erinnerung: '+VWORDS+'.','Orte: '+(S.onb&&S.onb.kanton?S.onb.kanton+', ':'')+VORTE+'.'].filter(Boolean).join(' ')}
 /* Whisper erfindet bei Stille manchmal Sätze wie «Untertitel im Auftrag des ZDF» */
-function wClean(x){x=String(x||'').replace(/[\[(][^\])]*[\])]/g,' ').replace(/[«»"„“]/g,' ').replace(/\s+/g,' ').trim();if(/untertitel|amara\.org|im auftrag des|vielen dank f(ü|u)rs? (zuschauen|zuhören)|danke f(ü|u)rs zuschauen|copyright|^\W*$/i.test(x))return '';return x.replace(/[.…]+$/,'')}
+function wClean(x){x=String(x||'').replace(/(\S.{2,40}?)(?:[\s,.]+\1){2,}/gi,'$1').replace(/[\[(][^\])]*[\])]/g,' ').replace(/[«»"„“]/g,' ').replace(/\s+/g,' ').trim();if(/untertitel|amara\.org|im auftrag des|vielen dank f(ü|u)rs? (zuschauen|zuhören)|danke f(ü|u)rs zuschauen|copyright|^\W*$/i.test(x))return '';return x.replace(/[.…]+$/,'')}
 async function to16k(ch,sr){const pad=Math.round(sr*.4),n=ch.reduce((s,c)=>s+c.length,0)+2*pad,a=new Float32Array(n);let o=pad;ch.forEach(c=>{a.set(c,o);o+=c.length});if(sr===16000)return a;
  const len=Math.round(n*16000/sr),oc=new OfflineAudioContext(1,len,16000),b=oc.createBuffer(1,n,sr);b.copyToChannel(a,0);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();const r=await oc.startRendering();return r.getChannelData(0).slice()}
 /* Aufnahme mit Pausen-Erkennung: endet nach kurzer Stille, nach 9 s ohne Sprache oder nach 30 s */
