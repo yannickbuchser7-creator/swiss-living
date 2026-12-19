@@ -480,8 +480,8 @@ function heroSheet(k){const open=S.bills.filter(b=>!b.paid),F=fristen(S.onb).fil
  const FF=(k==='week'?F.filter(f=>days(f.d)>=0&&days(f.d)<=7):k==='m30'?F.filter(f=>days(f.d)<=30):[]).sort(by);
  const T={over:'Überfällig',week:'Diese Woche',m30:'Fristen in 30 Tagen'}[k];
  sheet(`<h2>${T}</h2><p class="s" style="margin:6px 0 12px">${k==='week'?'Rechnungen, Termine und Fristen der nächsten 7 Tage':k==='over'?'Offene Rechnungen, deren Fälligkeit vorbei ist':'Alle Termine und Fristen der nächsten 30 Tage'}</p>
- ${B.length?`<h3 class="s" style="margin:4px 4px 6px;font-weight:700">Rechnungen</h3><div class="card list">${B.map(billRow).join('')}</div>`:''}
- ${FF.length?`<h3 class="s" style="margin:14px 4px 6px;font-weight:700">Termine und Fristen</h3><div class="card list">${FF.map(f=>fristRow(f)).join('')}</div>`:''}
+ ${k==='over'?(B.length?`<div class="card list">${B.map(billRow).join('')}</div>`:''):(()=>{/* nach Tagen gruppiert: Wochen- bzw. 30-Tage-Ansicht */const G={};B.forEach(b=>(G[b.due]=G[b.due]||[]).push(billRow(b)));FF.forEach(f=>(G[f.d]=G[f.d]||[]).push(fristRow(f)));
+  const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];return Object.keys(G).sort().map(d=>{const x=parse(d),n=days(d);return `<h3 class="s" style="margin:14px 4px 6px;font-weight:700${n===0?';color:var(--red)':''}">${n===0?'Heute':n===1?'Morgen':WD[x.getDay()]}, ${x.getDate()}. ${MONL[x.getMonth()]}</h3><div class="card list">${G[d].join('')}</div>`}).join('')})()}
  ${!B.length&&!FF.length?`<p class="empty">${k==='over'?'Nichts überfällig. 👍':'Nichts geplant.'}</p>`:''}`);
  layer.querySelector('.sheet').addEventListener('click',e=>{if(e.target.closest('a'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();heroSheet(k);if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
   const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
