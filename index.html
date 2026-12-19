@@ -1947,6 +1947,20 @@ const e=v('e');let rem;if(e==='c'){rem=parseInt(v('ec'),10);if(!(rem>=0&&rem<=36
 const rec={t:v('t'),d:v('d'),cat:v('c'),n:v('n'),rep:v('r'),rem,ort:v('o'),zt:v('z'),wer:v('w')};S.custom=S.custom||[];if(ed)Object.assign(S.custom.find(x=>x.id===c.id),rec);else S.custom.push({id:'c'+Date.now(),...rec});if(c.voice)S.tab='frist';save();close();render();if(c.voice)window.scrollTo(0,0);toast((c.voice?'Eingetragen · ':'Frist gespeichert · ')+(rem==null?'Erinnerung 7 und 1 Tag vorher':remLab(rem))+(rem!==-1&&!(S.push&&S.push.on)?' · Push unter Einstellungen einschalten':''));askPerson(rec.wer)};
 const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!==c.id);save();close();render();toast('Frist gelöscht')};
 }
+/* Anzeige eines eigenen Termins: alles auf einen Blick, Ort und Adresse der Person führen zu Google Maps */
+const personOf=n=>{n=String(n||'').trim().toLowerCase();if(!n)return null;const P=S.people||[];return P.find(p=>p.name.toLowerCase()===n)||P.find(p=>p.name.toLowerCase().split(' ')[0]===n.split(' ')[0])||null};
+const mapA=a=>`<a href="${mapsUrl(a)}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="${esc(a)} in Google Maps öffnen">📍 ${esc(a)}</a>`;
+function fristView(id){const f=fristen(S.onb,1).find(x=>x.id===id);if(!f)return;const c=(S.custom||[]).find(x=>x.id===f.cid);if(!c){fristEdit(id);return}
+const d=!!S.done[f.id],p=personOf(f.wer),rem=f.rem==null?'7 und 1 Tag vorher':f.rem<0?'keine':f.rem===0?'am Tag selbst':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher';
+const L=(k,v)=>`<div class="fv-r" style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="s" style="min-width:86px">${k}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${v}</span></div>`;
+const pc=f.wer?`<div class="card" style="margin-top:12px;padding:14px"><div style="display:flex;align-items:center;gap:12px"><span class="ic" style="font-size:20px">👤</span><div style="flex:1;min-width:0"><b>${esc(p?p.name:f.wer)}</b>${p?'':'<br><span class="s">Nicht unter «Meine Personen» gespeichert</span>'}</div>${p?`<button class="btn alt" id="fv_p" style="padding:8px 12px">Kontakt</button>`:''}</div>
+${p&&p.adr?`<div style="margin-top:10px">${mapA(p.adr)}</div>`:''}${p&&(p.tel||p.mail)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${p.tel?`<a class="btn alt" style="padding:8px 12px;text-decoration:none" href="tel:${esc(p.tel.replace(/[^+\d]/g,''))}">📞 Anrufen</a>`:''}${p.mail?`<a class="btn alt" style="padding:8px 12px;text-decoration:none" href="mailto:${esc(p.mail)}">✉️ E-Mail</a>`:''}</div>`:''}
+${p?'':`<button class="btn alt w" style="margin-top:10px" id="fv_sp">Als Person speichern</button>`}</div>`:'';
+sheet(`<style>.fv-r:last-child{border-bottom:0!important}</style><h2>${esc(f.t)}</h2><p class="s" style="margin:6px 0 12px">${esc(f.cat)}${c.rep==='y'?' · jährlich':''}${d?' · erledigt':''}</p>
+<div class="card" style="padding:2px 14px">${L('Datum',fmtD(f.d)+' · '+rel(f.d))}${f.zt?L('Uhrzeit',esc(f.zt)+' Uhr'):''}${f.ort?L('Ort',mapA(f.ort)):''}${f.wer?L('Mit wem',esc(p?p.name:f.wer)):''}${L('Erinnerung',rem)}${c.n?L('Notiz',esc(c.n)):''}</div>${pc}
+<button class="btn w" style="margin-top:14px" id="fv_e">Bearbeiten</button><button class="btn ghost w" style="margin-top:10px" id="fv_d">${d?'Wieder offen':'Erledigt'}</button>`);
+const q=k=>layer.querySelector(k);q('#fv_e').onclick=()=>addFrist(c);q('#fv_d').onclick=()=>{S.done[f.id]=!d;save();close();render();if(!d)toast('Erledigt',()=>{S.done[f.id]=false;save();render()})};
+const bp=q('#fv_p');if(bp)bp.onclick=()=>persSheet(p);const sp=q('#fv_sp');if(sp)sp.onclick=()=>persSheet({name:f.wer})}
 function fristEdit(id){const f=fristen(S.onb).find(x=>x.id===id);if(!f)return;
 if(f.own){addFrist((S.custom||[]).find(x=>x.id===f.cid));return}
 if(f.life){lifeSheet(f.life[0]);return}
@@ -2185,7 +2199,7 @@ addEventListener('hashchange',()=>{readGo();goPending()});
 function goPending(){if(!pendGo||!S||!S.onb||tabs.hidden)return;const g=pendGo;pendGo='';setTimeout(()=>openTarget(g),60)}
 function openTarget(g){const k=g.slice(0,1),id=g.slice(2);
 if(k==='b'){const b=S.bills.find(x=>x.id===id);S.tab='bills';if(b)S.bf=b.paid?'bezahlt':'offen';save();render();window.scrollTo(0,0);if(!b){toast('Diese Rechnung gibt es nicht mehr');return}if(b.paid)openBill(id);else payBill(b);return}
-if(k==='f'){S.tab='frist';save();render();window.scrollTo(0,0);if(fristen(S.onb,true).some(f=>f.id===id))fristEdit(id);return}
+if(k==='f'){S.tab='frist';save();render();window.scrollTo(0,0);if(fristen(S.onb,true).some(f=>f.id===id))fristView(id);return}
 S.tab='home';save();render();window.scrollTo(0,0)}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go){pendGo=e.data.go;goPending()}});
 function render(){
@@ -2238,7 +2252,7 @@ tabs.addEventListener('contextmenu',e=>{if(!e.target.closest('[data-tab="scan"]'
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
-const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristEdit(fe.dataset.fe);return}
+const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristView(fe.dataset.fe);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
 const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===py.dataset.pay);if(bb)payBill(bb);return}
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
