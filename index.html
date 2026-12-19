@@ -1280,7 +1280,7 @@ const BKW=[
 ['Steuern (Raten / Rechnung)',/steueramt|steuerverwaltung|kantonale steuer|gemeindesteuer/],
 ['Internet & TV',/init7|quickline|\bupc\b|teleboy|iway|green\.ch/],
 ['Säule 3a',/säule 3a|saeule 3a|\b3a\b|vorsorgekonto|viac|frankly|finpension/],
-['Bankgebühren',/kontoführung|kontofuehrung|bankgebühr|spesen|gebühr paket|jahresgebühr karte|kartengebühr|preis bankpaket/],
+['Bankgebühren',/kontoführung|kontofuehrung|bankgebühr|spesen|gebühr paket|jahresgebühr karte|kartengebühr|bankpaket/],
 ['Kreditkarte',/kreditkarte|cornèrcard|cornercard|viseca|swisscard|cembra|mastercard abrechnung|visa abrechnung/],
 ['__skip',/übertrag|uebertrag|kontoübertrag|eigenüberweisung|zwischen eigenen konten|bargeldbezug|bancomat|geldautomat|atm\b|postomat/]
 ];
@@ -1308,19 +1308,46 @@ const out=[];N.forEach(e=>{const amt=parseFloat(g(e,'Amt'));if(!amt)return;const
  const us=tx.map(x=>g(x,'RmtInf/Ustrd')||g(x,'AddtlTxInf')).filter(Boolean)[0]||'';const t=[nm,us,g(e,'AddtlNtryInf')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);
  if(tx.length>1&&dbit){tx.forEach(x=>{const a=parseFloat(g(x,'Amt')||g(x,'AmtDtls/TxAmt/Amt'));const n=g(x,'RltdPties/Cdtr/Nm')||g(x,'RltdPties/Cdtr/Pty/Nm')||t;if(a)out.push({d:dt,a:-a,t:(n+' '+(g(x,'RmtInf/Ustrd')||'')).trim().slice(0,140)})});return}
  out.push({d:dt,a:dbit?-amt:amt,t})});return out}
+async function bkPDF(f){await loadJS(LIB.pdfw);await loadJS(LIB.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
+const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+const isD=s=>/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(s),isA=s=>/^-?\d{1,3}(?:['’ ]?\d{3})*[.,]\d{2}-?$/.test(s);
+const out=[];let col=null,cur=null,prevSaldo=null;
+const push=()=>{if(cur&&cur.a)out.push({d:cur.d,a:cur.a,t:cur.t.replace(/\s+/g,' ').trim().slice(0,140)});cur=null};
+for(let p=1;p<=Math.min(doc.numPages,40);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+ const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width||0}));
+ /* in Zeilen gruppieren */
+ its.sort((a,b)=>b.y-a.y||a.x-b.x);const rows=[];its.forEach(i=>{const r=rows.find(r=>Math.abs(r.y-i.y)<3);if(r)r.it.push(i);else rows.push({y:i.y,it:[i]})});
+ rows.forEach(r=>{r.it.sort((a,b)=>a.x-b.x);
+  /* Wörter, die pdf.js trennt, zusammenfügen: Beträge können in Stücken kommen */
+  const m=[];r.it.forEach(i=>{const l=m[m.length-1];if(l&&i.x-(l.x+l.w)<2.5&&/[\d'’.,-]$/.test(l.s)&&/^[\d'’.,-]/.test(i.s)){l.s+=i.s;l.w=i.x+i.w-l.x}else m.push({...i})});r.it=m;
+  const low=r.it.map(i=>i.s.toLowerCase()).join(' ');
+  if(/(belastung|lastschrift|debit|soll)/.test(low)&&/(gutschrift|credit|haben)/.test(low)){col={};r.it.forEach(i=>{const s=i.s.toLowerCase(),c=i.x+i.w/2;if(/belastung|lastschrift|debit|soll/.test(s))col.deb=c;else if(/gutschrift|credit|haben/.test(s))col.cred=c;else if(/saldo/.test(s))col.sal=c});return}
+  const first=r.it[0];if(!first)return;
+  const amts=r.it.filter(i=>isA(i.s)),txt=r.it.filter(i=>!isA(i.s)&&!isD(i.s)).map(i=>i.s).join(' ');
+  if(isD(first.s)){push();if(/^(saldo|anfangssaldo|schlusssaldo|übertrag|uebertrag|kontostand|total)/i.test(txt.trim())){const sv=amts.length?bkNum(amts[amts.length-1].s):NaN;if(!isNaN(sv))prevSaldo=sv;return}
+   cur={d:bkDate(first.s),a:0,t:txt};
+   if(amts.length){if(col&&(col.deb||col.cred)){let deb=null,cred=null,sal=null;amts.forEach(a=>{const c=a.x+a.w/2,ds=[['deb',col.deb],['cred',col.cred],['sal',col.sal]].filter(z=>z[1]!=null).map(z=>[z[0],Math.abs(z[1]-c)]).sort((p,q)=>p[1]-q[1]);const k=ds[0][0],v=Math.abs(bkNum(a.s));if(k==='deb')deb=v;else if(k==='cred')cred=v;else sal=v});
+     if(deb)cur.a=-deb;else if(cred)cur.a=cred;if(sal!=null)prevSaldo=sal}
+    else{const v=Math.abs(bkNum(amts[0].s));if(amts.length>=2){const sal=bkNum(amts[amts.length-1].s);if(prevSaldo!=null)cur.a=sal<prevSaldo?-v:v;else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v;prevSaldo=sal}else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v}}
+   if(!cur.d)cur=null;return}
+  /* Folgezeile ohne Datum: Text gehört zur letzten Buchung */
+  if(cur&&txt&&!amts.length&&cur.t.length<140&&!/^(seite|page|ubs switzerland|kontoauszug|iban|übertrag|total)/i.test(txt))cur.t+=' '+txt;
+  else if(cur&&!cur.a&&amts.length&&col){const a=amts[0],c=a.x+a.w/2,v=Math.abs(bkNum(a.s));cur.a=col.cred!=null&&Math.abs(col.cred-c)<Math.abs((col.deb??1e9)-c)?v:-v}});
+ push()}
+push();return out}
 async function bankRead(files){const all=[];let bad=[];
-for(const f of files){const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
+for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){let r=null;try{r=await bkPDF(f)}catch(e){}if(r&&r.length)all.push(...r);else bad.push(f.name);continue}const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
  const r=/^\s*</.test(txt.replace(/^\uFEFF/,''))?bkCamt(txt):bkCSV(txt);if(r&&r.length)all.push(...r);else bad.push(f.name)}
 const seen=new Set(),L=all.filter(x=>{const k=x.d+'|'+x.a+'|'+x.t;if(seen.has(k))return false;seen.add(k);return true}).map((x,i)=>({...x,id:'k'+i,c:x.a<0?bkCat(x.t):''}));
 return {L,bad}}
 function bankStart(){sheet(`<h2>Bankauszug auswerten</h2><p class="s" style="margin:6px 0 12px;font-size:15px">Die App liest deinen Kontoauszug, ordnet die Ausgaben Kategorien zu und zeigt, wie viel du pro Monat ungefähr ausgibst. Das kannst du als Richtwert ins Budget übernehmen.</p>
-<div class="card" style="padding:14px 16px"><b>So holst du den Auszug</b><ol class="s" style="margin:8px 0 0 18px;font-size:15px;line-height:1.5"><li>Im E-Banking deiner Bank das Konto öffnen</li><li>Bewegungen der letzten 1 bis 3 Monate wählen</li><li>Exportieren als <b>CSV</b> oder <b>camt.053 (XML)</b></li></ol><p class="s" style="margin-top:8px">PDF-Auszüge gehen leider nicht, weil jede Bank sie anders gestaltet.</p></div>
+<div class="card" style="padding:14px 16px"><b>So holst du den Auszug</b><ol class="s" style="margin:8px 0 0 18px;font-size:15px;line-height:1.5"><li>Im E-Banking deiner Bank das Konto öffnen</li><li>Bewegungen der letzten 1 bis 3 Monate wählen</li><li>Exportieren als <b>CSV</b> oder <b>camt.053 (XML)</b>. Geht das nicht, nimm den <b>PDF-Kontoauszug</b>.</li></ol><p class="s" style="margin-top:8px">PDF klappt bei Auszügen mit Spalten wie «Belastung» und «Gutschrift» (z. B. UBS). Bitte danach kurz kontrollieren.</p></div>
 <p class="note" style="margin-top:10px">🔒 Die Datei wird nur hier auf deinem Handy gelesen. Nichts wird gesendet, und die einzelnen Buchungen werden nicht gespeichert.</p>
-<input type="file" id="bk_f" accept=".csv,.txt,.xml,text/csv,text/plain,application/xml,text/xml" multiple hidden>
+<input type="file" id="bk_f" accept=".csv,.txt,.xml,.pdf,text/csv,text/plain,application/xml,text/xml,application/pdf" multiple hidden>
 <button class="btn w" style="margin-top:12px" id="bk_go">Datei auswählen</button><p id="bk_m" class="note" role="alert" style="margin-top:8px"></p>`);
 const f=layer.querySelector('#bk_f');layer.querySelector('#bk_go').onclick=()=>f.click();
 f.onchange=async()=>{if(!f.files.length)return;const m=layer.querySelector('#bk_m');m.textContent='Wird gelesen …';try{const r=await bankRead([...f.files]);
- if(!r.L.some(x=>x.a<0)){m.textContent='In dieser Datei habe ich keine Ausgaben gefunden. Exportiere die Kontobewegungen als CSV oder camt.053 und versuche es nochmals.';return}
+ if(!r.L.some(x=>x.a<0)){m.textContent='In dieser Datei habe ich keine Ausgaben gefunden. Versuche es mit dem Export als CSV oder camt.053.';return}
  BANK={L:r.L,bad:r.bad,open:''};close();S.tab='budget';render();window.scrollTo(0,0)}catch(e){m.textContent='Die Datei konnte nicht gelesen werden.'}}}
 function budgetBank(){const out=BANK.L.filter(x=>x.a<0&&x.c!=='__skip');const ds=BANK.L.map(x=>x.d).sort(),d0=ds[0],d1=ds[ds.length-1];
 const span=Math.max(1,(parse(d1)-parse(d0))/864e5+1),months=Math.max(1,Math.round(span/30.4*2)/2);
