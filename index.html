@@ -366,6 +366,10 @@ return b.map(x=>({iban:'CH44 3199 9123 0008 8901 2',ref:'21 00000 00003 13947 14
 /* Persönlicher Fristenkalender aus den Onboarding-Angaben */
 /* Geprüfte Fristen (Stand 14.12.2026). Steuern: Frist für Unselbstständige, Steuerjahr 2026 (Einreichen 2027). p=Datum steht auf dem Formular */
 const SRC_TAX={l:'Übersicht aller Kantone (taxolution.ch), Stand Dez. 2026',u:'https://www.taxolution.ch/swiss-tax-guide/switzerland-tax-deadlines-2026/'};
+const SRC_AGPAY={l:'Stadt Baden, Steuerzahlung (Kanton Aargau)',u:'https://www.baden.ch/de/home/leben-wohnen/leben/finanzen-steuern/steuerzahlung.html/103'};
+const SRC_AGPV={l:'Stadt Baden, Prämienverbilligung (Kanton Aargau)',u:'https://www.baden.ch/de/home/leben-wohnen/leben/soziales/praemienverbilligung-krankenkasse.html/673'};
+const SRC_VOTE={l:'admin.ch, Abstimmungstermine',u:'https://www.admin.ch/de/abstimmungstermine'};
+const SRC_WAHL={l:'ch.ch, Wahlen 2027',u:'https://www.ch.ch/de/abstimmungen-und-wahlen/abstimmungs-und-wahlkalender'};
 const SRC_BAG={l:'BAG Faktenblatt Versichererwechsel',u:'https://www.bag.admin.ch/dam/de/sd-web/jOFDKmdfSsFS/PG26-FB-Versichererwechsel_DE.pdf'};
 const SRC_3A={l:'UBS, Maximalbetrag Säule 3a 2027',u:'https://www.ubs.com/ch/de/help/pension/maximal-contribution-2027.html'};
 const TAXF={'Aargau':[3,31,'Bis 30. Juni ohne Gesuch, keine Mahnung.'],'Appenzell Ausserrhoden':[3,31,'Erste Fristverlängerung gratis, danach CHF 25.',1],'Appenzell Innerrhoden':[4,30,'Verlängerung gratis bis 30. November, mit Begründung.'],'Basel-Landschaft':[3,31,'2 Monate automatisch gratis, danach CHF 40 pro Gesuch.'],'Basel-Stadt':[3,31,'Online gratis bis 30. September verlängern.'],'Bern':[3,15,'Erste Verlängerung bis 15. Juli online gratis.'],'Freiburg':[3,31,'Fristverlängerung kostet CHF 20 pro Stufe.',1],'Genf':[3,31,'Fristverlängerung kostenpflichtig (CHF 20 bis 60).'],'Glarus':[3,31,'Online gratis bis 31. Dezember verlängern.',1],'Graubünden':[3,31,'Gratis bis 30. September, wenn bis 20. Mai beantragt.'],'Jura':[2,28,'Eine Verlängerung bis 31. Oktober möglich.'],'Luzern':[3,31,'Online gratis bis 31. August verlängern.',1],'Neuenburg':[2,20,'Gratis bis 30. April verlängern, danach kostenpflichtig.',1],'Nidwalden':[3,31,'Gratis bis 31. Dezember verlängern.'],'Obwalden':[4,30,'Online gratis bis 31. Dezember verlängern.'],'Schaffhausen':[3,31,'Online gratis bis 30. November verlängern.'],'Schwyz':[3,31,'Gratis bis 31. Dezember verlängern (eTax.SZ).'],'Solothurn':[3,31,'Gratis bis 31. Juli verlängern.'],'St. Gallen':[3,31,'Verlängerung nur, wenn fällige Rechnungen bezahlt sind.',1],'Tessin':[4,30,'Verlängerung online, mit Begründung.'],'Thurgau':[4,30,'Gratis bis 30. September, über die Gemeinde.'],'Uri':[3,31,'Verlängerung online nach Erhalt des Zugangsbriefs.'],'Waadt':[3,15,'Gratis Verlängerung bis 30. September (e-Délai, Gesuch 16. Mai bis 30. Juni).'],'Wallis':[3,31,'Verlängerung kostet CHF 20.'],'Zug':[4,30,'Online gratis bis 31. Dezember verlängern.'],'Zürich':[3,31,'Gratis bis höchstens 30. November, über das Gemeindesteueramt.']};
@@ -380,13 +384,13 @@ function serOcc(c,all,ser){const st=parse(c.d),T=today(),from=new Date(T.getFull
   if(end&&d>end||d>to)break;if(c.rep==='wd'&&(d.getDay()===0||d.getDay()===6))continue;const s1=iso(d);if(sk.includes(s1)||d<from)continue;
   const id=c.id+'_'+s1;if(ser){out.push(s1);continue}if(S.done[id]){if(all)out.push(s1);continue}out.push(s1);break}
  return out}
-const YFIX=/^(f3a|fbel|fst|fkkn|fkkk|fkkf|fref|fvig|frs|frw|fp3a)$/;
+const YFIX=/^(f3a|fbel|fst|fkkn|fkkk|fkkf|fref|fref6|fref9|fref12|fvig|frs|frw|fp3a|fagst|fagdb|fagpv)$/;
 function fristen(o,all,ser){
 const y=today().getFullYear();
 const tf=TAXF[o.kanton];
 const d3a=nextDate(12,31),y3a=+d3a.slice(0,4),m3a=MAX3A[y3a];
 const L=[
-{id:'f3a',cat:'Vorsorge',t:'Säule 3a einzahlen',d:d3a,n:`Die Gutschrift muss im laufenden Jahr erfolgen, viele Banken haben einen früheren Annahmeschluss. ${m3a?`Maximalbetrag ${y3a} mit Pensionskasse: CHF ${m3a.toLocaleString('de-CH').replace(/’/g,"'")}.`:'Maximalbetrag beim BSV prüfen.'}`,src:m3a?(y3a===2027?SRC_3A:{l:'UBS, Maximalbetrag Säule 3a',u:'https://www.ubs.com/ch/de/services/pension/pillar-3/maximal-contribution.html'}):null,ok:!!m3a},
+{id:'f3a',cat:'Vorsorge',t:'Säule 3a einzahlen',d:d3a,n:`Die Gutschrift muss im laufenden Jahr erfolgen, viele Banken haben einen früheren Annahmeschluss. ${m3a?`Maximalbetrag ${y3a} mit Pensionskasse: CHF ${m3a.toLocaleString('de-CH').replace(/’/g,"'")}.`:'Maximalbetrag beim BSV prüfen.'} Seit 2026 kannst du Lücken ab 2025 nachzahlen, wenn das laufende Jahr voll ist.`,src:m3a?(y3a===2027?SRC_3A:{l:'UBS, Maximalbetrag Säule 3a',u:'https://www.ubs.com/ch/de/services/pension/pillar-3/maximal-contribution.html'}):null,ok:!!m3a},
 {id:'fbel',cat:'Steuern',t:'Belege für die Steuererklärung sammeln',d:nextDate(2,15),n:'Lohnausweis, 3a-Bescheinigung, Krankheitskosten, Spenden, Weiterbildung.',ex:true},
 {id:'fst',cat:'Steuern',t:'Steuererklärung einreichen',d:tf?nextDate(tf[0],tf[1]):nextDate(3,31),n:tf?`Kanton ${o.kanton}, Unselbstständige${tf[3]?' (massgebend ist das Datum auf deinem Formular)':''}. ${tf[2]} Verbindlich ist immer das Datum auf deiner Steuererklärung.`:'Kanton unbekannt. Verbindlich ist das Datum auf deiner Steuererklärung.',src:tf?SRC_TAX:null,ok:!!tf&&!tf[3],ex:!tf},
 {id:'fkkn',cat:'Krankenkasse',t:'Neue Prämien: Mitteilung der Krankenkasse',d:nextDate(10,31),n:'Die Kasse muss dir die neue Prämie bis spätestens 31. Oktober mitteilen. Danach vergleichen und entscheiden.',src:SRC_BAG,ok:true},
@@ -399,8 +403,14 @@ const D=S.docs||{};
 (S.custom||[]).forEach(c=>{if(c.rep&&c.rep!=='y'){serOcc(c,all,ser).forEach(d=>L.push({id:c.id+'_'+d,cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+' · '+repLab(c),own:true,ser:1,rem:c.rem,ort:c.ort,zt:c.zt,wer:c.wer}));return}let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true,rem:c.rem,ort:c.ort,zt:c.zt,wer:c.wer})});
 L.push(...lifeFristen());
 if(o.wohnen==='Miete'){
-L.push({id:'fref',cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(3,2),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich. Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true});
+[['fref',3,2],['fref6',6,1],['fref9',9,1],['fref12',12,1]].forEach(([id,m,d])=>L.push({id,cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(m,d),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich (März, Juni, September, Dezember). Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true}));
 }
+if(o.kanton==='Aargau'){
+L.push({id:'fagdb',cat:'Steuern',t:'Direkte Bundessteuer (provisorisch) bezahlen',d:nextDate(3,31),n:'Im Aargau kommt die provisorische Rechnung im Februar, zahlbar bis Ende März. Unter CHF 300 gibt es keine provisorische Rechnung.',src:SRC_AGPAY,ok:true});
+L.push({id:'fagst',cat:'Steuern',t:'Provisorische Kantons- und Gemeindesteuern bezahlen',d:nextDate(10,31),n:'Im Aargau bis 31. Oktober des Steuerjahres. Danach wird ohne Mahnung Verzugszins verrechnet.',src:SRC_AGPAY,ok:true});
+L.push({id:'fagpv',cat:'Krankenkasse',t:'Prämienverbilligung fürs nächste Jahr beantragen',d:nextDate(12,31),n:'Im Aargau ab September möglich, Frist 31. Dezember (SVA Aargau).',src:SRC_AGPV,ok:true});
+}
+[['fvote270228','2027-02-28','Eidgenössische Abstimmung',SRC_VOTE],['fwahl271024','2027-10-24','National- und Ständeratswahlen',SRC_WAHL]].forEach(([id,d,t,src])=>{if(days(d)>=-1)L.push({id,cat:'Staat',t,d,n:'Für Stimmberechtigte. Die Unterlagen kommen per Post, brieflich abstimmen geht bis einige Tage vorher.',src,ok:true})});
 if(o.auto){
 L.push({id:'fvig',cat:'Fahrzeug',t:`Autobahnvignette ${new Date(parse(nextDate(1,31))).getFullYear()}`,d:nextDate(1,31),n:'Die Vignette des Vorjahres gilt bis 31. Januar.'});
 L.push({id:'frs',cat:'Fahrzeug',t:'Sommerreifen montieren',d:nextDate(4,10),n:'Faustregel «von O bis O»: Oktober bis Ostern Winterreifen.',ex:true});
@@ -1153,6 +1163,198 @@ auto:{t:'Erstes Auto',ic:'Fahrzeug',dl:'Übernahme',items:[
 {t:'Verkehrssteuer einplanen',n:'Kantonal verschieden, kommt per Rechnung vom Strassenverkehrsamt.',o:30},
 {t:'Budget: Benzin, Service, Parkieren, Leasing eintragen',o:0},
 {t:'MFK-Termine im Blick behalten',n:'Das Strassenverkehrsamt lädt ein.',o:365}]}};
+/* Weitere Checklisten (Stand 19.12.2026, allgemeine Hinweise). Nur LIFE_TOP erscheint direkt, der Rest unter «Mehr Checklisten» */
+const SRC_SECO={l:'SECO, Rechte und Pflichten ALV',u:'https://www.arbeit.swiss/secoalv/de/home/service/publikationen/broschueren.html'};
+const SRC_UBS3N={l:'UBS, Säule 3a nachzahlen',u:'https://www.ubs.com/ch/de/services/guide/pension/articles/retroactive-contributions.html'};
+const SRC_SCHIESS={l:'Kanton St. Gallen, Schiesspflicht',u:'https://www.sg.ch/sicherheit/militaer-zivilschutz/militaer_kreiskommando/pflichten-fuer-militaerdienstpflichtige/schiesspflicht.html'};
+const SRC_WPE={l:'ESTV, Wehrpflichtersatz',u:'https://www.estv.admin.ch/de/wehrpflichtersatzabgabe-kurz-erklaert'};
+const SRC_OR257E={l:'OR Art. 257e, Mietkaution',u:'https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_257_e'};
+const SRC_ZGB567={l:'ZGB Art. 567, Ausschlagung',u:'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de#art_567'};
+const SRC_ZGB361={l:'ZGB Art. 361, Vorsorgeauftrag',u:'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de#art_361'};
+Object.assign(LIFE,{
+wohnung1:{t:'Erste eigene Wohnung',ic:'Wohnen',dl:'Einzug',items:[
+{t:'Privathaftpflicht und Hausrat abschliessen',n:'Ab dem Einzug versichert sein. Viele Vermieter verlangen eine Privathaftpflicht.',o:-14},
+{t:'Internet und Strom anmelden',o:-14},
+{t:'Mietkaution auf ein Mietkautionskonto einzahlen',n:'Höchstens 3 Monatsmieten, auf ein Konto auf deinen Namen.',o:-7,src:SRC_OR257E},
+{t:'Zählerstände beim Einzug fotografieren',o:0},
+{t:'Mängel beim Einzug schriftlich melden',n:'Mit Fotos, kurz nach der Übergabe. Frist steht oft im Mietvertrag.',o:7},
+{t:'Bei der Gemeinde anmelden',n:'Viele Gemeinden verlangen es innert 14 Tagen. Oft online über eUmzugCH.',o:14,src:SRC_CHU},
+{t:'Miete, Nebenkosten und Serafe ins Budget',o:0}]},
+abgabe:{t:'Wohnungsabgabe',ic:'Wohnen',dl:'Abgabetermin',items:[
+{t:'Bei Auszug vor Ende der Kündigungsfrist: Nachmieter vorschlagen',n:'Nur nötig, wenn du ausserhalb der Kündigungstermine ausziehst.',o:-60},
+{t:'Reinigung planen (selbst oder Firma mit Abnahmegarantie)',o:-30},
+{t:'Kleine Reparaturen erledigen (Dübellöcher, Lampen, Filter)',o:-7},
+{t:'Alle Schlüssel zusammensuchen, auch nachgemachte',o:-1},
+{t:'Abnahmeprotokoll genau lesen, nur Richtiges unterschreiben',o:0},
+{t:'Zählerstände fotografieren',o:0},
+{t:'Mietkaution zurückfordern',n:'Die Bank gibt sie mit Zustimmung beider Seiten frei, oder wenn nach einem Jahr keine Forderung gestellt wurde.',o:30,src:SRC_OR257E}]},
+eigentum:{t:'Wohneigentum kaufen',ic:'Wohnen',dl:'Eigentumsübertragung',items:[
+{t:'Tragbarkeit von der Bank berechnen lassen',o:-180},
+{t:'Eigenkapital klären: Erspartes, Pensionskasse, Säule 3a',n:'Ein Vorbezug verkleinert die Vorsorge. Unabhängig beraten lassen.',o:-150},
+{t:'Hypothek wählen und Ablaufdatum als Frist eintragen',n:'6 bis 12 Monate vor Ablauf neu verhandeln.',o:-60},
+{t:'Gebäude- und Hausratversicherung regeln',n:'In vielen Kantonen ist die Gebäudeversicherung obligatorisch.',o:-14},
+{t:'Kaufvertrag beim Notar, Eintrag im Grundbuch',o:0},
+{t:'Steuern: Eigenmietwert und Schuldzinsen angeben',o:120}]},
+schaden:{t:'Schaden oder Einbruch',ic:'Versicherung',dl:'Schadentag',items:[
+{t:'Bei Einbruch: Polizei rufen, nichts verändern',o:0},
+{t:'Karten sperren, Schlösser ersetzen (bei Einbruch)',o:0},
+{t:'Fotos machen und Schaden begrenzen',o:0},
+{t:'Versicherung sofort melden, Schadennummer notieren',n:'Hausrat, Haftpflicht oder Gebäude.',o:1},
+{t:'Liste der Sachen mit Kaufbelegen erstellen',o:3},
+{t:'Rechnungen für Reparaturen aufbewahren',o:30}]},
+stelle:{t:'Stelle verloren',ic:'wallet',dl:'Letzter Arbeitstag',items:[
+{t:'Schon in der Kündigungsfrist Stellen suchen, Bewerbungen aufbewahren',n:'Das RAV prüft die Bewerbungen.',o:-60,src:SRC_SECO},
+{t:'Arbeitszeugnis verlangen',o:-14},
+{t:'Pensionskasse: Freizügigkeitskonto angeben',o:0},
+{t:'Beim RAV anmelden',n:'So früh wie möglich, spätestens am ersten Tag, für den du Arbeitslosengeld willst.',o:1,src:SRC_SECO},
+{t:'Arbeitslosenkasse wählen und Unterlagen einreichen',o:7},
+{t:'Unfallversicherung: Abredeversicherung oder Krankenkasse',n:'Der Nichtberufsunfall-Schutz endet 31 Tage nach dem letzten Arbeitstag.',o:31,src:SRC_SUVA},
+{t:'Budget anpassen',o:0}]},
+selbst:{t:'Selbstständig machen',ic:'wallet',dl:'Start',items:[
+{t:'Bei der AHV-Ausgleichskasse als selbstständig anmelden',o:0},
+{t:'Unfall- und Krankentaggeldversicherung selbst lösen',o:0},
+{t:'Handelsregister und Mehrwertsteuer prüfen',n:'Ob es nötig ist, hängt vom Umsatz ab. Bei Kanton und ESTV nachlesen.',o:0},
+{t:'Geschäftskonto und Buchhaltung getrennt führen',o:0},
+{t:'Säule 3a: ohne Pensionskasse gilt ein höherer Maximalbetrag',o:30},
+{t:'Akontozahlungen für AHV und Steuern einplanen',o:30}]},
+krank:{t:'Länger krank oder Unfall',ic:'Gesundheit',dl:'Erster Tag',items:[
+{t:'Arbeitgeber sofort informieren',o:0},
+{t:'Unfall: Meldung über den Arbeitgeber',o:1},
+{t:'Arztzeugnis einreichen',n:'Ab welchem Tag, steht im Arbeitsvertrag oder Reglement.',o:3},
+{t:'Lohnfortzahlung und Krankentaggeld klären',o:14},
+{t:'Arzt- und Apothekenrechnungen für die Krankenkasse sammeln',o:30},
+{t:'Bei längerer Krankheit: Früherfassung bei der IV besprechen',n:'Mit Arzt oder Arbeitgeber, je früher desto besser.',o:60}]},
+pension:{t:'Pensionierung',ic:'Vorsorge',dl:'Pensionierung',items:[
+{t:'Pensionskasse: Kapital oder Rente entscheiden',n:'Die Frist für den Kapitalbezug steht im Reglement, oft Jahre vorher.',o:-1095},
+{t:'Bezug der Säule 3a gestaffelt planen',o:-730},
+{t:'Budget für die Zeit nach der Pensionierung',o:-180},
+{t:'AHV-Rente bei der Ausgleichskasse anmelden',n:'Einige Monate vor der Pensionierung.',o:-120},
+{t:'Krankenkasse: Unfalldeckung einschliessen',o:0},
+{t:'Bei Frühpensionierung: AHV-Beiträge als Nichterwerbstätige',o:0}]},
+steuer:{t:'Steuererklärung',ic:'Steuern',dl:'Abgabefrist',items:[
+{t:'Lohnausweis bereitlegen',o:-45},
+{t:'Säule-3a-Bescheinigung bereitlegen',o:-45},
+{t:'Bank- und Depotauszüge per 31. Dezember',o:-45},
+{t:'Krankheits- und Zahnarztkosten zusammenzählen',o:-30},
+{t:'Spenden, Weiterbildung, Kinderbetreuung belegen',o:-30},
+{t:'Fahrkosten und auswärtige Verpflegung',o:-30},
+{t:'Falls nötig Fristverlängerung beantragen',o:-14},
+{t:'Steuererklärung einreichen',o:0}]},
+kkwechsel:{t:'Krankenkasse wechseln',ic:'Krankenkasse',dl:'Kündigungstermin',items:[
+{t:'Prämien vergleichen (priminfo.admin.ch)',o:-30},
+{t:'Zusatzversicherung nicht vorschnell kündigen',n:'Eine neue Zusatzversicherung darf Gesundheitsfragen stellen und ablehnen. Erst kündigen, wenn die neue bestätigt ist.',o:-30},
+{t:'Neue Kasse wählen und anmelden',o:-21},
+{t:'Grundversicherung eingeschrieben kündigen',n:'Die Kündigung muss am letzten Arbeitstag im November beim Versicherer sein.',o:-10,src:SRC_BAG},
+{t:'Bestätigung der neuen Kasse prüfen',o:30},
+{t:'Dauerauftrag anpassen',o:30}]},
+trennung:{t:'Trennung oder Scheidung',ic:'Familie',dl:'Trennung',items:[
+{t:'Wohnsituation klären',o:0},
+{t:'Konten, Karten und Daueraufträge trennen',o:14},
+{t:'Neue Adresse melden (bei Umzug)',o:14},
+{t:'Unterhalt und Kinder schriftlich regeln',o:30},
+{t:'Steuern: provisorische Raten anpassen lassen',n:'Beim Steueramt nachfragen, ab wann getrennt besteuert wird.',o:30},
+{t:'Versicherungen und Begünstigungen anpassen',o:30},
+{t:'Bei Scheidung: Pensionskasse wird geteilt',n:'Wird im Scheidungsverfahren geregelt.',o:90}]},
+tod:{t:'Todesfall',ic:'Familie',dl:'Todestag',items:[
+{t:'Todesfall der Wohngemeinde melden, Bestattung organisieren',n:'Das Bestattungsamt oder ein Bestattungsunternehmen hilft.',o:1},
+{t:'Arbeitgeber, Banken und Versicherungen informieren',o:7},
+{t:'Testament suchen und der Behörde abgeben',o:14},
+{t:'Hinterlassenenrente bei der AHV beantragen',o:30},
+{t:'Abos, Handy und Verträge kündigen, digitale Konten regeln',o:60},
+{t:'Erbschaft ausschlagen ist nur innert 3 Monaten möglich',n:'Die Frist beginnt, sobald man vom Tod erfährt. Bei Schulden rechtzeitig beraten lassen.',o:90,src:SRC_ZGB567},
+{t:'Steuererklärung für die verstorbene Person',o:120}]},
+pflege:{t:'Angehörige pflegen',ic:'Familie',dl:'Start',items:[
+{t:'Spitex und Entlastung organisieren',o:0},
+{t:'Mit dem Arbeitgeber über Betreuungsurlaub reden',o:0},
+{t:'Vollmachten und Vorsorgeauftrag klären',o:30},
+{t:'AHV-Betreuungsgutschriften bei der Ausgleichskasse beantragen',o:30},
+{t:'Hilflosenentschädigung prüfen',o:30}]},
+kita:{t:'Kita oder Schulstart',ic:'Familie',dl:'Start',items:[
+{t:'Kita anmelden (oft Wartelisten)',o:-180},
+{t:'Kindergarten oder Schule bei der Gemeinde anmelden',o:-120},
+{t:'Betreuung in den Schulferien planen',o:-30},
+{t:'Schulweg üben',o:-14},
+{t:'Kosten ins Budget',o:0},
+{t:'Betreuungskosten für die Steuern sammeln',o:30}]},
+hund:{t:'Hund oder Haustier',ic:'Familie',dl:'Einzug des Tiers',items:[
+{t:'Haftpflichtversicherung prüfen',o:0},
+{t:'Chip und Registrierung prüfen (Hunde: AMICUS)',o:0},
+{t:'Futter und Tierarzt ins Budget',o:0},
+{t:'Hund bei der Gemeinde anmelden (Hundetaxe)',o:14},
+{t:'Tierarzt und Impfungen als Frist eintragen',o:30}]},
+ab18:{t:'18. Geburtstag',ic:'user',dl:'Geburtstag',items:[
+{t:'Stimm- und Wahlrecht (Schweizer Bürgerinnen und Bürger)',o:0},
+{t:'Eigenes Konto und Vollmachten regeln',o:0},
+{t:'Privathaftpflicht prüfen (noch über die Eltern?)',o:0},
+{t:'Militär: Orientierungstag und Rekrutierung',n:'Für Schweizer Männer obligatorisch, für Frauen freiwillig.',o:0},
+{t:'Eigene Steuererklärung',n:'Ab dem Jahr, in dem du 18 wirst. Das Steueramt schickt die Formulare.',o:90},
+{t:'Krankenkasse: ab 19 gilt die Prämie für junge Erwachsene',o:365}]},
+ausbildung:{t:'Lehre oder Studium',ic:'user',dl:'Start',items:[
+{t:'Stipendien prüfen (Fristen je Kanton)',o:-90},
+{t:'ÖV-Abo oder Halbtax',o:-7},
+{t:'Ausbildungszulage über die Eltern beantragen (ab 16)',o:0},
+{t:'Studium ohne Job: Unfalldeckung bei der Krankenkasse',o:0},
+{t:'Budget aufstellen',o:0}]},
+militaer:{t:'Militär oder Zivildienst',ic:'user',dl:'Dienstbeginn',items:[
+{t:'Arbeitgeber oder Schule informieren',o:-60},
+{t:'Aufgebot genau lesen',o:-30},
+{t:'EO-Formular abgeben (Erwerbsersatz)',n:'Über den Arbeitgeber oder die Ausgleichskasse.',o:7},
+{t:'Schiesspflicht: obligatorisches Programm bis 31. August',n:'Gilt für Armeeangehörige mit Gewehr oder Pistole, gratis im Schiessverein.',src:SRC_SCHIESS},
+{t:'Wehrpflichtersatz: Rückerstattung bei nachgeholtem Dienst',n:'Bis 5 Jahre nach der Entlassung aus der Wehrpflicht.',src:SRC_WPE}]},
+ferien:{t:'Ferien vorbereiten',ic:'globe',dl:'Abreise',items:[
+{t:'Pass oder ID: lange genug gültig?',n:'Manche Länder verlangen eine Gültigkeit über die Reise hinaus.',o:-60},
+{t:'Reise- und Annullationsversicherung prüfen',o:-60},
+{t:'Einreisebestimmungen prüfen (EDA-Reisehinweise)',o:-45},
+{t:'Notfallnummer der Krankenkasse notieren',o:-7},
+{t:'Post zurückbehalten, Pflanzen und Tiere versorgen',o:-7}]},
+zuzug:{t:'Zuzug aus dem Ausland',ic:'globe',dl:'Ankunft',items:[
+{t:'Bei der Gemeinde anmelden',o:14},
+{t:'Bankkonto und Handy',o:14},
+{t:'Hausrat- und Haftpflichtversicherung',o:30},
+{t:'Krankenkasse abschliessen',n:'Innert 3 Monaten, dann gilt sie rückwirkend.',o:90,src:SRC_KVGN},
+{t:'Ausländischen Führerausweis umtauschen',n:'Innert 12 Monaten beim Strassenverkehrsamt.',o:365}]},
+wegzug:{t:'Wegzug ins Ausland',ic:'globe',dl:'Wegzug',items:[
+{t:'Krankenkasse auf das Wegzugsdatum kündigen',o:-30},
+{t:'Pensionskasse: Freizügigkeitskonto oder Auszahlung prüfen',o:-30},
+{t:'Freiwillige AHV prüfen',o:-30},
+{t:'Handy, Abos, Serafe und Versicherungen kündigen',o:-30},
+{t:'Bei der Gemeinde abmelden',o:-14},
+{t:'Steuern abschliessen',o:0}]},
+autoweg:{t:'Auto verkaufen',ic:'Fahrzeug',dl:'Übergabe',items:[
+{t:'Schriftlichen Kaufvertrag aufsetzen',o:-7},
+{t:'Kontrollschilder abgeben oder hinterlegen',o:0},
+{t:'Versicherung informieren',o:0},
+{t:'Budget anpassen',o:7}]},
+notfall:{t:'Notfall-Ordner',ic:'lock',dl:'Erledigen bis',items:[
+{t:'Vorsorgeauftrag erstellen',n:'Von Hand geschrieben oder öffentlich beurkundet.',src:SRC_ZGB361},
+{t:'Patientenverfügung'},
+{t:'Testament'},
+{t:'Liste wichtiger Kontakte, Konten und Versicherungen'},
+{t:'Passwörter und digitaler Nachlass'},
+{t:'Organspende-Entscheid festhalten'},
+{t:'Kopien der Ausweise'}]},
+notvorrat:{t:'Notvorrat',ic:'home',dl:'Kontrolle',items:[
+{t:'Trinkwasser'},{t:'Haltbare Lebensmittel'},{t:'Medikamente und Hygieneartikel'},{t:'Radio mit Batterien, Taschenlampe'},{t:'Etwas Bargeld'},{t:'Ablaufdaten einmal im Jahr prüfen'}]},
+jahrend:{t:'Jahresende-Check',ic:'cal',dl:'31. Dezember',items:[
+{t:'Pensionskasse-Einkauf prüfen',o:-30},
+{t:'Ferienguthaben prüfen',o:-30},
+{t:'Säule 3a einzahlen, Lücken ab 2025 nachzahlen',n:'Nachzahlen geht nur, wenn das laufende Jahr voll einbezahlt ist.',o:-20,src:SRC_UBS3N},
+{t:'Spenden für den Steuerabzug',o:-10},
+{t:'Offene Rechnungen erledigen',o:-7},
+{t:'Höhere Franchise melden (gilt ab 1. Januar)',o:0,src:SRC_BAG}]},
+jahrst:{t:'Jahresstart-Check',ic:'cal',dl:'1. Januar',items:[
+{t:'Neue Prämien in den Daueraufträgen anpassen',o:0},
+{t:'Budget fürs neue Jahr',o:7},
+{t:'Belege-Ordner fürs neue Jahr anlegen',o:7},
+{t:'Neue Autobahnvignette',n:'Die alte gilt bis 31. Januar.',o:30},
+{t:'Lohnausweis kontrollieren',o:45}]}});
+const LIFE_TOP=['umzug','heirat','kind','job'];
+const LIFE_GRP=[['Wohnen',['umzug','wohnung1','abgabe','eigentum','schaden']],['Familie',['heirat','kind','kita','trennung','tod','pflege','hund']],['Arbeit und Geld',['job','stelle','selbst','krank','pension','steuer','kkwechsel']],['Jahr',['jahrend','jahrst']],['Jung',['ab18','ausbildung','militaer']],['Unterwegs',['auto','autoweg','ferien','zuzug','wegzug']],['Vorsorgen',['notfall','notvorrat']]];
+const lifeUsed=k=>{const st=(S.life||{})[k];return !!st&&(!!st.date||Object.values(st.done||{}).some(Boolean)||(st.extra||[]).length>0)};
+function lifeMore(){sheet(`<h2>Alle Checklisten</h2><p class="s" style="margin:6px 0 6px">Begonnene Checklisten erscheinen danach direkt bei den Fristen.</p>
+${LIFE_GRP.map(([g,ks])=>`<p class="mhead">${g}</p><div class="card list">${ks.map(k=>{const E=LIFE[k],I=lifeItems(k),st=(S.life||{})[k],n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="row" data-lm="${k}"><span class="ic">${IC[E.ic]||IC.cal}</span><span class="grow"><span class="t">${esc(E.t)}</span><br><span class="s">${n?n+' von '+I.length+' erledigt':I.length+' Schritte'}</span></span><span class="chev">›</span></button>`}).join('')}</div>`).join('')}
+<button class="btn alt w" style="margin-top:14px" id="lm_new">Eigene Checkliste erstellen</button><button class="btn w" style="margin-top:10px" id="lm_x">Schliessen</button>`);
+layer.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.lm));layer.querySelector('#lm_new').onclick=newLife;layer.querySelector('#lm_x').onclick=()=>{close();render()}}
 const lifeDef=k=>LIFE[k]||(S.lifeC||{})[k];
 const lifeItems=k=>{const E=lifeDef(k),st=(S.life||{})[k]||{};return [...E.items.map((it,i)=>({...it,i:String(i)})),...(st.extra||[]).map(x=>({...x,i:x.id,own:true}))]};
 const lifeS=k=>{S.life=S.life||{};return S.life[k]=S.life[k]||{done:{}}};
@@ -1201,10 +1403,10 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px 0"><div class="fseg" role="group" aria-label="Ansicht">${[['list','Liste'],['month','Monat'],['year','Jahr']].map(([k,l])=>`<button aria-pressed="${fv===k}" data-fv="${k}">${l}</button>`).join('')}</div><button class="btn" id="addf2" aria-label="Frist eintragen" style="min-height:38px;width:38px;padding:0;border-radius:50%;font-size:24px;font-weight:600;margin-right:auto">+</button><button class="btn ghost" id="fflt" aria-expanded="${!!(S.fshow||ff!=='Alle')}" style="min-height:38px;padding:0 14px;font-size:15px">${S.fshow||ff!=='Alle'?'Filter ausblenden':'Filter'+(ff!=='Alle'?' · '+esc(ff):'')}</button></div>${(S.fshow||ff!=='Alle')&&fv==='list'?`<div class="card" style="margin:16px 16px 0;padding-bottom:10px"><div class="months">${cnt.map((c,i)=>`<button class="${i===0?'now':''}" data-m="${MONL[c.m]} ${c.y}" aria-label="${MONL[c.m]}: ${c.n} Fristen"><i style="height:${c.n?Math.max(10,c.n/mx*60):3}px;${c.n?'':'opacity:.25'}"></i><small>${MON[c.m].slice(0,1)}</small></button>`).join('')}</div></div>
 <div style="height:12px"></div>`:''}${S.fshow||ff!=='Alle'?`${fv!=='list'?'<div style="height:12px"></div>':''}<div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>${fv!=='list'?`<div class="chips" style="padding-top:8px" role="group" aria-label="Im Kalender zeigen"><button aria-pressed="${S.fbills!==false}" id="fbill">💳 Offene Rechnungen im Kalender</button></div>`:''}`:''}${cal}
 <div class="sec" style="padding-top:4px">${nDone?`<div class="card list" style="margin-bottom:6px"><button class="row" id="fdone"><span class="ic" style="background:light-dark(#1b7f4c,#2fa36b);color:#fff">${IC.check}</span><span class="grow"><span class="t">Erledigt</span><br><span class="s">${nDone} ${nDone===1?'Frist':'Fristen'} · zurückholen oder löschen</span></span><span class="chev">›</span></button></div>`:''}${fv!=='list'?'':Object.keys(g).length?'':'<p class="empty">Alles erledigt. Neue Fristen erscheinen hier automatisch.</p>'}${(fv!=='list'?[]:Object.entries(g)).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
-<div class="sec"><h2>Lebensereignisse</h2><p class="s" style="margin:-6px 4px 10px">Checklisten mit Fristen für grosse Veränderungen</p><div class="folds">${[...Object.keys(LIFE),...Object.keys(S.lifeC||{})].map(k=>{const E=lifeDef(k),st=(S.life||{})[k],I=lifeItems(k),n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${esc(E.t)}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+I.length+' erledigt':I.length+' Schritte'}</span></button>`}).join('')}<button class="fold add" id="newlife"><span class="ic">${IC.cal}</span><b>Eigene Checkliste</b><span class="s">Selbst erstellen</span></button></div></div>
+<div class="sec"><h2>Checklisten</h2><p class="s" style="margin:-6px 4px 10px">Schritt für Schritt durch grosse Veränderungen</p><div class="folds">${[...new Set([...LIFE_TOP,...Object.keys(LIFE).filter(lifeUsed)]),...Object.keys(S.lifeC||{})].map(k=>{const E=lifeDef(k),st=(S.life||{})[k],I=lifeItems(k),n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${esc(E.t)}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+I.length+' erledigt':I.length+' Schritte'}</span></button>`}).join('')}<button class="fold add" id="morelife"><span class="ic">${IC.folder}</span><b>Mehr Checklisten</b><span class="s">${Object.keys(LIFE).length} Vorlagen und eigene</span></button></div></div>
 <div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="addv">🎙️ Per Sprache eintragen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button>${Object.keys(S.fhide||{}).length?`<button class="btn ghost w" style="margin-top:10px" id="fhid">Ausgeblendete Fristen (${Object.keys(S.fhide).length})</button>`:''}<p class="s" style="margin:10px 4px 0">Tipp: Tippe auf eine Frist, um Datum oder Notiz anzupassen.</p></div>
 <p class="legal">Fristen mit «Beispiel» sind ungefähre Werte. Konkrete Fristen hängen von Kanton, Versicherer und Vertrag ab. Hinweise ersetzen keine Beratung.</p>`;
-app.querySelector('#addf').onclick=()=>fristTpl();app.querySelector('#addf2').onclick=()=>fristTpl();const fnx=app.querySelector('#fnx');if(fnx)fnx.onclick=()=>fristView(fnx.dataset.id);const fnm=app.querySelector('#fname');if(fnm)fnm.onclick=()=>nameSheet();app.querySelector('#addv').onclick=()=>voiceSheet();const fd_=app.querySelector('#fdone');if(fd_)fd_.onclick=doneSheet;const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
+app.querySelector('#addf').onclick=()=>fristTpl();app.querySelector('#addf2').onclick=()=>fristTpl();const fnx=app.querySelector('#fnx');if(fnx)fnx.onclick=()=>fristView(fnx.dataset.id);const fnm=app.querySelector('#fname');if(fnm)fnm.onclick=()=>nameSheet();app.querySelector('#addv').onclick=()=>voiceSheet();const fd_=app.querySelector('#fdone');if(fd_)fd_.onclick=doneSheet;const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#morelife').onclick=lifeMore;app.querySelector('#docs').onclick=()=>docsSheet();
 app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;save();render()});
 {const fb=app.querySelector('#fbill');if(fb)fb.onclick=()=>{S.fbills=S.fbills===false;save();render()}}
 app.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{S.fview=b.dataset.fv;if(S.fview==='year'&&S.fcm)S.fcm=S.fcm;save();render()});
@@ -1919,15 +2121,16 @@ layer.querySelector('#d_ok').onclick=()=>{const v=k=>layer.querySelector('#d_'+k
 /* Vorlagen für eigene Fristen: [Titel, Wiederholung, Notiz] */
 const FTPL=[
 ['Versicherung','Versicherung',[['Versicherungspolice kündigen','','Kündigungsfrist steht in der Police, oft 3 Monate vor Ablauf.'],['Prämie Hausrat/Haftpflicht fällig','y'],['Autoversicherung vergleichen','y','Rund 2 Monate vor Ablauf vergleichen.'],['Rechtsschutz verlängern','y']]],
-['Krankenkasse','Krankenkasse',[['Zusatzversicherung kündigen','','Eigene Kündigungsfrist laut Police.'],['Franchise überprüfen','y'],['Rückerstattungsbelege einreichen','','Rechnungen für Franchise und Selbstbehalt.'],['Prämienverbilligung beantragen','y','Frist je nach Kanton.']]],
-['Steuern','Steuern',[['Provisorische Steuerrate zahlen','','Datum steht auf der Rate.'],['Fristverlängerung beantragen','y'],['Steuerrechnung bezahlen'],['Einsprache gegen Veranlagung','','Frist steht in der Veranlagungsverfügung, meist 30 Tage.']]],
-['Vorsorge','Vorsorge',[['Säule 3a einzahlen','y','Bank-Annahmeschluss beachten.'],['Pensionskassenausweis prüfen','y'],['Einkauf Pensionskasse planen','y'],['AHV-Kontoauszug bestellen']]],
-['Wohnen','Wohnen',[['Mietvertrag kündigen','','Kündigungstermine im Mietvertrag.'],['Nebenkostenabrechnung prüfen','y','Einwände rasch bei der Verwaltung melden.'],['Wohnungsabnahme'],['Heizöl / Service Heizung','y'],['Hypothek verlängern','','Rechtzeitig vor Ablauf Angebote einholen.']]],
-['Fahrzeug','Fahrzeug',[['MFK / Fahrzeugprüfung'],['Leasing endet','','Rückgabe oder Kauf entscheiden.'],['Reifenwechsel','y'],['Service','y'],['Führerausweis: Kontrolluntersuchung','','Ab 75 alle 2 Jahre.']]],
+['Krankenkasse','Krankenkasse',[['Zusatzversicherung kündigen','','Eigene Kündigungsfrist laut Police.'],['Franchise überprüfen','y'],['Rückerstattungsbelege einreichen','','Rechnungen für Franchise und Selbstbehalt.'],['Prämienverbilligung beantragen','y','Frist je nach Kanton, im Aargau 31. Dezember.','12-31']]],
+['Steuern','Steuern',[['Provisorische Steuerrate zahlen','','Datum steht auf der Rate.'],['Fristverlängerung beantragen','y'],['Steuerrechnung bezahlen'],['Einsprache gegen Veranlagung','','Frist steht in der Veranlagungsverfügung, meist 30 Tage.'],['Quellensteuer: nachträgliche Veranlagung beantragen','y','Bis 31. März des Folgejahres, nicht verlängerbar (Quelle: Kanton Zürich).','03-31'],['Spenden für den Steuerabzug','y','Zählen im Jahr der Zahlung.','12-31'],['Lohnausweis kontrollieren','y','','02-15']]],
+['Vorsorge','Vorsorge',[['Säule 3a einzahlen','y','Bank-Annahmeschluss beachten.'],['Pensionskassenausweis prüfen','y'],['Einkauf Pensionskasse planen','y'],['AHV-Kontoauszug bestellen'],['Säule 3a nachzahlen','y','Lücken ab 2025, nur wenn das laufende Jahr voll ist (Quelle: UBS).','12-15']]],
+['Wohnen','Wohnen',[['Mietvertrag kündigen','','Kündigungstermine im Mietvertrag.'],['Nebenkostenabrechnung prüfen','y','Einwände rasch bei der Verwaltung melden.'],['Wohnungsabnahme'],['Heizöl / Service Heizung','y'],['Hypothek verlängern','','Rechtzeitig vor Ablauf Angebote einholen.'],['Kaminfeger','y'],['Rauchmelder testen','y'],['Notvorrat kontrollieren','y']]],
+['Fahrzeug','Fahrzeug',[['MFK / Fahrzeugprüfung'],['Leasing endet','','Rückgabe oder Kauf entscheiden.'],['Reifenwechsel','y'],['Service','y'],['Führerausweis: Kontrolluntersuchung','','Ab 75 alle 2 Jahre.'],['Verkehrssteuer bezahlen','y'],['Velo-Service','y'],['GA / Halbtax läuft ab']]],
 ['Ausweise','Ausweise',[['Pass läuft ab'],['Identitätskarte läuft ab'],['Aufenthaltsbewilligung verlängern'],['Führerausweis (Kreditkartenformat) ersetzen']]],
 ['Abos & Verträge','Eigene',[['Handyabo kündigen','','Mindestlaufzeit beachten.'],['Fitnessabo kündigen','y'],['Streaming-Abo prüfen','y'],['Internetvertrag kündigen'],['Strom-/Gasvertrag prüfen','y']]],
-['Gesundheit','Familie',[['Zahnarztkontrolle','y'],['Impfung auffrischen'],['Brille / Augen kontrollieren','y'],['Vorsorgeuntersuchung','y']]],
-['Familie','Familie',[['Geburtstag','y'],['Hochzeitstag','y'],['Schulanmeldung'],['Kita-Vertrag kündigen'],['Ferien eingeben','y']]],
+['Gesundheit','Familie',[['Zahnarztkontrolle','y'],['Impfung auffrischen'],['Brille / Augen kontrollieren','y'],['Vorsorgeuntersuchung','y'],['Grippeimpfung','y','Meist im Oktober oder November.','10-15'],['Zeckenimpfung auffrischen']]],
+['Familie','Familie',[['Geburtstag','y'],['Hochzeitstag','y'],['Schulanmeldung'],['Kita-Vertrag kündigen'],['Ferien eingeben','y'],['Ausbildungsbestätigung für die Kinderzulage','y']]],
+['Staat & Pflichten','Staat',[['Obligatorisches Schiessen','y','Armeeangehörige: bis 31. August (Quelle: Kanton St. Gallen).','08-31'],['Wehrpflichtersatz bezahlen','y','Meist am 1. Mai fällig, 30 Tage Zahlungsfrist (Quelle: ESTV).','05-31'],['Serafe-Rechnung','y'],['Hundetaxe','y','Bei der Gemeinde.'],['Abstimmungsunterlagen zurücksenden']]],
 ['Arbeit','Arbeit',[['Probezeit endet'],['Mitarbeitergespräch','y'],['Arbeitsvertrag kündigen','','Kündigungsfrist im Vertrag.'],['Ferienguthaben beziehen','y']]],
 ['Sonstiges','Eigene',[['Garantie läuft ab','','Kaufbeleg aufbewahren.'],['Darlehen zurückzahlen'],['Ausleihe zurückgeben']]]];
 function fristTpl(){sheet(`<h2>Frist hinzufügen</h2><p class="s" style="margin:6px 0 12px">Wähle eine Vorlage, Datum und Wiederholung legst du danach fest.</p>
@@ -1935,7 +2138,7 @@ function fristTpl(){sheet(`<h2>Frist hinzufügen</h2><p class="s" style="margin:
 ${FTPL.map(([g,cat,L],gi)=>`<p class="mhead">${g}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${L.map((x,i)=>`<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-ft="${gi}_${i}">${esc(x[0])}${x[1]==='y'?' ↻':''}</button>`).join('')}</div>`).join('')}
 <p class="s" style="margin:12px 4px 0">↻ = wird jährlich wiederholt (änderbar)</p>`);
 layer.querySelector('#ft_empty').onclick=()=>addFrist();
-layer.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{const [gi,i]=b.dataset.ft.split('_').map(Number),[,cat,L]=FTPL[gi],x=L[i];addFrist({t:x[0],cat,rep:x[1]||'',n:x[2]||'',tpl:true})});
+layer.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{const [gi,i]=b.dataset.ft.split('_').map(Number),[,cat,L]=FTPL[gi],x=L[i];addFrist({t:x[0],cat,rep:x[1]||'',n:x[2]||'',d:x[3]?nextDate(+x[3].slice(0,2),+x[3].slice(3)):'',tpl:true})});
 }
 /* Sprache/Text in Frist umwandeln, z. B. «Morgen Zahnarzt um 10 Uhr», «am 15. Januar Steuererklärung», «in 3 Wochen Abo kündigen» */
 /* Zahlwörter (wie sie die Spracherkennung liefert) in Ziffern umwandeln: «am fünfzehnten januar um zehn uhr» -> «am 15. januar um 10 uhr» */
@@ -2202,7 +2405,7 @@ sheet(`<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist
 <div class="field"><label for="a_o">Ort</label><input id="a_o" value="${esc(c.ort||'')}" placeholder="optional" autocomplete="off"><a id="a_om" href="${c.ort?mapsUrl(c.ort):'#'}" target="_blank" rel="noopener" class="s" style="font-size:14px;color:var(--head);display:${c.ort?'inline-block':'none'};margin-top:4px">📍 In Google Maps öffnen</a><div id="a_os" class="card list" style="display:none;margin-top:6px;max-height:232px;overflow:auto"></div></div>
 <div class="field"><label for="a_w">Mit wem</label><div style="display:flex;gap:8px;align-items:center"><input id="a_w" value="${esc(c.wer||'')}" placeholder="optional" autocomplete="off" style="flex:1;min-width:0">${HASCT?'<button type="button" class="btn ghost" id="a_wc" style="min-height:36px;padding:0 10px;font-size:14px;flex:none">Kontakte</button>':''}</div><div id="a_ws" class="card list" style="display:none;margin-top:6px;max-height:232px;overflow:auto"></div>${(()=>{const p=(S.people||[]).find(p=>p.name===c.wer);return p&&(p.tel||p.mail)?`<span class="s" style="font-size:14px">${p.tel?`<a href="tel:${esc(p.tel.replace(/[^+\d]/g,''))}" style="color:var(--head)">📞 ${esc(p.tel)}</a>`:''}${p.tel&&p.mail?' · ':''}${p.mail?`<a href="mailto:${esc(p.mail)}" style="color:var(--head)">✉️ ${esc(p.mail)}</a>`:''}</span>`:''})()}</div>
 <div class="field"><label for="a_r">Wiederholen</label><select id="a_r">${REPS.map(([k,l])=>`<option value="${k}" ${(c.rep||'')===k?'selected':''}>${l}</option>`).join('')}</select></div><div class="field" id="a_uw" style="display:${c.rep&&c.rep!=='y'?'block':'none'}"><label for="a_u">Endet am (optional)</label><input type="date" id="a_u" value="${esc(c.until||'')}"></div>
-<div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Familie','Arbeit','Eigene'].map(x=>`<option ${x===(c.cat||'Eigene')?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label for="a_c">Kategorie</label><select id="a_c">${['Wohnen','Versicherung','Krankenkasse','Vorsorge','Steuern','Fahrzeug','Ausweise','Staat','Familie','Arbeit','Eigene'].map(x=>`<option ${x===(c.cat||'Eigene')?'selected':''}>${x}</option>`).join('')}</select></div>
 <div class="field"><label for="a_e">Erinnerung</label><select id="a_e">${(()=>{const R=[['','7 Tage und 1 Tag vorher'],['0','Am Tag selbst'],['1','1 Tag vorher'],['2','2 Tage vorher'],['3','3 Tage vorher'],['5','5 Tage vorher'],['7','1 Woche vorher'],['14','2 Wochen vorher'],['30','1 Monat vorher'],['-1','Keine Erinnerung']],cur=c.rem==null?'':String(c.rem),own=cur&&!R.some(r=>r[0]===cur);return R.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}</option>`).join('')+`<option value="c" ${own?'selected':''}>Eigene Anzahl Tage …</option>`})()}</select></div>
 <div class="field" id="a_ew" style="display:${c.rem!=null&&![0,1,2,3,5,7,14,30,-1].includes(c.rem)?'block':'none'}"><label for="a_ec">Wie viele Tage vorher?</label><input id="a_ec" type="number" inputmode="numeric" min="0" max="365" value="${c.rem!=null&&c.rem>=0?c.rem:''}" placeholder="z. B. 10"></div>
 <div class="field"><label for="a_n">Notiz</label><textarea id="a_n" rows="2" placeholder="optional">${esc(c.n||'')}</textarea></div></div>
