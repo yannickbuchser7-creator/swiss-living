@@ -1073,9 +1073,9 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 <div style="height:12px"></div><div class="chips" role="group" aria-label="Filter">${cats.map(c=>`<button aria-pressed="${c===ff}" data-ff="${c}">${c}</button>`).join('')}</div>`:''}
 <div class="sec" style="padding-top:4px">${nDone?`<div class="card list" style="margin-bottom:6px"><button class="row" id="fdone"><span class="ic" style="background:light-dark(#1b7f4c,#2fa36b);color:#fff">${IC.check}</span><span class="grow"><span class="t">Erledigt</span><br><span class="s">${nDone} ${nDone===1?'Frist':'Fristen'} · zurückholen oder löschen</span></span><span class="chev">›</span></button></div>`:''}${Object.keys(g).length?'':'<p class="empty">Alles erledigt. Neue Fristen erscheinen hier automatisch.</p>'}${Object.entries(g).map(([k,v])=>`<p class="mhead" id="m-${k.replace(/\W/g,'')}">${k}</p><div class="card list">${v.map(f=>fristRow(f,true)).join('')}</div>`).join('')}</div>
 <div class="sec"><h2>Lebensereignisse</h2><p class="s" style="margin:-6px 4px 10px">Checklisten mit Fristen für grosse Veränderungen</p><div class="folds">${[...Object.keys(LIFE),...Object.keys(S.lifeC||{})].map(k=>{const E=lifeDef(k),st=(S.life||{})[k],I=lifeItems(k),n=st?I.filter(x=>st.done[x.i]).length:0;return `<button class="fold" data-life="${k}" style="--fc:var(--head)"><span class="ic">${IC[E.ic]||IC.cal}</span><b>${esc(E.t)}</b><span class="s">${st&&st.date?fmtD(st.date)+' · ':''}${n?n+'/'+I.length+' erledigt':I.length+' Schritte'}</span></button>`}).join('')}<button class="fold add" id="newlife"><span class="ic">${IC.cal}</span><b>Eigene Checkliste</b><span class="s">Selbst erstellen</span></button></div></div>
-<div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button>${Object.keys(S.fhide||{}).length?`<button class="btn ghost w" style="margin-top:10px" id="fhid">Ausgeblendete Fristen (${Object.keys(S.fhide).length})</button>`:''}<p class="s" style="margin:10px 4px 0">Tipp: Tippe auf eine Frist, um Datum oder Notiz anzupassen.</p></div>
+<div class="sec"><button class="btn w" id="addf">Eigene Frist hinzufügen</button><button class="btn alt w" style="margin-top:10px" id="addv">🎙️ Per Sprache eintragen</button><button class="btn alt w" style="margin-top:10px" id="docs">Ablaufdaten der Ausweise eintragen</button>${Object.keys(S.fhide||{}).length?`<button class="btn ghost w" style="margin-top:10px" id="fhid">Ausgeblendete Fristen (${Object.keys(S.fhide).length})</button>`:''}<p class="s" style="margin:10px 4px 0">Tipp: Tippe auf eine Frist, um Datum oder Notiz anzupassen.</p></div>
 <p class="legal">Fristen mit «Beispiel» sind ungefähre Werte. Konkrete Fristen hängen von Kanton, Versicherer und Vertrag ab. Hinweise ersetzen keine Beratung.</p>`;
-app.querySelector('#addf').onclick=()=>fristTpl();const fd_=app.querySelector('#fdone');if(fd_)fd_.onclick=doneSheet;const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
+app.querySelector('#addf').onclick=()=>fristTpl();app.querySelector('#addv').onclick=()=>voiceSheet();const fd_=app.querySelector('#fdone');if(fd_)fd_.onclick=doneSheet;const fh=app.querySelector('#fhid');if(fh)fh.onclick=hiddenSheet;app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>lifeSheet(b.dataset.life));app.querySelector('#newlife').onclick=newLife;app.querySelector('#docs').onclick=()=>docsSheet();
 app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.ff=b.dataset.ff;save();render()});
 app.querySelector('#fflt').onclick=()=>{if(S.fshow||(S.ff&&S.ff!=='Alle')){S.fshow=false;S.ff='Alle'}else S.fshow=true;save();render()};
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
@@ -1568,7 +1568,11 @@ function voiceParse(raw){let t=' '+raw.replace(/[,!?]+/g,' ').replace(/(\D)\.(?=
 const NUM={ein:1,eins:1,einen:1,einer:1,eine:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,zwanzig:20,'dreissig':30,'dreißig':30};
 const n=x=>{x=x.toLowerCase();return NUM[x]!=null?NUM[x]:parseInt(x,10)};const cut=re=>{t=t.replace(re,' ')};
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'],WD=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
-let m;
+let m,rem=null;
+if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich |mit erinnerung |erinnerung )?(\S+) (tag|tage|tagen|woche|wochen|monat|monate|monaten) (?:vorher|davor|zuvor|früher|vorab)(?: erinnern)? /i)){const k=n(m[1]),u=m[2].toLowerCase();if(k>=0){rem=u.startsWith('tag')?k:u.startsWith('woche')?7*k:30*k;cut(m[0])}}
+else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:am vortag|einen tag vorher|tag vorher) /i)){rem=1;cut(m[0])}
+else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:eine woche vorher|woche vorher) /i)){rem=7;cut(m[0])}
+else if(m=t.match(/ (?:ohne erinnerung|keine erinnerung) /i)){rem=-1;cut(m[0])}
 if(m=t.match(/ um (\d{1,2})(?:[:.](\d{2}))?(?: uhr)? /i)){note='um '+m[1]+(m[2]?':'+m[2]:'')+' Uhr';cut(m[0])}
 else if(m=t.match(/ (\d{1,2}) uhr(?: (\d{1,2}))? /i)){note='um '+m[1]+(m[2]?':'+m[2].padStart(2,'0'):'')+' Uhr';cut(m[0])}
 if(m=t.match(/ übermorgen /i)){d=new Date(T);d.setDate(d.getDate()+2);cut(m[0])}
@@ -1582,16 +1586,17 @@ if(!d&&(m=t.match(/ nächste woche /i))){d=new Date(T);d.setDate(d.getDate()+7);
 if(!d&&(m=t.match(/ (?:ende (?:des )?monats?|ende monat|monatsende) /i))){d=new Date(T.getFullYear(),T.getMonth()+1,0);cut(m[0])}
 for(let i=0;i<3;i++){cut(/ (bitte|erinnere mich|erinner mich|erinnerung|erinnere|mich|daran|dass ich|das ich|an das|ans|an den|an die|noch)(?= )/gi);t=' '+t.trim()+' ';cut(/^ (an|zu|zum|für|die|der|das|den) /i)}
 let title=t.replace(/\s+/g,' ').trim();title=title?title[0].toUpperCase()+title.slice(1):'';
-return {t:title,d:d?iso(d):'',n:note}}
+return {t:title,d:d?iso(d):'',n:note,rem}}
+const remLab=r=>r==null||r===0?'Erinnerung am Tag selbst':r<0?'ohne Erinnerung':r===1?'Erinnerung 1 Tag vorher':r%7===0&&r<30?'Erinnerung '+(r/7)+(r===7?' Woche':' Wochen')+' vorher':'Erinnerung '+r+' Tage vorher';
 function voiceSheet(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-size:15px">Sag zum Beispiel: «Morgen Zahnarzt um 10 Uhr» oder «Am 15. Januar Steuererklärung».</p>
+sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-size:15px">Sag zum Beispiel: «Am 15. Januar Steuererklärung, 3 Tage vorher erinnern» oder «Morgen Zahnarzt um 10 Uhr».</p>
 <div class="vo" id="vo"><button class="vo-orb" id="vo_mic" aria-label="${SR?'Sprechen':'Ins Textfeld'}"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${SR?'Tippe auf das Mikrofon und sprich':'Tippe ins Feld und dann auf das Mikrofon deiner Tastatur'}</div></div>
 <div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="2" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
 <p class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px"></p>
 <button class="btn w" style="margin-top:12px" id="vo_ok">Eintragen</button><button class="btn ghost w" style="margin-top:10px" id="vo_scan">Stattdessen scannen</button>`);
 const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st');let rec=null,hitT=null;
-const prev=()=>{const r=voiceParse(ta.value);q('#vo_p').textContent=ta.value.trim()?(r.t||'(ohne Titel)')+' · '+(r.d?fmtD(r.d):'Datum fehlt noch')+(r.n?' · '+r.n:''):''};
+const prev=()=>{const r=voiceParse(ta.value);q('#vo_p').textContent=ta.value.trim()?(r.t||'(ohne Titel)')+' · '+(r.d?fmtD(r.d):'Datum fehlt noch')+(r.n?' · '+r.n:'')+' · '+remLab(r.rem):''};
 const hit=()=>{box.classList.add('hit');clearTimeout(hitT);hitT=setTimeout(()=>box.classList.remove('hit'),350)};
 ta.oninput=()=>{prev();hit()};
 function listen(){if(!SR){ta.focus();box.classList.add('on');return}
@@ -1603,8 +1608,8 @@ rec.onerror=e=>{st.textContent=e.error==='not-allowed'||e.error==='service-not-a
 rec.onend=()=>{box.classList.remove('on');rec=null;if(ta.value.trim()){const r=voiceParse(ta.value);if(r.d){st.textContent='Wird eingetragen …';setTimeout(()=>{if(layer.contains(ta))doSave()},900)}else st.textContent='Wann? Sag es nochmals mit Datum oder tippe auf «Eintragen».'}else if(st.textContent==='Ich höre zu …')st.textContent='Tippe auf das Mikrofon und sprich'}
 try{rec.start()}catch(e){rec=null;ta.focus()}}
 const doSave=()=>{const r=voiceParse(ta.value),t=r.t||ta.value.trim();if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}
-if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,rem:0,cat:'Eigene'});return}
-S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,rep:'',rem:0});close();S.tab='frist';save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d))};
+if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
+const rm=r.rem==null?0:r.rem;S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,rep:'',rem:rm});close();S.tab='frist';save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
 ta.onfocus=()=>{if(!SR)box.classList.add('on')};ta.onblur=()=>{if(!SR)box.classList.remove('on')};
 q('#vo_mic').onclick=listen;q('#vo_ok').onclick=()=>{if(rec)try{rec.abort()}catch(e){}doSave()};
 q('#vo_scan').onclick=()=>{if(rec)try{rec.abort()}catch(e){}close();S.tab='scan';save();render();window.scrollTo(0,0)};
