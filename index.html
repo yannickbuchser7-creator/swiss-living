@@ -77,7 +77,7 @@ nav.tabs button svg{width:24px;height:24px}
 .fab{position:fixed;z-index:9;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}.fab{transition:transform .25s,opacity .25s}.fab.away{transform:translateY(130px);opacity:0;pointer-events:none}.fab[hidden]{display:none}
 .addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.addgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}.addgrid b{font-size:15px}
 nav.tabs button[aria-current=page]{color:var(--red)}
-nav.tabs .scan{color:#fff}
+nav.tabs .scan{color:#fff;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 nav.tabs .scan span:first-child{color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
 .mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
@@ -1901,10 +1901,16 @@ if(t==='frist'){addMenu('Hinzufügen',[O.frist,O.list]);return}
 addMenu('Neuer Eintrag',[O.bill,O.doc,O.frist,O.out,O.inc,O.goal,O.list,O.scanIt]);
 };
 /* Scan-Knopf gedrückt halten: Erinnerung per Sprache (Diktat der Handy-Tastatur, keine eigene Verbindung) */
-let lpT=null,lpFired=false;
-tabs.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-tab="scan"]');if(!b)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}voiceSheet()},550)});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>tabs.addEventListener(ev,()=>clearTimeout(lpT)));
-tabs.addEventListener('contextmenu',e=>{if(e.target.closest('[data-tab="scan"]'))e.preventDefault()});
+let lpT=null,lpFired=false,lpX=0,lpY=0;
+const lpGo=()=>{clearTimeout(lpT);if(lpFired)return;lpFired=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}voiceSheet()};
+const lpStart=(x,y)=>{lpFired=false;lpX=x;lpY=y;clearTimeout(lpT);lpT=setTimeout(lpGo,450)};
+/* Touch (Handy) und Maus getrennt, weil Handys bei langem Drücken die Zeiger-Ereignisse abbrechen */
+tabs.addEventListener('touchstart',e=>{if(!e.target.closest('[data-tab="scan"]'))return;const t=e.touches[0];lpStart(t.clientX,t.clientY)},{passive:true});
+tabs.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.abs(t.clientX-lpX)>12||Math.abs(t.clientY-lpY)>12)clearTimeout(lpT)},{passive:true});
+tabs.addEventListener('touchend',e=>{clearTimeout(lpT);if(lpFired&&e.cancelable)e.preventDefault()});
+tabs.addEventListener('mousedown',e=>{if(e.target.closest('[data-tab="scan"]'))lpStart(e.clientX,e.clientY)});
+['mouseup','mouseleave'].forEach(ev=>tabs.addEventListener(ev,()=>clearTimeout(lpT)));
+tabs.addEventListener('contextmenu',e=>{if(!e.target.closest('[data-tab="scan"]'))return;e.preventDefault();lpGo()});
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired){lpFired=false;return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
 const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
