@@ -1800,6 +1800,8 @@ const NUM={ein:1,eins:1,einen:1,einer:1,eine:1,zwei:2,drei:3,vier:4,'fünf':5,se
 const n=x=>{x=x.toLowerCase();return NUM[x]!=null?NUM[x]:parseInt(x,10)};const cut=re=>{t=t.replace(re,' ')};
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'],WD=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
 let m,rem=null,ort='',zt='';
+/* zuerst vereinheitlichen, damit die Reihenfolge der Angaben keine Rolle spielt */
+t=t.replace(/ zweitausend(\S*) /gi,(x,r)=>' '+(2000+(r?(parseInt(numWords(r),10)||0):0))+' ').replace(/ (?:erste[nrsm]?|erster) /gi,' 1. ').replace(/ (\d{1,2})\. (\d{1,2})\.? /g,' $1.$2. ').replace(/ (?:in der )?früh /gi,' ');
 if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich |mit erinnerung |erinnerung )?(\S+) (tag|tage|tagen|woche|wochen|monat|monate|monaten) (?:vorher|vor her|davor|zuvor|früher|vorab|vor)(?: erinnern| erinnert| benachrichtigen)? /i)){const k=n(m[1]),u=m[2].toLowerCase();if(k>=0){rem=u.startsWith('tag')?k:u.startsWith('woche')?7*k:30*k;cut(m[0])}}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:am vortag|einen tag vorher|tag vorher) /i)){rem=1;cut(m[0])}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:eine woche vorher|woche vorher) /i)){rem=7;cut(m[0])}
@@ -1820,7 +1822,11 @@ else if(m=t.match(/ in (\S+) (tag|tagen|woche|wochen|monat|monaten|jahr|jahren) 
 else if(m=t.match(/ (?:am |bis |bis am |bis zum |zum )?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})? /i)){const dd=+m[1],mm=+m[2];let yy=m[3]?+m[3]:null;if(yy&&yy<100)yy+=2000;if(dd>=1&&dd<=31&&mm>=1&&mm<=12){d=new Date(yy||T.getFullYear(),mm-1,dd);if(!yy&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}}
 if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am |bis zum |zum )?(?:den )?(\\S+?)\\.? (?:(?:zum|im|des|den|der) )?('+MON.join('|')+')(?: (\\d{4}))? ','i')))){const dd=n(m[1].replace(/(ten|sten|ter|ste|te)$/,'')),mm=MON.indexOf(m[2].toLowerCase());if(dd>=1&&dd<=31){d=new Date(m[3]?+m[3]:T.getFullYear(),mm,dd);if(!m[3]&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}}
 if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am )?(?:nächsten |kommenden )?('+WD.join('|')+') ','i')))){const w=WD.indexOf(m[1].toLowerCase());d=new Date(T);let k=(w-d.getDay()+7)%7;if(k===0)k=7;d.setDate(d.getDate()+k);cut(m[0])}
+if(!d&&(m=t.match(/ übernächste woche /i))){d=new Date(T);d.setDate(d.getDate()+14);cut(m[0])}
 if(!d&&(m=t.match(/ nächste woche /i))){d=new Date(T);d.setDate(d.getDate()+7);cut(m[0])}
+if(!d&&(m=t.match(new RegExp(' (?:bis )?(im|anfang|mitte|ende) ('+MON.join('|')+')(?: (\\d{4}))? ','i')))){const mm=MON.indexOf(m[2].toLowerCase()),w=m[1].toLowerCase(),yy=m[3]?+m[3]:T.getFullYear();d=w==='ende'?new Date(yy,mm+1,0):new Date(yy,mm,w==='mitte'?15:1);if(!m[3]&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}
+if(!d&&(m=t.match(/ (?:am |den |der |bis am |bis zum |zum |bis )?(\d{1,2})\.? (?:des |im )?(?:nächsten|kommenden) monats? /i))){const dd=+m[1];if(dd>=1&&dd<=31){d=new Date(T.getFullYear(),T.getMonth()+1,dd);cut(m[0])}}
+if(!d&&(m=t.match(/ (?:am|den|der|bis am|bis zum|zum) (\d{1,2})\. /i))){const dd=+m[1];if(dd>=1&&dd<=31){d=new Date(T.getFullYear(),T.getMonth(),dd);if(d<T)d=new Date(T.getFullYear(),T.getMonth()+1,dd);cut(m[0])}}
 if(!d&&(m=t.match(/ (?:ende (?:des )?monats?|ende monat|monatsende) /i))){d=new Date(T.getFullYear(),T.getMonth()+1,0);cut(m[0])}
 {const W=t.trim().split(' '),fo=findOrt(W);let om=t.match(/ (?:ort|adresse|treffpunkt) (.+?) $/i);if(om&&!t.slice(0,om.index).trim())om=t.match(/ (?:ort|adresse|treffpunkt) ((?:\S+ ){0,2}\S+) (?=\S)/i);if(om){let o=om[1].trim().replace(/^(der|die|das|den|dem)\s+/i,'');if(o.length>1){const OW=o.split(' '),f2=findOrt(['in',...OW]);if(f2){OW.splice(f2.i-1,f2.len,f2.o)}ort=OW.map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');cut(om[0])}}
  else if(fo){const ph=t.match(/ (?:in der|in den|in dem|bei der|bei dem|beim|in|im|bei) ((?!\d)\S+(?: \S+){0,3}) $/i),cw=W.slice(fo.i,fo.i+fo.len).join(' ');
@@ -1829,7 +1835,8 @@ if(!d&&(m=t.match(/ (?:ende (?:des )?monats?|ende monat|monatsende) /i))){d=new 
  else{om=t.match(/ (?:in der|in den|in dem|bei der|bei dem|beim|in|im|bei) ((?!\d)\S+(?: \S+){0,2}) $/i);if(om){let o=om[1].trim().replace(/^(der|die|das|den|dem)\s+/i,'');if(o.length>1){ort=o.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');cut(om[0])}}}}
 for(let i=0;i<3;i++){cut(/ (bitte|erinnere mich|erinner mich|erinnerung|erinnere|mich|daran|dass ich|das ich|an das|ans|an den|an die|noch)(?= )/gi);t=' '+t.trim()+' ';cut(/^ (an|zu|zum|für|die|der|das|den) /i)}
 let title=t.replace(/\s+/g,' ').trim();for(let k=0;k<3;k++)title=title.replace(/^(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch)\s+/i,'').replace(/\s+(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch|vorher)$/i,'');title=title?title[0].toUpperCase()+title.slice(1):'';
-return {t:title,d:d?iso(d):'',n:note,rem,ort,zt}}
+const lt=' '+title.toLowerCase()+' ';const cat=[['Steuern',/steuer/],['Krankenkasse',/krankenkasse|franchise|kvg|zusatzversicherung/],['Versicherung',/versicherung|police|haftpflicht|hausrat/],['Fahrzeug',/\bauto\b|mfk|vignette|reifen|pneu|garage|velo|töff|motorrad|service am auto|fahrzeug/],['Ausweise',/\bpass\b|\bid\b|identitätskarte|ausweis|führerausweis|fahrausweis/],['Wohnen',/miete|wohnung|umzug|nebenkosten|vermieter|hauswart|zügeln/],['Vorsorge',/3a|säule|vorsorge|pensionskasse|ahv/],['Familie',/kind|kita|schule|eltern|geburtstag|mama|papa|oma|opa|familie/],['Arbeit',/arbeit|sitzung|meeting|chef|büro|kunde|termin mit firma|bewerbung|vorstellungsgespräch/]].find(([,re])=>re.test(lt));
+return {t:title,d:d?iso(d):'',n:note,rem,ort,zt,cat:cat?cat[0]:'Eigene'}}
 const remLab=r=>r==null||r===0?'Erinnerung am Tag selbst':r<0?'ohne Erinnerung':r===1?'Erinnerung 1 Tag vorher':r%7===0&&r<30?'Erinnerung '+(r/7)+(r===7?' Woche':' Wochen')+' vorher':'Erinnerung '+r+' Tage vorher';
 /* Spracherkennung nur auf dem Gerät (Vosk, offline). Modell wird beim ersten Mal geladen und dann behalten. */
 let VOSK=null,VOSKP=null;
@@ -1838,12 +1845,13 @@ function voiceSheet(){
 const OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)&&window.WebAssembly),MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-size:15px">Sag zum Beispiel: «Morgen um halb 3 Zahnarzt in Winterthur, 1 Tag vorher erinnern».</p>
 <div class="vo" id="vo"><button class="vo-orb" id="vo_mic" aria-label="Sprechen"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${OK?'Tippe auf das Mikrofon und sprich':'Tippe ins Feld und schreibe'}</div><button class="vo-x" id="vo_x" type="button">✕ Aufnahme abbrechen</button></div>
-<div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="2" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
-<p class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px"></p>
+<div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="3" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
+<div class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px;font-size:15px"></div>
 <p class="note" style="margin-top:6px">🔒 Die Sprache wird nur hier auf deinem Handy erkannt. Nichts wird gesendet.</p>
 <button class="btn w" style="margin-top:10px" id="vo_ok">Weiter</button><button class="btn ghost w" style="margin-top:10px" id="vo_scan">Stattdessen scannen</button>`);
 const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st'),orb=q('#vo_mic'),bars=[...box.querySelectorAll('.vo-bars b')];let A=null,busy=false,abort=false;
-const prev=()=>{const r=voiceParse(ta.value);q('#vo_p').textContent=ta.value.trim()?(r.t||'(ohne Titel)')+' · '+(r.d?fmtD(r.d):'Datum fehlt noch')+(r.zt?' · '+r.zt+' Uhr':'')+(r.n?' · '+r.n:'')+(r.ort?' · 📍 '+r.ort:'')+' · '+remLab(r.rem):''};
+const prev=()=>{const r=voiceParse(ta.value),P=q('#vo_p');if(!ta.value.trim()){P.innerHTML='';return}const row=(k,v,miss)=>`<span style="display:flex;gap:10px;padding:3px 0"><b style="min-width:84px;font-weight:600;color:var(--mute)">${k}</b><span style="${miss?'color:light-dark(#c62828,#ff8a80)':''}">${esc(v)}</span></span>`;
+P.innerHTML=row('Was',r.t||'(fehlt noch)',!r.t)+row('Datum',r.d?fmtD(r.d):'fehlt noch',!r.d)+(r.zt?row('Uhrzeit',r.zt+' Uhr'):'')+(r.ort?row('Ort',r.ort):'')+row('Erinnerung',remLab(r.rem).replace('Erinnerung ',''))+(r.cat&&r.cat!=='Eigene'?row('Kategorie',r.cat):'')};
 ta.oninput=prev;
 const lvl=v=>{box.style.setProperty('--lv',v.toFixed(3));orb.style.transform='scale('+(1.04+v*.28).toFixed(3)+')';bars.forEach((b,k)=>{b.style.height=(6+Math.min(30,v*(60+((k*37)%23))*(.6+Math.random()*.6))).toFixed(0)+'px'})};
 function stop(save){if(!A)return;const a=A;A=null;if(save==='x'){a.kill();ta.value=a.fin0;prev()}else try{a.rec.retrieveFinalResult()}catch(e){}setTimeout(()=>{try{a.proc.disconnect();a.src.disconnect()}catch(e){}a.stream.getTracks().forEach(t=>t.stop());try{a.ctx.close()}catch(e){}try{a.rec.remove()}catch(e){}
@@ -1863,7 +1871,7 @@ async function listen(){if(A){stop(true);return}if(busy)return;if(!OK){ta.focus(
  proc.onaudioprocess=e=>{try{rec.acceptWaveform(e.inputBuffer)}catch(x){}const d=e.inputBuffer.getChannelData(0);let s2=0;for(let k=0;k<d.length;k+=4)s2+=d[k]*d[k];const r=Math.min(1,Math.sqrt(s2/(d.length/4))*7);sm=sm*.6+r*.4;lvl(sm);
   if(A&&spoke&&Date.now()-last>1800)stop(true);if(A&&!spoke&&Date.now()-A.t0>9000)stop(false)};
  src.connect(proc);proc.connect(ctx.destination);A={ctx,stream,rec,src,proc,t0:Date.now(),fin0,kill:()=>{dead=true}};busy=false;box.classList.add('on');st.textContent='Ich höre zu … sprich jetzt'}
-const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}const r=voiceParse(ta.value);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,zt:r.zt,rem:r.rem==null?0:r.rem,cat:'Eigene',voice:1})};
+const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}const r=voiceParse(ta.value);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,zt:r.zt,rem:r.rem==null?0:r.rem,cat:r.cat,voice:1})};
 const doSave=()=>{const r=voiceParse(ta.value),t=r.t||ta.value.trim();if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}
 if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,ort:r.ort,zt:r.zt,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
 const rm=r.rem==null?0:r.rem;S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,ort:r.ort,zt:r.zt,rep:'',rem:rm});close();S.tab='frist';save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
