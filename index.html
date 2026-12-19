@@ -466,7 +466,7 @@ const items=open.map(b=>({k:'b',d:b.due,b})).sort((a,b)=>a.d<b.d?-1:1).slice(0,5
 const t=today(),m=t.getMonth(),yy=t.getFullYear();
 const inMonth=S.bills.filter(b=>{const d=parse(b.due);return b.rec&&d.getMonth()===m&&d.getFullYear()===yy||b.rec&&b.cat==='Wohnen'&&!b.paid});
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
-<div class="hero"><div><b>${over.length}</b><span>überfällig</span></div><div><b>${week.length}</b><span>diese Woche</span></div><div><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
+<div class="hero"><div data-hero="over" role="button" tabindex="0" style="cursor:pointer"><b>${over.length}</b><span>überfällig</span></div><div data-hero="week" role="button" tabindex="0" style="cursor:pointer"><b>${week.length+F.filter(f=>days(f.d)>=0&&days(f.d)<=7).length}</b><span>diese Woche</span></div><div data-hero="m30" role="button" tabindex="0" style="cursor:pointer"><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
 ${bkCard()}<div class="sec"><h2>Offene Rechnungen</h2><div class="card list">${items.map(i=>billRow(i.b)).join('')||(S.bills.length?'<p class="empty">Alles bezahlt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
 ${nf.length?`<div class="sec"><h2>Anstehende Fristen</h2><button class="card fprev" data-go="frist">${nf.map(f=>{const d=parse(f.d),n=days(f.d);return `<span class="fp"><span class="fpd${n<0?' late':n<=7?' soon':''}"><b>${d.getDate()}</b>${MON[d.getMonth()]}</span><span class="grow fpt">${esc(f.t)}</span><span class="s">${n<0?'überfällig':n===0?'heute':'in '+n+' T.'}</span></span>`}).join('')}<span class="fpm">Alle Fristen ansehen ›</span></button></div>`:''}
 ${(()=>{const R=budCalc(iso(today()).slice(0,7));if(!R.inc&&!R.plan)return '';const neg=R.rest<0;
@@ -474,6 +474,17 @@ return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button clas
 `;
 }
 
+/* Startseite: Zahlen antippen zeigt, was dahintersteckt (Diese Woche = Rechnungen und Termine/Fristen der nächsten 7 Tage) */
+function heroSheet(k){const open=S.bills.filter(b=>!b.paid),F=fristen(S.onb).filter(f=>!S.done[f.id]),by=(a,b)=>a.d<b.d?-1:1;
+ const B=(k==='over'?open.filter(b=>days(b.due)<0):k==='week'?open.filter(b=>days(b.due)>=0&&days(b.due)<=7):[]).sort((a,b)=>a.due<b.due?-1:1);
+ const FF=(k==='week'?F.filter(f=>days(f.d)>=0&&days(f.d)<=7):k==='m30'?F.filter(f=>days(f.d)<=30):[]).sort(by);
+ const T={over:'Überfällig',week:'Diese Woche',m30:'Fristen in 30 Tagen'}[k];
+ sheet(`<h2>${T}</h2><p class="s" style="margin:6px 0 12px">${k==='week'?'Rechnungen, Termine und Fristen der nächsten 7 Tage':k==='over'?'Offene Rechnungen, deren Fälligkeit vorbei ist':'Alle Termine und Fristen der nächsten 30 Tage'}</p>
+ ${B.length?`<h3 class="s" style="margin:4px 4px 6px;font-weight:700">Rechnungen</h3><div class="card list">${B.map(billRow).join('')}</div>`:''}
+ ${FF.length?`<h3 class="s" style="margin:14px 4px 6px;font-weight:700">Termine und Fristen</h3><div class="card list">${FF.map(f=>fristRow(f)).join('')}</div>`:''}
+ ${!B.length&&!FF.length?`<p class="empty">${k==='over'?'Nichts überfällig. 👍':'Nichts geplant.'}</p>`:''}`);
+ layer.querySelector('.sheet').addEventListener('click',e=>{if(e.target.closest('a'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();heroSheet(k);if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
+  const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
 /* Erinnerung an Sicherung: Daten liegen nur auf diesem Gerät */
 function bkDue(){if(!S.onb)return false;
 if(S.bkSnooze&&days(S.bkSnooze)>0)return false;
@@ -2292,7 +2303,7 @@ tabs.addEventListener('mousedown',e=>{if(lpTouch)return;lpFired=false;if(e.targe
 tabs.addEventListener('contextmenu',e=>{if(!e.target.closest('[data-tab="scan"]'))return;e.preventDefault();if(lpTouch)return;lpGo()});
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
-const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
+const hz=e.target.closest('[data-hero]');if(hz){heroSheet(hz.dataset.hero);return}const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristView(fe.dataset.fe);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
 const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===py.dataset.pay);if(bb)payBill(bb);return}
