@@ -1220,6 +1220,7 @@ return{L,inc,mon,yr,ext,more,fix,yrm,plan,rest:inc-plan-more}}
 let BMORE=false;
 const amt0=v=>chf(v).replace('CHF ','');
 function budget(){
+if(BANK){budgetBank();return}
 if(BMORE){budgetMore();return}
 if(S.bview==='year'){budgetYear();return}
 const m=curM(),R=budCalc(m),ins=R.L.filter(x=>x.kind==='in');
@@ -1239,18 +1240,109 @@ ${(()=>{const c={};ins.filter(x=>x.rep==='m'&&x.cat!=='13. Monatslohn').forEach(
 ${(()=>{const bl=R.L.filter(x=>x.src==='bill');return bl.length?`<div class="sec"><h2>Rechnungen im ${MONL[+m.slice(5)-1]}</h2><div class="card list">${bl.map(x=>itemRow({...x,note:x.note+(x.open?' · offen':' · bezahlt')})).join('')}</div><p class="note">Zählen automatisch als Ausgaben. Abschalten unter «Auswertung».</p></div>`:''})()}${R.mon.length?`<div class="sec"><h2>Monatliche Kosten</h2><div class="card" style="padding:4px 0">${R.mon.map(o=>cRow(o.c,o.v,o.s?(o.s>o.b?'diesen Monat '+amt0(o.s)+', also '+amt0(o.s-o.b)+' mehr':'diesen Monat erfasst: '+amt0(o.s)):'')).join('')}${tot('Total pro Monat',R.fix)}</div></div>`:''}
 <div class="sec"><h2>Zusätzliche Ausgaben</h2><div class="card" style="padding:4px 0">${R.ext.length?R.ext.map(o=>cRow(o.c,o.v,o.over?'mehr als eingeplant':'nicht eingeplant')).join('')+tot('Total diesen Monat',R.more):'<p class="s" style="margin:12px 14px">Nichts Zusätzliches in diesem Monat. Tippe auf «− Ausgabe», wenn etwas dazukommt, oder scanne eine Rechnung.</p>'}</div></div>
 ${R.yr.length?`<div class="sec"><h2>Jährliche Kosten</h2><div class="card" style="padding:4px 0">${R.yr.map(o=>cRow(o.c,o.y,o.s?'diesen Monat: '+amt0(o.s):o.due?'fällig im '+o.due:'')).join('')}${tot('Total pro Jahr',R.yr.reduce((s,o)=>s+o.y,0))}</div><p class="note">Pro Monat zählt davon ${amt0(R.yrm)} zum Budget. So bist du bereit, wenn die Rechnung kommt.</p></div>`:''}
-<div class="sec"><button class="btn ghost w" id="editb">Budget einstellen</button>
+<div class="sec"><button class="btn alt w" id="bank" style="margin-bottom:10px">🏦 Bankauszug auswerten</button><button class="btn ghost w" id="editb">Budget einstellen</button>
 <button class="row" id="more" style="justify-content:center;background:none;border:0;margin-top:6px"><span class="s" style="font-size:15px">Auswertung und Sparziele ›</span></button></div>`;
 const q=x=>app.querySelector(x);
 bsegWire();q('#mprev').onclick=()=>{S.bm=mAdd(m,-1);save();render()};q('#mnext').onclick=()=>{S.bm=mAdd(m,1);save();render()};
 q('#addout').onclick=()=>txSheet({kind:'out'});q('#addin').onclick=()=>txSheet({kind:'in'});
-q('#editb').onclick=()=>budgetSheet();const su=q('#setup');if(su)su.onclick=()=>budgetSheet();
+q('#editb').onclick=()=>budgetSheet();q('#bank').onclick=bankStart;const su=q('#setup');if(su)su.onclick=()=>budgetSheet();
 q('#more').onclick=()=>{BMORE=true;render();window.scrollTo(0,0)};
 app.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{const g=b.dataset.bg,o=S.bopen=S.bopen||[];o.includes(g)?o.splice(o.indexOf(g),1):o.push(g);save();render()});
 app.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>txSheet((S.tx||[]).find(t=>t.id===b.dataset.tx)));
 }
 const BSEG=()=>`<div style="display:flex;justify-content:center;margin:2px 0 12px"><div class="fseg" role="group" aria-label="Ansicht">${[['month','Monat'],['year','Jahr']].map(([k,l])=>`<button aria-pressed="${(S.bview||'month')===k}" data-bv="${k}">${l}</button>`).join('')}</div></div>`;
 const bsegWire=()=>app.querySelectorAll('[data-bv]').forEach(b=>b.onclick=()=>{S.bview=b.dataset.bv;save();render();window.scrollTo(0,0)});
+/* Bankauszug auswerten: CSV oder camt.053/054 (XML) aus dem E-Banking. Alles wird nur hier auf dem Gerät gelesen, nichts gesendet, die Buchungen werden nicht gespeichert. */
+let BANK=null;
+const BKW=[
+['Lebensmittel',/migros(?! ?(fitness|bank|do it|klubschule))|\bcoop(?! ?(pronto|city|vitality|bau|restaurant))|denner|\baldi\b|\blidl\b|\bvolg\b|\bspar\b|landi|alnatura|farmy|bäckerei|baeckerei|metzgerei|lebensmittel|chäsi|käserei/],
+['Restaurant & Take-away',/restaurant|ristorante|pizzeria|mcdonald|burger king|starbucks|subway|kebab|take ?away|uber ?eats|just ?eat|smood|eat\.ch|café|cafe |caffe|bistro|\bbar\b|brasserie|sushi|coop restaurant|migros restaurant|kantine|mensa/],
+['Billette',/\bsbb\b|\bcff\b|\bffs\b|\bzvv\b|\bbls\b|postauto|bernmobil|\bvbz\b|\btpg\b|\bbvb\b|\bvbl\b|\bfairtiq\b|easyride|mobile ticket/],
+['Benzin / Laden',/tankstelle|\bshell\b|\bbp\b|\bavia\b|migrol|socar|\beni\b|tamoil|agrola|coop pronto|ruedi rüssel|\bgulf\b|ionity|evpass|move mobility|swisscharge/],
+['Parkieren',/parking|parkhaus|parkuhr|parkgebühr|easypark|parkingpay|twint park/],
+['Apotheke & Medikamente',/apotheke|pharmacie|farmacia|amavita|sunstore|toppharm|benu|coop vitality|medbase apotheke/],
+['Drogerie & Hygiene',/drogerie|\bdm\b|müller|mueller|import parfumerie|douglas|marionnaud/],
+['Kleidung & Schuhe',/\bh ?& ?m\b|\bzara\b|zalando|\bc ?& ?a\b|ochsner shoes|dosenbach|vögele|voegele|\bbata\b|uniqlo|about ?you|\bpkz\b|mango|tally weijl|snipes|globus|manor/],
+['Haushaltartikel',/\bikea\b|\bjumbo\b|hornbach|bauhaus|do it|obi\b|interdiscount|media ?markt|galaxus|digitec|\bbrack\b|fust\b|qualipet|depot\b|pfister|micasa|maison du monde/],
+['Streaming & Abos',/netflix|spotify|disney|apple\.com|itunes|google \*|google play|youtube|amazon prime|prime video|sky show|blue tv|zattoo|audible|deezer|dazn|patreon|chatgpt|openai/],
+['Handy-Abo',/swisscom|sunrise|\bsalt\b|yallo|wingo|lebara|\bm-budget mobile|coop mobile|digital republic|galaxus mobile/],
+['Coiffeur & Körperpflege',/coiffeur|friseur|barber|haarstudio|kosmetik|nagelstudio|beauty/],
+['Sport & Fitness',/fitness|activ ?fitness|update ?fitness|holmes place|kieser|clever fit|decathlon|sportxx|ochsner sport|hallenbad|badi|eishalle|kletterhalle/],
+['Ferien & Reisen',/booking\.com|airbnb|easyjet|\bswiss\b|edelweiss|hotelplan|tui\b|expedia|hotel|ryanair|wizz|lufthansa|flixbus/],
+['Ausgang',/kino|pathé|pathe|kitag|ticketcorner|starticket|eventfrog|club\b|konzert|theater/],
+['Geschenke',/geschenk|blumen|fleurop|florist/],
+['Miete / Hypothekarzins',/miete|mietzins|liegenschaftsverwaltung|immobilien|verwaltung ag|hypothek/],
+['Nebenkosten',/nebenkosten|heizkosten/],
+['Krankenkasse Grundversicherung (KVG)',/\bcss\b|helsana|swica|sanitas|concordia|visana|assura|groupe mutuel|\bkpt\b|atupri|\bökk\b|\boekk\b|sympany|egk|aquilana/],
+['Hausrat & Privathaftpflicht',/mobiliar|\baxa\b|zurich versicherung|allianz|generali|baloise|helvetia|smile\.direct|vaudoise/],
+['Strom',/\bewz\b|\bekz\b|\bbkw\b|\biwb\b|groupe e|\bckw\b|axpo|\bewb\b|primeo|romande energie|\bsig\b/],
+['Serafe (Radio/TV)',/serafe/],
+['Steuern (Raten / Rechnung)',/steueramt|steuerverwaltung|kantonale steuer|gemeindesteuer/],
+['Internet & TV',/init7|quickline|\bupc\b|teleboy|iway|green\.ch/],
+['Säule 3a',/säule 3a|saeule 3a|\b3a\b|vorsorgekonto|viac|frankly|finpension/],
+['Bankgebühren',/kontoführung|kontofuehrung|bankgebühr|spesen|gebühr paket|jahresgebühr karte|kartengebühr|preis bankpaket/],
+['Kreditkarte',/kreditkarte|cornèrcard|cornercard|viseca|swisscard|cembra|mastercard abrechnung|visa abrechnung/],
+['__skip',/übertrag|uebertrag|kontoübertrag|eigenüberweisung|zwischen eigenen konten|bargeldbezug|bancomat|geldautomat|atm\b|postomat/]
+];
+const bkKey=t=>String(t||'').toLowerCase().replace(/\d[\d.,:'/-]*/g,' ').replace(/[^a-zäöüéèà&. ]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>2&&!/^(twint|zahlung|einkauf|kauf|debit|karte|card|datum|nr|ref|lastschrift|belastung|maestro|debitkarte|visa|mastercard|chf|ch|ag|gmbh|sa|zuerich|zürich|bern|basel)$/.test(w)).slice(0,2).join(' ');
+function bkCat(t){const k=bkKey(t),r=(S.bankRules||{})[k];if(r)return r;const s=' '+String(t||'').toLowerCase()+' ';for(const [c,re] of BKW)if(re.test(s))return c;return 'Sonstiges'}
+const bkNum=v=>{v=String(v||'').trim().replace(/[\s'’]/g,'').replace(/^(chf|eur)/i,'');if(!v)return NaN;let neg=/^-|-$|^\(.*\)$/.test(v);v=v.replace(/[-()+]/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/,/g,'');const n=parseFloat(v);return isNaN(n)?NaN:neg?-n:n};
+const bkDate=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=v.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')}return ''};
+function bkCSV(txt){const lines=txt.replace(/^\uFEFF/,'').split(/\r?\n/);const cnt=(l,d)=>{let n=0,q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q)n++}return n};
+const split=(l,d)=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++}else q=!q}else if(ch===d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
+let hi=-1,d=';';for(let i=0;i<Math.min(lines.length,40);i++){const l=lines[i].toLowerCase();if(/(datum|date|booked at|buchung|valuta)/.test(l)&&/(betrag|belastung|gutschrift|lastschrift|amount|debit|credit|soll|haben)/.test(l)){hi=i;d=[';',',','\t'].sort((a,b)=>cnt(lines[i],b)-cnt(lines[i],a))[0];break}}
+if(hi<0)return null;const H=split(lines[hi],d).map(h=>h.toLowerCase().replace(/"/g,''));
+const find=(...re)=>{for(const r of re){const i=H.findIndex(h=>r.test(h));if(i>=0)return i}return -1};
+const iD=find(/^buchungsdatum|^booking date|^booked at|^datum$|^date$|^abschlussdatum|^transaktionsdatum/,/datum|date/,/valuta/);
+const iDeb=find(/^belastung|^lastschrift|^debit|^soll|ausgang/),iCred=find(/^gutschrift|^credit|^haben|eingang/),iAmt=find(/^betrag(?! detail)|^amount|credit\/debit|^einzelbetrag|^betrag/);
+const iT=H.map((h,i)=>/(text|beschreibung|description|avis|details|empfänger|zahlungsempf|auftraggeber|verwendungszweck|mitteilung|buchungstext|payee|merchant|name)/.test(h)?i:-1).filter(i=>i>=0);
+if(iD<0||(iAmt<0&&iDeb<0))return null;const out=[];
+for(let i=hi+1;i<lines.length;i++){if(!lines[i].trim())continue;const c=split(lines[i],d);const dt=bkDate(c[iD]);if(!dt)continue;
+ let a=NaN;if(iDeb>=0&&c[iDeb]&&!isNaN(bkNum(c[iDeb])))a=-Math.abs(bkNum(c[iDeb]));else if(iCred>=0&&c[iCred]&&!isNaN(bkNum(c[iCred])))a=Math.abs(bkNum(c[iCred]));else if(iAmt>=0)a=bkNum(c[iAmt]);
+ if(isNaN(a)||!a)continue;const t=iT.map(k=>c[k]).filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);out.push({d:dt,a,t})}
+return out}
+function bkCamt(txt){let doc;try{doc=new DOMParser().parseFromString(txt,'application/xml')}catch(e){return null}if(doc.getElementsByTagName('parsererror').length)return null;
+const N=[...doc.getElementsByTagNameNS('*','Ntry')];if(!N.length)return null;const g=(el,path)=>{let cur=[el];for(const p of path.split('/')){cur=cur.flatMap(x=>[...x.children].filter(c=>c.localName===p));if(!cur.length)return ''}return cur[0].textContent.trim()};
+const out=[];N.forEach(e=>{const amt=parseFloat(g(e,'Amt'));if(!amt)return;const dbit=g(e,'CdtDbtInd')==='DBIT';const dt=bkDate(g(e,'BookgDt/Dt')||g(e,'BookgDt/DtTm')||g(e,'ValDt/Dt'));if(!dt)return;
+ const tx=[...e.getElementsByTagNameNS('*','TxDtls')];const nm=tx.map(x=>g(x,'RltdPties/Cdtr/Nm')||g(x,'RltdPties/Cdtr/Pty/Nm')||(dbit?'':g(x,'RltdPties/Dbtr/Nm')||g(x,'RltdPties/Dbtr/Pty/Nm'))).filter(Boolean)[0]||'';
+ const us=tx.map(x=>g(x,'RmtInf/Ustrd')||g(x,'AddtlTxInf')).filter(Boolean)[0]||'';const t=[nm,us,g(e,'AddtlNtryInf')].filter(Boolean).join(' · ').replace(/\s+/g,' ').slice(0,140);
+ if(tx.length>1&&dbit){tx.forEach(x=>{const a=parseFloat(g(x,'Amt')||g(x,'AmtDtls/TxAmt/Amt'));const n=g(x,'RltdPties/Cdtr/Nm')||g(x,'RltdPties/Cdtr/Pty/Nm')||t;if(a)out.push({d:dt,a:-a,t:(n+' '+(g(x,'RmtInf/Ustrd')||'')).trim().slice(0,140)})});return}
+ out.push({d:dt,a:dbit?-amt:amt,t})});return out}
+async function bankRead(files){const all=[];let bad=[];
+for(const f of files){const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
+ const r=/^\s*</.test(txt.replace(/^\uFEFF/,''))?bkCamt(txt):bkCSV(txt);if(r&&r.length)all.push(...r);else bad.push(f.name)}
+const seen=new Set(),L=all.filter(x=>{const k=x.d+'|'+x.a+'|'+x.t;if(seen.has(k))return false;seen.add(k);return true}).map((x,i)=>({...x,id:'k'+i,c:x.a<0?bkCat(x.t):''}));
+return {L,bad}}
+function bankStart(){sheet(`<h2>Bankauszug auswerten</h2><p class="s" style="margin:6px 0 12px;font-size:15px">Die App liest deinen Kontoauszug, ordnet die Ausgaben Kategorien zu und zeigt, wie viel du pro Monat ungefähr ausgibst. Das kannst du als Richtwert ins Budget übernehmen.</p>
+<div class="card" style="padding:14px 16px"><b>So holst du den Auszug</b><ol class="s" style="margin:8px 0 0 18px;font-size:15px;line-height:1.5"><li>Im E-Banking deiner Bank das Konto öffnen</li><li>Bewegungen der letzten 1 bis 3 Monate wählen</li><li>Exportieren als <b>CSV</b> oder <b>camt.053 (XML)</b></li></ol><p class="s" style="margin-top:8px">PDF-Auszüge gehen leider nicht, weil jede Bank sie anders gestaltet.</p></div>
+<p class="note" style="margin-top:10px">🔒 Die Datei wird nur hier auf deinem Handy gelesen. Nichts wird gesendet, und die einzelnen Buchungen werden nicht gespeichert.</p>
+<input type="file" id="bk_f" accept=".csv,.txt,.xml,text/csv,text/plain,application/xml,text/xml" multiple hidden>
+<button class="btn w" style="margin-top:12px" id="bk_go">Datei auswählen</button><p id="bk_m" class="note" role="alert" style="margin-top:8px"></p>`);
+const f=layer.querySelector('#bk_f');layer.querySelector('#bk_go').onclick=()=>f.click();
+f.onchange=async()=>{if(!f.files.length)return;const m=layer.querySelector('#bk_m');m.textContent='Wird gelesen …';try{const r=await bankRead([...f.files]);
+ if(!r.L.some(x=>x.a<0)){m.textContent='In dieser Datei habe ich keine Ausgaben gefunden. Exportiere die Kontobewegungen als CSV oder camt.053 und versuche es nochmals.';return}
+ BANK={L:r.L,bad:r.bad,open:''};close();S.tab='budget';render();window.scrollTo(0,0)}catch(e){m.textContent='Die Datei konnte nicht gelesen werden.'}}}
+function budgetBank(){const out=BANK.L.filter(x=>x.a<0&&x.c!=='__skip');const ds=BANK.L.map(x=>x.d).sort(),d0=ds[0],d1=ds[ds.length-1];
+const span=Math.max(1,(parse(d1)-parse(d0))/864e5+1),months=Math.max(1,Math.round(span/30.4*2)/2);
+const C={};out.forEach(x=>{(C[x.c]=C[x.c]||{c:x.c,v:0,n:0,L:[]}).v+=-x.a;C[x.c].n++;C[x.c].L.push(x)});
+const CL=Object.values(C).sort((a,b)=>b.v-a.v),tot=CL.reduce((a,x)=>a+x.v,0),B=S.budget||{};
+if(!BANK.sel){BANK.sel={};CL.forEach(x=>{if(x.c!=='Sonstiges'&&!(+B[x.c]>0))BANK.sel[x.c]=1})}
+const skip=BANK.L.filter(x=>x.a<0&&x.c==='__skip'),inc=BANK.L.filter(x=>x.a>0).reduce((a,x)=>a+x.a,0);
+const opts=cur=>`<option value="__skip" ${cur==='__skip'?'selected':''}>Nicht zählen (Übertrag, Bargeld)</option>`+catOptions(cur);
+app.innerHTML=`<div class="top"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Deine Ausgaben</h1><p style="margin-top:8px;opacity:.92">${fmtD(d0)} bis ${fmtD(d1)} · ${out.length} Ausgaben</p>
+<div class="bbig"><span>Pro Monat ungefähr</span><b>${amt0(tot/months)}</b><span>Gerechnet auf ${String(months).replace('.',',')} ${months===1?'Monat':'Monate'}. Total ${amt0(tot)}.</span></div></div>
+${BANK.bad.length?`<div class="sec"><div class="warnbox">Nicht lesbar: ${esc(BANK.bad.join(', '))}</div></div>`:''}
+<div class="sec"><h2>Nach Kategorie</h2><p class="s" style="margin:-6px 4px 10px">Häkchen = als Richtwert pro Monat ins Budget übernehmen. Tippe auf eine Kategorie, um die Buchungen zu sehen und falsch Zugeordnetes zu ändern.</p>
+<div class="card" style="padding:4px 0">${CL.map(x=>{const g=catGroup(x.c),pm=x.v/months,op=BANK.open===x.c;return `<div class="brow"><div class="bl"><input type="checkbox" data-bsel="${esc(x.c)}" ${BANK.sel[x.c]?'checked':''} aria-label="${esc(catLab(x.c))} übernehmen" style="width:22px;height:22px;flex:none;accent-color:var(--red)"><button class="grow" data-bop="${esc(x.c)}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;flex:1;min-width:0"><span class="ic sm" style="background:${g.c};color:#fff">${IC[g.i]||IC.bill}</span><span class="grow" style="min-width:0">${esc(catLab(x.c))}<br><span class="s">${x.n}× · ${amt0(x.v)} total${+B[x.c]>0?' · bisher '+amt0(+B[x.c]):''}</span></span><b class="amt">${amt0(pm)}</b><span class="chev" style="transform:rotate(${op?90:0}deg)">›</span></button></div></div>${op?`<div class="list" style="padding:0 10px 10px">${x.L.sort((a,b)=>a.d<b.d?1:-1).map(t=>`<div class="row" style="flex-wrap:wrap;gap:6px"><span class="grow" style="min-width:0"><span class="t" style="font-size:15px;overflow-wrap:anywhere">${esc(t.t||'Ohne Text')}</span><br><span class="s">${fmtD(t.d)}</span></span><b class="amt" style="font-size:15px">${amt0(-t.a)}</b><select data-bcat="${t.id}" aria-label="Kategorie ändern" style="width:100%;font:inherit;font-size:14px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit">${opts(t.c)}</select></div>`).join('')}</div>`:''}`}).join('')}</div>
+${skip.length?`<p class="note">${skip.length} Buchungen zählen nicht (Überträge, Bargeld): ${amt0(-skip.reduce((a,x)=>a+x.a,0))}.</p>`:''}${inc?`<p class="note">Gutschriften im Zeitraum: ${amt0(inc)} (werden hier nicht gezählt).</p>`:''}</div>
+<div class="sec"><button class="btn w" id="bk_take">Ausgewählte ins Budget übernehmen</button><button class="btn ghost w" style="margin-top:10px" id="bk_new">Andere Datei wählen</button>
+<p class="note" style="margin-top:10px">Die Zuordnung ist automatisch und kann Fehler haben. Was du änderst, merkt sich die App für das nächste Mal. Fixkosten wie Miete oder Krankenkasse sind meist schon im Budget: Lass sie dann ohne Häkchen, sonst zählen sie doppelt.</p></div>`;
+app.querySelectorAll('[data-bop]').forEach(b=>b.onclick=()=>{BANK.open=BANK.open===b.dataset.bop?'':b.dataset.bop;render()});
+app.querySelectorAll('[data-bsel]').forEach(b=>b.onchange=()=>{BANK.sel[b.dataset.bsel]=b.checked?1:0});
+app.querySelectorAll('[data-bcat]').forEach(s=>s.onchange=()=>{const t=BANK.L.find(x=>x.id===s.dataset.bcat);if(!t)return;t.c=s.value;const k=bkKey(t.t);if(k){S.bankRules=S.bankRules||{};S.bankRules[k]=s.value;save();BANK.L.forEach(x=>{if(x.a<0&&bkKey(x.t)===k)x.c=s.value})}if(s.value!=='__skip'&&BANK.sel[s.value]==null&&!(+(S.budget||{})[s.value]>0))BANK.sel[s.value]=1;render()});
+app.querySelector('#bk_new').onclick=bankStart;
+app.querySelector('#bk_take').onclick=()=>{const pick=CL.filter(x=>BANK.sel[x.c]);if(!pick.length){toast('Bitte mindestens eine Kategorie ankreuzen');return}S.budget=S.budget||{};pick.forEach(x=>{S.budget[x.c]=Math.round(x.v/months);if(S.byear)delete S.byear[x.c]});S.bankLast=iso(today());save();BANK=null;S.bview='month';render();window.scrollTo(0,0);toast(pick.length+(pick.length===1?' Kategorie':' Kategorien')+' als Richtwert im Budget')};
+}
 /* Jahresübersicht: Summe der 12 Monate wie in der Monatsansicht gerechnet (Eingeplantes + Zusätzliches) */
 function budgetYear(){
 const m=curM(),yr=m.slice(0,4),now=iso(today()).slice(0,7);
@@ -1951,6 +2043,7 @@ return()=>backTo()}
 if(t==='profil')return()=>backTo();
 if(t==='bills'&&S.bf==='docs'&&S.folder)return()=>{S.folder=null;save();render();window.scrollTo(0,0)};
 if(t==='bills'&&S.bf==='steuer')return()=>{S.bf='docs';save();render();window.scrollTo(0,0)};
+if(t==='budget'&&BANK)return()=>{BANK=null;render();window.scrollTo(0,0)};
 if(t==='budget'&&BMORE)return()=>{BMORE=false;render();window.scrollTo(0,0)};
 if(t!=='home')return()=>backTo('home');
 return null}
@@ -1974,7 +2067,7 @@ function render(){
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){onboarding();return}
 tabs.hidden=false;
-if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;BMORE=false;scanDirect=!!SC}
+if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;BMORE=false;BANK=null;scanDirect=!!SC}
 tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''}><span>${i}</span><span>${l}</span></button>`).join('');
 ({home,bills,scan,frist,profil,budget}[S.tab]||home)();
 if(!S.name&&!render.na&&!layer.innerHTML){render.na=1;setTimeout(()=>{if(!layer.innerHTML&&!S.name&&S.onb)nameSheet(1)},900)}
