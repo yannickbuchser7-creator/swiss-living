@@ -1388,7 +1388,7 @@ const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEv
 const isD=s=>/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(s),isA=s=>/^-?\d{1,3}(?:['’ ]?\d{3})*[.,]\d{2}-?$/.test(s);
 const out=[],seq=[];let col=null,cur=null,prevSaldo=null;
 const push=()=>{if(cur&&cur.a){out.push({d:cur.d,a:cur.a,t:cur.t.replace(/\s+/g,' ').trim().slice(0,140)});seq.push({a:cur.a});if(cur.sal!=null)seq.push({s:cur.sal,d:cur.d})}cur=null};
-for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+let per=null;for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();if(p<=2&&!per){const all=tc.items.map(i=>i.str).join(' ');const pm=all.match(/(\d{1,2}\.\d{1,2}\.\d{4})\s*(?:-|–|bis)\s*(\d{1,2}\.\d{1,2}\.\d{4})/);if(pm)per=[bkDate(pm[1]),bkDate(pm[2])]}
  const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width||0}));
  /* in Zeilen gruppieren */
  its.sort((a,b)=>b.y-a.y||a.x-b.x);const rows=[];its.forEach(i=>{const r=rows.find(r=>Math.abs(r.y-i.y)<3);if(r)r.it.push(i);else rows.push({y:i.y,it:[i]})});
@@ -1396,12 +1396,13 @@ for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);con
   /* Wörter, die pdf.js trennt, zusammenfügen: Beträge können in Stücken kommen */
   const m=[];r.it.forEach(i=>{const l=m[m.length-1];if(l&&i.x-(l.x+l.w)<2.5&&/[\d'’.,-]$/.test(l.s)&&/^[\d'’.,-]/.test(i.s)){l.s+=i.s;l.w=i.x+i.w-l.x}else m.push({...i})});r.it=m;
   const low=r.it.map(i=>i.s.toLowerCase()).join(' ');
-  if(/(belastung|lastschrift|debit|soll)/.test(low)&&/(gutschrift|credit|haben)/.test(low)){col={};r.it.forEach(i=>{const s=i.s.toLowerCase(),c=i.x+i.w/2;if(/belastung|lastschrift|debit|soll/.test(s))col.deb=c;else if(/gutschrift|credit|haben/.test(s))col.cred=c;else if(/saldo/.test(s))col.sal=c});return}
+  if(/(belastung|lastschrift|debit|soll)/.test(low)&&/(gutschrift|credit|haben)/.test(low)){col={};r.it.forEach(i=>{const s=i.s.toLowerCase(),c=i.x+i.w/2;if(/belastung|lastschrift|debit|soll/.test(s))col.deb=c;else if(/gutschrift|credit|haben/.test(s))col.cred=c;else if(/saldo/.test(s))col.sal=c;else if(/valuta/.test(s))col.val=c});
+   /* Spaltentitel stehen manchmal auf zwei Zeilen («Saldo» / «CHF») */its.forEach(i=>{if(Math.abs(i.y-r.y)<16){const s=i.s.toLowerCase(),c=i.x+i.w/2;if(col.sal==null&&/^saldo/.test(s))col.sal=c;if(col.val==null&&/^valuta/.test(s))col.val=c}});return}
   const first=r.it[0];if(!first)return;
   const amts=r.it.filter(i=>isA(i.s)),txt=r.it.filter(i=>!isA(i.s)&&!isD(i.s)).map(i=>i.s).join(' ');
   if(isD(first.s)){push();if(/^(saldo|anfangssaldo|schlusssaldo|übertrag|uebertrag|kontostand|total)/i.test(txt.trim())){const sv=amts.length?bkNum(amts[amts.length-1].s):NaN;if(!isNaN(sv)){prevSaldo=sv;seq.push({s:sv,d:bkDate(first.s)})}return}
    cur={d:bkDate(first.s),a:0,t:txt};
-   if(amts.length){if(col&&(col.deb||col.cred)){let deb=null,cred=null,sal=null,salS=null;amts.forEach(a=>{const c=a.x+a.w/2,ds=[['deb',col.deb],['cred',col.cred],['sal',col.sal]].filter(z=>z[1]!=null).map(z=>[z[0],Math.abs(z[1]-c)]).sort((p,q)=>p[1]-q[1]);const k=ds[0][0],v=Math.abs(bkNum(a.s));if(k==='deb')deb=v;else if(k==='cred')cred=v;else{sal=v;salS=bkNum(a.s)}});
+   if(amts.length){if(col&&(col.deb||col.cred)){let deb=null,cred=null,sal=null,salS=null;amts.forEach((a,ai)=>{const c0=a.x+a.w/2;if((col.val!=null&&c0>col.val&&(col.cred==null||c0>col.cred+5))||(col.sal==null&&amts.length>=3&&ai===amts.length-1)){sal=Math.abs(bkNum(a.s));salS=bkNum(a.s);return}const c=c0,ds=[['deb',col.deb],['cred',col.cred],['sal',col.sal]].filter(z=>z[1]!=null).map(z=>[z[0],Math.abs(z[1]-c)]).sort((p,q)=>p[1]-q[1]);const k=ds[0][0],v=Math.abs(bkNum(a.s));if(k==='deb')deb=v;else if(k==='cred')cred=v;else{sal=v;salS=bkNum(a.s)}});
      if(deb)cur.a=-deb;else if(cred)cur.a=cred;if(sal!=null){prevSaldo=sal;cur.sal=salS}}
     else{const v=Math.abs(bkNum(amts[0].s));if(amts.length>=2){const sal=bkNum(amts[amts.length-1].s);if(prevSaldo!=null)cur.a=sal<prevSaldo?-v:v;else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v;prevSaldo=sal}else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v}}
    if(!cur.d)cur=null;return}
@@ -1411,8 +1412,10 @@ for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);con
  push()}
 push();
 /* Kontrolle mit dem Saldo der Bank: Saldo vorher + Buchungen = Saldo nachher */
-let last=null,ld='',acc=0,ok=0;const bad=[];seq.forEach(e=>{if(e.a!=null){acc+=e.a;return}if(isNaN(e.s))return;if(last!=null&&acc!==0){const df=Math.round((last+acc-e.s)*100)/100;if(Math.abs(df)<0.01)ok++;else bad.push({d0:ld,d:e.d,df})}last=e.s;ld=e.d;acc=0});
-out.chk={ok,bad,col:!!(col&&col.sal!=null)};return out}
+/* neueste Buchung zuerst (absteigend)? dann für die Kontrolle umdrehen */let up=0,dn=0;for(let i=1;i<out.length;i++){if(out[i].d>out[i-1].d)up++;else if(out[i].d<out[i-1].d)dn++}
+let SQ=seq;if(dn>up){const U=[];seq.forEach(e=>{if(e.a!=null)U.push([e]);else if(U.length&&U[U.length-1].length===1&&U[U.length-1][0].a!=null)U[U.length-1].push(e);else U.push([e])});SQ=U.reverse().flat()}
+let last=null,ld='',acc=0,ok=0;const bad=[];SQ.forEach(e=>{if(e.a!=null){acc+=e.a;return}if(isNaN(e.s))return;if(last!=null&&acc!==0){const df=Math.round((last+acc-e.s)*100)/100;if(Math.abs(df)<0.01)ok++;else bad.push({d0:ld,d:e.d,df})}last=e.s;ld=e.d;acc=0});
+out.chk={ok,bad,col:!!(col&&col.sal!=null)};if(per&&per[0]&&per[1]&&per[0]<=per[1]){const keep=out.filter(x=>x.d>=per[0]&&x.d<=per[1]);if(keep.length>=out.length*0.5){keep.chk=out.chk;keep.per=per;return keep}}return out}
 function bankUndo(){const u=S.bankUndo;if(!u)return;if(u.tx){const k=new Set(u.tx);S.tx=(S.tx||[]).filter(t=>!k.has(t.id))}if(u.old&&u.old.length)S.tx=[...(S.tx||[]),...u.old];S.budget=S.budget||{};Object.entries(u.prev||{}).forEach(([c,v])=>{if(v==null)delete S.budget[c];else S.budget[c]=v;if(u.py&&u.py[c])(S.byear=S.byear||{})[c]=true});delete S.bankUndo;save();render();toast('Budget wie vor dem Bankauszug')}
 async function bankRead(files){const all=[],files_out=[];let bad=[];
 for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){let r=null;try{r=await bkPDF(f)}catch(e){}if(r&&r.length){all.push(...r);files_out.push(r)}else bad.push(f.name);continue}const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
@@ -1431,7 +1434,7 @@ const f=layer.querySelector('#bk_f');layer.querySelector('#bk_go').onclick=()=>f
 f.onchange=async()=>{if(!f.files.length)return;const m=layer.querySelector('#bk_m');m.textContent='Wird gelesen …';try{const r=await bankRead([...f.files]);
  if(!r.L.some(x=>x.a<0)){m.textContent='In dieser Datei habe ich keine Ausgaben gefunden. Versuche es mit dem Export als CSV oder camt.053.';return}
  BANK={L:r.L,bad:r.bad,chk:r.chk,open:''};close();S.tab='budget';render();window.scrollTo(0,0)}catch(e){m.textContent='Die Datei konnte nicht gelesen werden.'}}}
-function budgetBank(){const out=BANK.L.filter(x=>x.a<0&&x.c!=='__skip');const ds=BANK.L.map(x=>x.d).sort(),d0=ds[0],d1=ds[ds.length-1];
+function budgetBank(){const YRS=[...new Set(BANK.L.map(x=>x.d.slice(0,4)))].sort();if(YRS.length>1&&!YRS.includes(BANK.yr)){const cnt={};BANK.L.forEach(x=>{const y=x.d.slice(0,4);cnt[y]=(cnt[y]||0)+1});BANK.yr=YRS.reduce((a,y)=>cnt[y]>cnt[a]?y:a,YRS[0])}const BL=YRS.length>1?BANK.L.filter(x=>x.d.startsWith(BANK.yr)):BANK.L;const out=BL.filter(x=>x.a<0&&x.c!=='__skip');const ds=BL.map(x=>x.d).sort(),d0=ds[0],d1=ds[ds.length-1];
 const span=Math.max(1,(parse(d1)-parse(d0))/864e5+1);let months=Math.max(1,Math.round(span/30.4*2)/2);
 /* welche Monate sind im Auszug? Fehlen Monate dazwischen (z. B. eine Datei nicht lesbar), nur die vorhandenen zählen */
 const MC={};out.forEach(x=>{const k=x.d.slice(0,7);MC[k]=(MC[k]||0)+1});const MS=[];{let y=+d0.slice(0,4),m=+d0.slice(5,7);const e=d1.slice(0,7);for(let k=0;k<60;k++){const kk=y+'-'+String(m).padStart(2,'0');MS.push(kk);if(kk>=e)break;m++;if(m>12){m=1;y++}}}
@@ -1439,14 +1442,14 @@ const gap=MS.filter(k=>!MC[k]);if(gap.length&&MS.length>2)months=Math.max(1,MS.l
 const C={};out.forEach(x=>{(C[x.c]=C[x.c]||{c:x.c,v:0,n:0,L:[]}).v+=-x.a;C[x.c].n++;C[x.c].L.push(x)});
 const CL=Object.values(C).sort((a,b)=>b.v-a.v),tot=CL.reduce((a,x)=>a+x.v,0),B=S.budget||{};
 if(!BANK.sel){BANK.sel={};CL.forEach(x=>{BANK.sel[x.c]=1})}
-const skip=BANK.L.filter(x=>x.a<0&&x.c==='__skip'),inc=BANK.L.filter(x=>x.a>0).reduce((a,x)=>a+x.a,0);
-const ING={};BANK.L.filter(x=>x.a>0).forEach(x=>{const c=bkInc(x.t);(ING[c]=ING[c]||{c,v:0,n:0,L:[]}).v+=x.a;ING[c].n++;ING[c].L.push(x)});const IL=Object.values(ING).sort((a,b)=>b.v-a.v);
+const skip=BL.filter(x=>x.a<0&&x.c==='__skip'),inc=BL.filter(x=>x.a>0).reduce((a,x)=>a+x.a,0);
+const ING={};BL.filter(x=>x.a>0).forEach(x=>{const c=bkInc(x.t);(ING[c]=ING[c]||{c,v:0,n:0,L:[]}).v+=x.a;ING[c].n++;ING[c].L.push(x)});const IL=Object.values(ING).sort((a,b)=>b.v-a.v);
 if(!BANK.isel){BANK.isel={};IL.forEach(x=>{if(x.c!=='Sonstiges')BANK.isel[x.c]=1})}
 const opts=cur=>`<option value="__skip" ${cur==='__skip'?'selected':''}>Nicht zählen (Übertrag, Bargeld)</option>`+catOptions(cur);
 app.innerHTML=`<div class="top"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Deine Ausgaben</h1><p style="margin-top:8px;opacity:.92">${fmtD(d0)} bis ${fmtD(d1)} · ${out.length} Ausgaben</p>
 <div class="bbig"><span>Pro Monat ungefähr</span><b>${amt0(tot/months)}</b><span>Gerechnet auf ${String(months).replace('.',',')} ${months===1?'Monat':'Monate'}. Total ${amt0(tot)}.</span></div></div>
-${BANK.bad.length?`<div class="sec"><div class="warnbox">Nicht lesbar: ${esc(BANK.bad.join(', '))}</div></div>`:''}${MS.length>1?`<div class="sec"><h2>Gefundene Monate</h2><div style="display:flex;flex-wrap:wrap;gap:6px">${MS.map(k=>`<span class="pill${MC[k]?' g':''}" style="padding:6px 10px;font-size:14px${MC[k]?'':';background:var(--redsoft);color:var(--red)'}">${MON[+k.slice(5)-1]} ${k.slice(2,4)} ${MC[k]?'· '+MC[k]:'· fehlt'}</span>`).join('')}</div>${gap.length?`<p class="s" style="margin:8px 4px 0">${gap.length===1?'Ein Monat fehlt':gap.length+' Monate fehlen'}. Wahrscheinlich konnte eine Datei nicht gelesen werden oder sie wurde nicht ausgewählt. Der Monatsschnitt rechnet nur mit den ${months} vorhandenen Monaten.</p>`:''}</div>`:''}
-${(()=>{/* Kontrolle: Summen pro Monat wie auf dem Auszug + Abgleich mit dem Saldo */const M={};BANK.L.forEach(x=>{const k=x.d.slice(0,7),m=M[k]=M[k]||{o:0,i:0,n:0};if(x.a<0)m.o+=-x.a;else m.i+=x.a;m.n++});const K=Object.keys(M).sort();
+${BANK.bad.length?`<div class="sec"><div class="warnbox">Nicht lesbar: ${esc(BANK.bad.join(', '))}</div></div>`:''}${YRS.length>1?`<div class="sec"><h2>Welches Jahr?</h2><p class="s" style="margin:-6px 4px 10px">Im Auszug sind Buchungen aus ${YRS.length} Jahren. Gezählt wird nur das gewählte Jahr.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${YRS.map(y=>`<button data-byr="${y}" class="btn ${y===BANK.yr?'':'alt'}" style="padding:8px 18px;min-height:40px" aria-pressed="${y===BANK.yr}">${y}</button>`).join('')}</div></div>`:''}${MS.length>1?`<div class="sec"><h2>Gefundene Monate</h2><div style="display:flex;flex-wrap:wrap;gap:6px">${MS.map(k=>`<span class="pill${MC[k]?' g':''}" style="padding:6px 10px;font-size:14px${MC[k]?'':';background:var(--redsoft);color:var(--red)'}">${MON[+k.slice(5)-1]} ${k.slice(2,4)} ${MC[k]?'· '+MC[k]:'· fehlt'}</span>`).join('')}</div>${gap.length?`<p class="s" style="margin:8px 4px 0">${gap.length===1?'Ein Monat fehlt':gap.length+' Monate fehlen'}. Wahrscheinlich konnte eine Datei nicht gelesen werden oder sie wurde nicht ausgewählt. Der Monatsschnitt rechnet nur mit den ${months} vorhandenen Monaten.</p>`:''}</div>`:''}
+${(()=>{/* Kontrolle: Summen pro Monat wie auf dem Auszug + Abgleich mit dem Saldo */const M={};BL.forEach(x=>{const k=x.d.slice(0,7),m=M[k]=M[k]||{o:0,i:0,n:0};if(x.a<0)m.o+=-x.a;else m.i+=x.a;m.n++});const K=Object.keys(M).sort();
  const ch=BANK.chk||[],okN=ch.reduce((a,c)=>a+c.ok,0),bd=ch.flatMap(c=>c.bad);const sal=ch.some(c=>c.ok||c.bad.length);
  return `<div class="sec"><h2>Kontrolle</h2><p class="s" style="margin:-6px 4px 10px">So viel hat die App pro Monat gelesen. Vergleiche es mit den Totalen auf deinem Auszug («Total Belastungen» und «Total Gutschriften»).</p>
  ${sal?(bd.length?`<div class="warnbox" style="margin-bottom:10px">⚠️ An ${bd.length} ${bd.length===1?'Stelle':'Stellen'} passt es nicht zum Saldo der Bank: ${bd.slice(0,5).map(b=>(b.d0&&b.d0!==b.d?'zwischen '+fmtD(b.d0)+' und '+fmtD(b.d):'am '+fmtD(b.d))+' (Differenz '+amt0(Math.abs(b.df))+')').join(', ')}${bd.length>5?' …':''}. Dort fehlt wahrscheinlich eine Buchung oder ein Betrag wurde falsch gelesen. Bitte prüfe diese Tage.</div>`:`<p class="note" style="margin:0 0 10px">✓ Mit dem Saldo der Bank nachgerechnet: alles stimmt. Es fehlt nichts und kein Betrag ist falsch gelesen.</p>`):`<p class="note" style="margin:0 0 10px">Diese Datei hat keinen Saldo pro Buchung. Darum kann die App nicht selbst nachrechnen. Bitte vergleiche die Totale unten.</p>`}
@@ -1461,7 +1464,7 @@ ${skip.length?`<p class="note">${skip.length} Buchungen zählen nicht (Überträ
 app.querySelectorAll('[data-bop]').forEach(b=>b.onclick=()=>{BANK.open=BANK.open===b.dataset.bop?'':b.dataset.bop;render()});
 app.querySelectorAll('[data-bsel]').forEach(b=>b.onchange=()=>{BANK.sel[b.dataset.bsel]=b.checked?1:0});app.querySelectorAll('[data-bisel]').forEach(b=>b.onchange=()=>{BANK.isel[b.dataset.bisel]=b.checked?1:0});
 app.querySelectorAll('[data-bcat]').forEach(s=>s.onchange=()=>{const t=BANK.L.find(x=>x.id===s.dataset.bcat);if(!t)return;t.c=s.value;const k=bkKey(t.t);if(k){S.bankRules=S.bankRules||{};S.bankRules[k]=s.value;save();BANK.L.forEach(x=>{if(x.a<0&&bkKey(x.t)===k)x.c=s.value})}if(s.value!=='__skip'&&BANK.sel[s.value]==null&&!(+(S.budget||{})[s.value]>0))BANK.sel[s.value]=1;render()});
-app.querySelector('#bk_new').onclick=bankStart;
+app.querySelector('#bk_new').onclick=bankStart;app.querySelectorAll('[data-byr]').forEach(b=>b.onclick=()=>{BANK.yr=b.dataset.byr;BANK.sel=null;BANK.isel=null;render()});
 app.querySelector('#bk_take').onclick=()=>{const pick=CL.filter(x=>BANK.sel[x.c]),ipick=IL.filter(x=>BANK.isel[x.c]);if(!pick.length&&!ipick.length){toast('Bitte mindestens eine Kategorie ankreuzen');return}
  const ms=[...new Set(out.map(x=>x.d.slice(0,7)))].sort(),ml=ms.length===1?mLabel(ms[0]):mLabel(ms[0])+' bis '+mLabel(ms[ms.length-1]);
  sheet(`<h2>Ins Budget übernehmen</h2><p class="s" style="margin:6px 0 14px;font-size:15px">${pick.length} Ausgaben-${pick.length===1?'Kategorie':'Kategorien'}${ipick.length?' und '+ipick.length+' Einnahmen-'+(ipick.length===1?'Kategorie':'Kategorien'):''} ausgewählt.</p>
