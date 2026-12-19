@@ -6,7 +6,7 @@ const errs=[];p.on('pageerror',e=>errs.push('JS: '+e.message));
 p.on('console',m=>{if(/Content Security Policy|Refused to/i.test(m.text()))errs.push('CSP: '+m.text().slice(0,200))});
 await p.route('https://*.supabase.co/**',r=>r.abort());
 await p.goto(URL_);
-await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sl-auth-mode','guest');localStorage.setItem('swissliving-proto-v1',JSON.stringify({v:1,onb:{kanton:'Zürich',wohnen:'Miete',auto:true,familie:'Paar'},bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}}))});
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sl-auth-mode','guest');localStorage.setItem('swissliving-proto-v1',JSON.stringify({v:1,onb:{kanton:'Zürich',wohnen:'Miete',auto:true,familie:'Paar'},bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{},name:'Test'}))});
 await p.reload();await p.waitForTimeout(800);
 const T=await p.$$eval("#tabs [data-tab]",x=>x.map(e=>e.dataset.tab).filter(t=>t!=="scan"));if(T.length<3)errs.push("Tabs fehlen");for(const t of T){await p.click(`#tabs [data-tab="${t}"]`);await p.waitForTimeout(400)}
 await p.evaluate(()=>{localStorage.removeItem('sl-auth-mode')});await p.reload();await p.waitForTimeout(800);
