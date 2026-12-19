@@ -1386,8 +1386,8 @@ const out=[];N.forEach(e=>{const amt=parseFloat(g(e,'Amt'));if(!amt)return;const
 async function bkPDF(f){await loadJS(LIB.pdfw);await loadJS(LIB.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
 const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
 const isD=s=>/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(s),isA=s=>/^-?\d{1,3}(?:['’ ]?\d{3})*[.,]\d{2}-?$/.test(s);
-const out=[];let col=null,cur=null,prevSaldo=null;
-const push=()=>{if(cur&&cur.a)out.push({d:cur.d,a:cur.a,t:cur.t.replace(/\s+/g,' ').trim().slice(0,140)});cur=null};
+const out=[],seq=[];let col=null,cur=null,prevSaldo=null;
+const push=()=>{if(cur&&cur.a){out.push({d:cur.d,a:cur.a,t:cur.t.replace(/\s+/g,' ').trim().slice(0,140)});seq.push({a:cur.a});if(cur.sal!=null)seq.push({s:cur.sal,d:cur.d})}cur=null};
 for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
  const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width||0}));
  /* in Zeilen gruppieren */
@@ -1399,23 +1399,29 @@ for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);con
   if(/(belastung|lastschrift|debit|soll)/.test(low)&&/(gutschrift|credit|haben)/.test(low)){col={};r.it.forEach(i=>{const s=i.s.toLowerCase(),c=i.x+i.w/2;if(/belastung|lastschrift|debit|soll/.test(s))col.deb=c;else if(/gutschrift|credit|haben/.test(s))col.cred=c;else if(/saldo/.test(s))col.sal=c});return}
   const first=r.it[0];if(!first)return;
   const amts=r.it.filter(i=>isA(i.s)),txt=r.it.filter(i=>!isA(i.s)&&!isD(i.s)).map(i=>i.s).join(' ');
-  if(isD(first.s)){push();if(/^(saldo|anfangssaldo|schlusssaldo|übertrag|uebertrag|kontostand|total)/i.test(txt.trim())){const sv=amts.length?bkNum(amts[amts.length-1].s):NaN;if(!isNaN(sv))prevSaldo=sv;return}
+  if(isD(first.s)){push();if(/^(saldo|anfangssaldo|schlusssaldo|übertrag|uebertrag|kontostand|total)/i.test(txt.trim())){const sv=amts.length?bkNum(amts[amts.length-1].s):NaN;if(!isNaN(sv)){prevSaldo=sv;seq.push({s:sv,d:bkDate(first.s)})}return}
    cur={d:bkDate(first.s),a:0,t:txt};
-   if(amts.length){if(col&&(col.deb||col.cred)){let deb=null,cred=null,sal=null;amts.forEach(a=>{const c=a.x+a.w/2,ds=[['deb',col.deb],['cred',col.cred],['sal',col.sal]].filter(z=>z[1]!=null).map(z=>[z[0],Math.abs(z[1]-c)]).sort((p,q)=>p[1]-q[1]);const k=ds[0][0],v=Math.abs(bkNum(a.s));if(k==='deb')deb=v;else if(k==='cred')cred=v;else sal=v});
-     if(deb)cur.a=-deb;else if(cred)cur.a=cred;if(sal!=null)prevSaldo=sal}
+   if(amts.length){if(col&&(col.deb||col.cred)){let deb=null,cred=null,sal=null,salS=null;amts.forEach(a=>{const c=a.x+a.w/2,ds=[['deb',col.deb],['cred',col.cred],['sal',col.sal]].filter(z=>z[1]!=null).map(z=>[z[0],Math.abs(z[1]-c)]).sort((p,q)=>p[1]-q[1]);const k=ds[0][0],v=Math.abs(bkNum(a.s));if(k==='deb')deb=v;else if(k==='cred')cred=v;else{sal=v;salS=bkNum(a.s)}});
+     if(deb)cur.a=-deb;else if(cred)cur.a=cred;if(sal!=null){prevSaldo=sal;cur.sal=salS}}
     else{const v=Math.abs(bkNum(amts[0].s));if(amts.length>=2){const sal=bkNum(amts[amts.length-1].s);if(prevSaldo!=null)cur.a=sal<prevSaldo?-v:v;else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v;prevSaldo=sal}else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v}}
    if(!cur.d)cur=null;return}
   /* Folgezeile ohne Datum: Text gehört zur letzten Buchung */
   if(cur&&txt&&!amts.length&&cur.t.length<140&&!/^(seite|page|ubs switzerland|kontoauszug|iban|übertrag|total)/i.test(txt))cur.t+=' '+txt;
   else if(cur&&!cur.a&&amts.length&&col){const a=amts[0],c=a.x+a.w/2,v=Math.abs(bkNum(a.s));cur.a=col.cred!=null&&Math.abs(col.cred-c)<Math.abs((col.deb??1e9)-c)?v:-v}});
  push()}
-push();return out}
+push();
+/* Kontrolle mit dem Saldo der Bank: Saldo vorher + Buchungen = Saldo nachher */
+let last=null,ld='',acc=0,ok=0;const bad=[];seq.forEach(e=>{if(e.a!=null){acc+=e.a;return}if(isNaN(e.s))return;if(last!=null&&acc!==0){const df=Math.round((last+acc-e.s)*100)/100;if(Math.abs(df)<0.01)ok++;else bad.push({d0:ld,d:e.d,df})}last=e.s;ld=e.d;acc=0});
+out.chk={ok,bad,col:!!(col&&col.sal!=null)};return out}
 function bankUndo(){const u=S.bankUndo;if(!u)return;if(u.tx){const k=new Set(u.tx);S.tx=(S.tx||[]).filter(t=>!k.has(t.id))}if(u.old&&u.old.length)S.tx=[...(S.tx||[]),...u.old];S.budget=S.budget||{};Object.entries(u.prev||{}).forEach(([c,v])=>{if(v==null)delete S.budget[c];else S.budget[c]=v;if(u.py&&u.py[c])(S.byear=S.byear||{})[c]=true});delete S.bankUndo;save();render();toast('Budget wie vor dem Bankauszug')}
-async function bankRead(files){const all=[];let bad=[];
-for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){let r=null;try{r=await bkPDF(f)}catch(e){}if(r&&r.length)all.push(...r);else bad.push(f.name);continue}const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
- const r=/^\s*</.test(txt.replace(/^\uFEFF/,''))?bkCamt(txt):bkCSV(txt);if(r&&r.length)all.push(...r);else bad.push(f.name)}
-const seen=new Set(),L=all.filter(x=>{const k=x.d+'|'+x.a+'|'+x.t;if(seen.has(k))return false;seen.add(k);return true}).map((x,i)=>({...x,id:'k'+i,c:x.a<0?bkCat(x.t):''}));
-return {L,bad}}
+async function bankRead(files){const all=[],files_out=[];let bad=[];
+for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){let r=null;try{r=await bkPDF(f)}catch(e){}if(r&&r.length){all.push(...r);files_out.push(r)}else bad.push(f.name);continue}const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
+ const r=/^\s*</.test(txt.replace(/^\uFEFF/,''))?bkCamt(txt):bkCSV(txt);if(r&&r.length){all.push(...r);files_out.push(r)}else bad.push(f.name)}
+/* gleiche Buchung in zwei Dateien (überlappende Auszüge) nur einmal zählen, aber zwei gleiche Käufe am selben Tag in einer Datei behalten */
+const G={};files_out.forEach((arr,fi)=>{const c={};arr.forEach(x=>{const k=x.d+'|'+x.a+'|'+x.t;(c[k]=c[k]||[]).push(x)});Object.entries(c).forEach(([k,v])=>{if(!G[k]||v.length>G[k].length)G[k]=v})});
+const L=Object.values(G).flat().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map((x,i)=>({...x,id:'k'+i,c:x.a<0?bkCat(x.t):''}));
+const chk=files_out.map(a=>a.chk).filter(Boolean);
+return {L,bad,chk}}
 function bankStart(){sheet(`<h2>Bankauszug auswerten</h2><p class="s" style="margin:6px 0 12px;font-size:15px">Die App liest deinen Kontoauszug, ordnet die Ausgaben Kategorien zu und zeigt, wie viel du pro Monat ungefähr ausgibst. Das kannst du als Richtwert ins Budget übernehmen.</p>
 <div class="card" style="padding:14px 16px"><b>So holst du den Auszug</b><ol class="s" style="margin:8px 0 0 18px;font-size:15px;line-height:1.5"><li>Im E-Banking deiner Bank das Konto öffnen</li><li>Bewegungen der letzten 1 bis 3 Monate wählen</li><li>Exportieren als <b>CSV</b> oder <b>camt.053 (XML)</b>. Geht das nicht, nimm den <b>PDF-Kontoauszug</b>.</li></ol><p class="s" style="margin-top:8px">PDF klappt bei Auszügen mit Spalten wie «Belastung» und «Gutschrift» (z. B. UBS). Bitte danach kurz kontrollieren.</p></div>
 <p class="note" style="margin-top:10px">🔒 Die Datei wird nur hier auf deinem Handy gelesen. Nichts wird gesendet, und die einzelnen Buchungen werden nicht gespeichert.</p>
@@ -1424,7 +1430,7 @@ function bankStart(){sheet(`<h2>Bankauszug auswerten</h2><p class="s" style="mar
 const f=layer.querySelector('#bk_f');layer.querySelector('#bk_go').onclick=()=>f.click();
 f.onchange=async()=>{if(!f.files.length)return;const m=layer.querySelector('#bk_m');m.textContent='Wird gelesen …';try{const r=await bankRead([...f.files]);
  if(!r.L.some(x=>x.a<0)){m.textContent='In dieser Datei habe ich keine Ausgaben gefunden. Versuche es mit dem Export als CSV oder camt.053.';return}
- BANK={L:r.L,bad:r.bad,open:''};close();S.tab='budget';render();window.scrollTo(0,0)}catch(e){m.textContent='Die Datei konnte nicht gelesen werden.'}}}
+ BANK={L:r.L,bad:r.bad,chk:r.chk,open:''};close();S.tab='budget';render();window.scrollTo(0,0)}catch(e){m.textContent='Die Datei konnte nicht gelesen werden.'}}}
 function budgetBank(){const out=BANK.L.filter(x=>x.a<0&&x.c!=='__skip');const ds=BANK.L.map(x=>x.d).sort(),d0=ds[0],d1=ds[ds.length-1];
 const span=Math.max(1,(parse(d1)-parse(d0))/864e5+1);let months=Math.max(1,Math.round(span/30.4*2)/2);
 /* welche Monate sind im Auszug? Fehlen Monate dazwischen (z. B. eine Datei nicht lesbar), nur die vorhandenen zählen */
@@ -1440,6 +1446,13 @@ const opts=cur=>`<option value="__skip" ${cur==='__skip'?'selected':''}>Nicht z�
 app.innerHTML=`<div class="top"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Deine Ausgaben</h1><p style="margin-top:8px;opacity:.92">${fmtD(d0)} bis ${fmtD(d1)} · ${out.length} Ausgaben</p>
 <div class="bbig"><span>Pro Monat ungefähr</span><b>${amt0(tot/months)}</b><span>Gerechnet auf ${String(months).replace('.',',')} ${months===1?'Monat':'Monate'}. Total ${amt0(tot)}.</span></div></div>
 ${BANK.bad.length?`<div class="sec"><div class="warnbox">Nicht lesbar: ${esc(BANK.bad.join(', '))}</div></div>`:''}${MS.length>1?`<div class="sec"><h2>Gefundene Monate</h2><div style="display:flex;flex-wrap:wrap;gap:6px">${MS.map(k=>`<span class="pill${MC[k]?' g':''}" style="padding:6px 10px;font-size:14px${MC[k]?'':';background:var(--redsoft);color:var(--red)'}">${MON[+k.slice(5)-1]} ${k.slice(2,4)} ${MC[k]?'· '+MC[k]:'· fehlt'}</span>`).join('')}</div>${gap.length?`<p class="s" style="margin:8px 4px 0">${gap.length===1?'Ein Monat fehlt':gap.length+' Monate fehlen'}. Wahrscheinlich konnte eine Datei nicht gelesen werden oder sie wurde nicht ausgewählt. Der Monatsschnitt rechnet nur mit den ${months} vorhandenen Monaten.</p>`:''}</div>`:''}
+${(()=>{/* Kontrolle: Summen pro Monat wie auf dem Auszug + Abgleich mit dem Saldo */const M={};BANK.L.forEach(x=>{const k=x.d.slice(0,7),m=M[k]=M[k]||{o:0,i:0,n:0};if(x.a<0)m.o+=-x.a;else m.i+=x.a;m.n++});const K=Object.keys(M).sort();
+ const ch=BANK.chk||[],okN=ch.reduce((a,c)=>a+c.ok,0),bd=ch.flatMap(c=>c.bad);const sal=ch.some(c=>c.ok||c.bad.length);
+ return `<div class="sec"><h2>Kontrolle</h2><p class="s" style="margin:-6px 4px 10px">So viel hat die App pro Monat gelesen. Vergleiche es mit den Totalen auf deinem Auszug («Total Belastungen» und «Total Gutschriften»).</p>
+ ${sal?(bd.length?`<div class="warnbox" style="margin-bottom:10px">⚠️ An ${bd.length} ${bd.length===1?'Stelle':'Stellen'} passt es nicht zum Saldo der Bank: ${bd.slice(0,5).map(b=>(b.d0&&b.d0!==b.d?'zwischen '+fmtD(b.d0)+' und '+fmtD(b.d):'am '+fmtD(b.d))+' (Differenz '+amt0(Math.abs(b.df))+')').join(', ')}${bd.length>5?' …':''}. Dort fehlt wahrscheinlich eine Buchung oder ein Betrag wurde falsch gelesen. Bitte prüfe diese Tage.</div>`:`<p class="note" style="margin:0 0 10px">✓ Mit dem Saldo der Bank nachgerechnet: alles stimmt. Es fehlt nichts und kein Betrag ist falsch gelesen.</p>`):`<p class="note" style="margin:0 0 10px">Diese Datei hat keinen Saldo pro Buchung. Darum kann die App nicht selbst nachrechnen. Bitte vergleiche die Totale unten.</p>`}
+ <div class="card" style="padding:4px 14px"><div style="display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;font-size:15px;padding:8px 0"><b class="s">Monat</b><b class="s" style="text-align:right">Belastungen</b><b class="s" style="text-align:right">Gutschriften</b>
+ ${K.map(k=>`<span>${MON[+k.slice(5)-1]} ${k.slice(0,4)} <span class="s">· ${M[k].n}</span></span><span style="text-align:right">${amt0(M[k].o)}</span><span style="text-align:right">${amt0(M[k].i)}</span>`).join('')}
+ <b style="border-top:1px solid var(--line);padding-top:6px">Total</b><b style="text-align:right;border-top:1px solid var(--line);padding-top:6px">${amt0(K.reduce((a,k)=>a+M[k].o,0))}</b><b style="text-align:right;border-top:1px solid var(--line);padding-top:6px">${amt0(K.reduce((a,k)=>a+M[k].i,0))}</b></div></div></div>`})()}
 <div class="sec"><h2>Nach Kategorie</h2><p class="s" style="margin:-6px 4px 10px">Häkchen = ins Budget übernehmen. Tippe auf eine Kategorie, um die Buchungen zu sehen und falsch Zugeordnetes zu ändern.</p>
 <div class="card" style="padding:4px 0">${CL.map(x=>{const g=catGroup(x.c),pm=x.v/months,op=BANK.open===x.c;return `<div class="brow"><div class="bl"><input type="checkbox" data-bsel="${esc(x.c)}" ${BANK.sel[x.c]?'checked':''} aria-label="${esc(catLab(x.c))} übernehmen" style="width:22px;height:22px;flex:none;accent-color:var(--red)"><button class="grow" data-bop="${esc(x.c)}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;flex:1;min-width:0"><span class="ic sm" style="background:${g.c};color:#fff">${IC[g.i]||IC.bill}</span><span class="grow" style="min-width:0">${esc(catLab(x.c))}<br><span class="s">${x.n}× · ${amt0(x.v)} total${+B[x.c]>0?' · bisher '+amt0(+B[x.c]):''}</span></span><b class="amt">${amt0(pm)}</b><span class="chev" style="transform:rotate(${op?90:0}deg)">›</span></button></div></div>${op?`<div class="list" style="padding:0 10px 10px">${x.L.sort((a,b)=>a.d<b.d?1:-1).map(t=>`<div class="row" style="flex-wrap:wrap;gap:6px"><span class="grow" style="min-width:0"><span class="t" style="font-size:15px;overflow-wrap:anywhere">${esc(t.t||'Ohne Text')}</span><br><span class="s">${fmtD(t.d)}</span></span><b class="amt" style="font-size:15px">${amt0(-t.a)}</b><select data-bcat="${t.id}" aria-label="Kategorie ändern" style="width:100%;font:inherit;font-size:14px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit">${opts(t.c)}</select></div>`).join('')}</div>`:''}`}).join('')}</div>
 ${skip.length?`<p class="note">${skip.length} Buchungen zählen nicht (Überträge, Bargeld): ${amt0(-skip.reduce((a,x)=>a+x.a,0))}.</p>`:''}</div>${IL.length?`<div class="sec"><h2>Einnahmen</h2><p class="s" style="margin:-6px 4px 10px">Gutschriften im Auszug. Häkchen = als Einnahme in den jeweiligen Monat übernehmen. «Sonstiges» sind oft Überträge von eigenen Konten, darum ohne Häkchen.</p><div class="card list">${IL.map(x=>`<label class="row" style="cursor:pointer"><input type="checkbox" data-bisel="${esc(x.c)}" ${BANK.isel[x.c]?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--red)"><span class="grow"><span class="t">${esc(x.c)}</span><br><span class="s">${x.n}× · ${amt0(x.v)} total</span></span><b>${amt0(x.v/months)}</b></label>`).join('')}</div></div>`:''}
