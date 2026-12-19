@@ -1328,21 +1328,22 @@ const bsegWire=()=>app.querySelectorAll('[data-bv]').forEach(b=>b.onclick=()=>{S
 /* Bankauszug auswerten: CSV oder camt.053/054 (XML) aus dem E-Banking. Alles wird nur hier auf dem Gerät gelesen, nichts gesendet, die Buchungen werden nicht gespeichert. */
 let BANK=null;
 const BKW=[
-['Lebensmittel',/migros(?! ?(fitness|bank|do it|klubschule))|\bcoop(?! ?(pronto|city|vitality|bau|restaurant))|denner|\baldi\b|\blidl\b|\bvolg\b|\bspar\b|landi|alnatura|farmy|bäckerei|baeckerei|metzgerei|lebensmittel|chäsi|käserei/],
-['Restaurant & Take-away',/restaurant|ristorante|pizzeria|mcdonald|burger king|starbucks|subway|kebab|take ?away|uber ?eats|just ?eat|smood|eat\.ch|café|cafe |caffe|bistro|\bbar\b|brasserie|sushi|coop restaurant|migros restaurant|kantine|mensa/],
+['Lebensmittel',/migros(?! ?(fitness|bank|do it|klubschule))|coop pronto|\bcoop(?! ?(city|vitality|bau|restaurant))|\bavec\b|k kiosk|\bkiosk|selecta|valora|confiserie|denner|\baldi\b|\blidl\b|\bvolg\b|\bspar\b|landi|alnatura|farmy|bäckerei|baeckerei|metzgerei|lebensmittel|chäsi|käserei/],
+['Restaurant & Take-away',/restaurant|ristorante|pizzeria|mcdonald|burger king|starbucks|subway|kebab|take ?away|uber ?eats|just ?eat|smood|eat\.ch|café|cafe |caffe|bistro|\bbar\b|brasserie|sushi|coop restaurant|migros restaurant|kantine|mensa|imbiss|lounge|butterfly|\bpub\b|döner|doener|takeaway|foodtruck/],
 ['Billette',/\bsbb\b|\bcff\b|\bffs\b|\bzvv\b|\bbls\b|postauto|bernmobil|\bvbz\b|\btpg\b|\bbvb\b|\bvbl\b|\bfairtiq\b|easyride|mobile ticket/],
-['Benzin / Laden',/tankstelle|\bshell\b|\bbp\b|\bavia\b|migrol|socar|\beni\b|tamoil|agrola|coop pronto|ruedi rüssel|\bgulf\b|ionity|evpass|move mobility|swisscharge/],
+['Benzin / Laden',/tankstelle|\bshell\b|\bbp\b|\bavia\b|migrol|socar|\beni\b|tamoil|agrola|ruedi rüssel|\bgulf\b|ionity|evpass|move mobility|swisscharge/],
 ['Parkieren',/parking|parkhaus|parkuhr|parkgebühr|easypark|parkingpay|twint park/],
 ['Apotheke & Medikamente',/apotheke|pharmacie|farmacia|amavita|sunstore|toppharm|benu|coop vitality|medbase apotheke/],
 ['Drogerie & Hygiene',/drogerie|\bdm\b|müller|mueller|import parfumerie|douglas|marionnaud/],
 ['Kleidung & Schuhe',/\bh ?& ?m\b|\bzara\b|zalando|\bc ?& ?a\b|ochsner shoes|dosenbach|vögele|voegele|\bbata\b|uniqlo|about ?you|\bpkz\b|mango|tally weijl|snipes|globus|manor/],
 ['Haushaltartikel',/\bikea\b|\bjumbo\b|hornbach|bauhaus|do it|obi\b|interdiscount|media ?markt|galaxus|digitec|\bbrack\b|fust\b|qualipet|depot\b|pfister|micasa|maison du monde/],
-['Streaming & Abos',/netflix|spotify|disney|apple\.com|itunes|google \*|google play|youtube|amazon prime|prime video|sky show|blue tv|zattoo|audible|deezer|dazn|patreon|chatgpt|openai/],
+['Streaming & Abos',/netflix|spotify|disney|apple\.com|itunes|google \*|google play|youtube|amazon prime|prime video|sky show|blue tv|zattoo|audible|deezer|dazn|patreon|chatgpt|openai|microsoft\*|microsoft subscription|xbox|icloud/],
 ['Handy-Abo',/swisscom|sunrise|\bsalt\b|yallo|wingo|lebara|\bm-budget mobile|coop mobile|digital republic|galaxus mobile/],
 ['Coiffeur & Körperpflege',/coiffeur|friseur|barber|haarstudio|kosmetik|nagelstudio|beauty/],
 ['Sport & Fitness',/fitness|activ ?fitness|update ?fitness|holmes place|kieser|clever fit|decathlon|sportxx|ochsner sport|hallenbad|badi|eishalle|kletterhalle/],
 ['Ferien & Reisen',/booking\.com|airbnb|easyjet|\bswiss\b|edelweiss|hotelplan|tui\b|expedia|hotel|ryanair|wizz|lufthansa|flixbus/],
 ['Ausgang',/kino|pathé|pathe|kitag|ticketcorner|starticket|eventfrog|club\b|konzert|theater/],
+['Hobbys',/steam purchase|\bsteam\b|playstation|nintendo|hobby-shop|hobby shop|bastel|modellbau|spielwaren|franz carl weber|toys/],
 ['Geschenke',/geschenk|blumen|fleurop|florist/],
 ['Miete / Hypothekarzins',/miete|mietzins|liegenschaftsverwaltung|immobilien|verwaltung ag|hypothek/],
 ['Nebenkosten',/nebenkosten|heizkosten/],
@@ -1350,17 +1351,17 @@ const BKW=[
 ['Hausrat & Privathaftpflicht',/mobiliar|\baxa\b|zurich versicherung|allianz|generali|baloise|helvetia|smile\.direct|vaudoise/],
 ['Strom',/\bewz\b|\bekz\b|\bbkw\b|\biwb\b|groupe e|\bckw\b|axpo|\bewb\b|primeo|romande energie|\bsig\b/],
 ['Serafe (Radio/TV)',/serafe/],
-['Steuern (Raten / Rechnung)',/steueramt|steuerverwaltung|kantonale steuer|gemeindesteuer/],
+['Steuern (Raten / Rechnung)',/steueramt|steuerverwaltung|kantonale steuer|gemeindesteuer|steuerbezug|steuerrechnung/],
 ['Internet & TV',/init7|quickline|\bupc\b|teleboy|iway|green\.ch/],
 ['Säule 3a',/säule 3a|saeule 3a|\b3a\b|vorsorgekonto|viac|frankly|finpension/],
-['Bankgebühren',/kontoführung|kontofuehrung|bankgebühr|spesen|gebühr paket|jahresgebühr karte|kartengebühr|bankpaket/],
+['Bankgebühren',/kontoführung|kontofuehrung|bankgebühr|spesen|gebühr paket|jahresgebühr karte|kartengebühr|bankpaket|dienstleistungspreis|preis für/],
 ['Kreditkarte',/kreditkarte|cornèrcard|cornercard|viseca|swisscard|cembra|mastercard abrechnung|visa abrechnung/],
 ['__skip',/übertrag|uebertrag|kontoübertrag|eigenüberweisung|zwischen eigenen konten|bargeldbezug|bancomat|geldautomat|atm\b|postomat/]
 ];
 const bkKey=t=>String(t||'').toLowerCase().replace(/\d[\d.,:'/-]*/g,' ').replace(/[^a-zäöüéèà&. ]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>w.length>2&&!/^(twint|zahlung|einkauf|kauf|debit|karte|card|datum|nr|ref|lastschrift|belastung|maestro|debitkarte|visa|mastercard|chf|ch|ag|gmbh|sa|zuerich|zürich|bern|basel)$/.test(w)).slice(0,2).join(' ');
 /* Gutschriften einordnen (nur Stichworte, lokal) */
-function bkInc(t){const s=' '+String(t||'').toLowerCase()+' ';if(/lohn|salär|salaer|gehalt|salaire|stipendium|honorar/.test(s))return 'Lohn';if(/kinderzulage|familienzulage|ausbildungszulage|\bfak\b/.test(s))return 'Kinder- / Familienzulagen';if(/\bahv\b|\biv-|\biv\b|rente|pensionskasse|\bbvg\b/.test(s))return 'AHV / IV / Rente';if(/taggeld|arbeitslosenkasse|\balv\b|suva/.test(s))return 'Taggeld (ALV, Krankheit, Unfall)';if(/alimente|unterhalt/.test(s))return 'Alimente (erhalten)';if(/steueramt|steuerverwaltung|rückerstattung steuer/.test(s))return 'Steuerrückerstattung';if(/krankenkasse|css|helsana|swica|sanitas|concordia|visana|assura|groupe mutuel|\bkpt\b|atupri|sympany|\böKK\b/i.test(s))return 'Rückerstattung Krankenkasse';if(/zins|dividende|ertrag/.test(s))return 'Zinsen & Erträge';if(/bonus|gratifikation/.test(s))return 'Bonus';return 'Sonstiges'}
-function bkCat(t){const k=bkKey(t),r=(S.bankRules||{})[k];if(r)return r;const s=' '+String(t||'').toLowerCase()+' ';for(const [c,re] of BKW)if(re.test(s))return c;return 'Sonstiges'}
+function bkInc(t){const s=' '+String(t||'').toLowerCase()+' ';if(/lohn|salär|salaer|gehalt|salaire|stipendium|honorar/.test(s))return 'Lohn';if(/kinderzulage|familienzulage|ausbildungszulage|\bfak\b/.test(s))return 'Kinder- / Familienzulagen';if(/\bahv\b|\biv-|\biv\b|rente|pensionskasse|\bbvg\b/.test(s))return 'AHV / IV / Rente';if(/taggeld|arbeitslosenkasse|\balv\b|suva/.test(s))return 'Taggeld (ALV, Krankheit, Unfall)';if(/alimente|unterhalt/.test(s))return 'Alimente (erhalten)';if(/steueramt|steuerverwaltung|rückerstattung steuer/.test(s))return 'Steuerrückerstattung';if(/krankenkasse|css|helsana|swica|sanitas|concordia|visana|assura|groupe mutuel|\bkpt\b|atupri|sympany|\böKK\b/i.test(s))return 'Rückerstattung Krankenkasse';if(/übertrag|uebertrag|eigenes konto|kontoübertrag/.test(s))return 'Sonstiges';if(/\bzins|dividende|\bertrag/.test(s))return 'Zinsen & Erträge';if(/bonus|gratifikation/.test(s))return 'Bonus';return 'Sonstiges'}
+function bkCat(t){const k=bkKey(t),r=(S.bankRules||{})[k];if(r)return r;const s=' '+String(t||'').toLowerCase()+' ';const shop=/zahlung ubs twint|zahlung debitkarte|einkauf|kartenzahlung/.test(s);for(const [c,re] of BKW){if(shop&&/Krankenkasse|Hausrat|Steuern|Miete/.test(c))continue;if(re.test(s))return c}return 'Sonstiges'}
 const bkNum=v=>{v=String(v||'').trim().replace(/[\s'’]/g,'').replace(/^(chf|eur)/i,'');if(!v)return NaN;let neg=/^-|-$|^\(.*\)$/.test(v);v=v.replace(/[-()+]/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/,/g,'');const n=parseFloat(v);return isNaN(n)?NaN:neg?-n:n};
 const bkDate=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=v.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')}return ''};
 function bkCSV(txt){const lines=txt.replace(/^\uFEFF/,'').split(/\r?\n/);const cnt=(l,d)=>{let n=0,q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q)n++}return n};
@@ -1396,11 +1397,12 @@ let per=null;for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.g
   /* Wörter, die pdf.js trennt, zusammenfügen: Beträge können in Stücken kommen */
   const m=[];r.it.forEach(i=>{const l=m[m.length-1];if(l&&i.x-(l.x+l.w)<2.5&&/[\d'’.,-]$/.test(l.s)&&/^[\d'’.,-]/.test(i.s)){l.s+=i.s;l.w=i.x+i.w-l.x}else m.push({...i})});r.it=m;
   const low=r.it.map(i=>i.s.toLowerCase()).join(' ');
-  if(/(belastung|lastschrift|debit|soll)/.test(low)&&/(gutschrift|credit|haben)/.test(low)){col={};r.it.forEach(i=>{const s=i.s.toLowerCase(),c=i.x+i.w/2;if(/belastung|lastschrift|debit|soll/.test(s))col.deb=c;else if(/gutschrift|credit|haben/.test(s))col.cred=c;else if(/saldo/.test(s))col.sal=c;else if(/valuta/.test(s))col.val=c});
-   /* Spaltentitel stehen manchmal auf zwei Zeilen («Saldo» / «CHF») */its.forEach(i=>{if(Math.abs(i.y-r.y)<16){const s=i.s.toLowerCase(),c=i.x+i.w/2;if(col.sal==null&&/^saldo/.test(s))col.sal=c;if(col.val==null&&/^valuta/.test(s))col.val=c}});return}
+  if(/(belastung|lastschrift|debit|soll)/.test(low)&&/(gutschrift|credit|haben)/.test(low)){col={};r.it.forEach(i=>{const s=i.s.toLowerCase(),c=i.x+i.w/2;if(/belastung|lastschrift|debit|soll/.test(s))col.deb=c;else if(/gutschrift|credit|haben/.test(s))col.cred=c;else if(/saldo|kontostand/.test(s))col.sal=c;else if(/valuta/.test(s))col.val=c});
+   /* Spaltentitel stehen manchmal auf zwei Zeilen («Saldo» / «CHF») */its.forEach(i=>{if(Math.abs(i.y-r.y)<16){const s=i.s.toLowerCase(),c=i.x+i.w/2;if(col.sal==null&&/^(saldo|kontostand)/.test(s))col.sal=c;if(col.val==null&&/^valuta/.test(s))col.val=c}});return}
   const first=r.it[0];if(!first)return;
   const amts=r.it.filter(i=>isA(i.s)),txt=r.it.filter(i=>!isA(i.s)&&!isD(i.s)).map(i=>i.s).join(' ');
-  if(isD(first.s)){push();if(/^(saldo|anfangssaldo|schlusssaldo|übertrag|uebertrag|kontostand|total)/i.test(txt.trim())){const sv=amts.length?bkNum(amts[amts.length-1].s):NaN;if(!isNaN(sv)){prevSaldo=sv;seq.push({s:sv,d:bkDate(first.s)})}return}
+  if(isD(first.s)){push();/* Zeile «01.10.2026 - 31.10.2026 / Monatlich» ist der Zeitraum, keine Buchung */if(/^[-–]\s*\d{1,2}\.\d{1,2}\.\d{2,4}/.test(txt.trim())||/^(bis|erstellt)/i.test(txt.trim()))return;
+   /* nur echte Saldo-Zeilen überspringen, nicht z. B. «Saldo Dienstleistungspreisabschluss» (Bankgebühr) */if(/^(saldo|anfangssaldo|schlusssaldo|saldovortrag|übertrag|uebertrag|kontostand|total[a-z ]*)(\s+(per|vom|am|chf|\d)[^a-z]*)?$/i.test(txt.trim())){const sv=amts.length?bkNum(amts[amts.length-1].s):NaN;if(!isNaN(sv)){prevSaldo=sv;seq.push({s:sv,d:bkDate(first.s)})}return}
    cur={d:bkDate(first.s),a:0,t:txt};
    if(amts.length){if(col&&(col.deb||col.cred)){let deb=null,cred=null,sal=null,salS=null;amts.forEach((a,ai)=>{const c0=a.x+a.w/2;if((col.val!=null&&c0>col.val&&(col.cred==null||c0>col.cred+5))||(col.sal==null&&amts.length>=3&&ai===amts.length-1)){sal=Math.abs(bkNum(a.s));salS=bkNum(a.s);return}const c=c0,ds=[['deb',col.deb],['cred',col.cred],['sal',col.sal]].filter(z=>z[1]!=null).map(z=>[z[0],Math.abs(z[1]-c)]).sort((p,q)=>p[1]-q[1]);const k=ds[0][0],v=Math.abs(bkNum(a.s));if(k==='deb')deb=v;else if(k==='cred')cred=v;else{sal=v;salS=bkNum(a.s)}});
      if(deb)cur.a=-deb;else if(cred)cur.a=cred;if(sal!=null){prevSaldo=sal;cur.sal=salS}}
