@@ -1,4 +1,4 @@
-const C='sl-v111';
+const C='sl-v112';
 // Grosse Bibliotheken liegen in einem eigenen Speicher, der bei Updates bleibt.
 // Nur erhöhen, wenn sich eine Datei in lib/ oder fonts/ ändert.
 const LIB='sl-lib-1';
@@ -19,8 +19,11 @@ self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   if(k.startsWith('sl-v')){const oc=await caches.open(k);for(const r of await oc.keys()){if(isLib(new URL(r.url))&&!(await lc.match(r))){const x=await oc.match(r);if(x)await lc.put(r,x)}}}
   await caches.delete(k)}
  await self.clients.claim()})())});
+/* Seiten mit COOP/COEP ausliefern: damit darf die Spracherkennung mehrere Prozessorkerne nutzen (schneller) */
+const coi=r=>{if(!r||r.status===0||r.type==='opaque')return r;const h=new Headers(r.headers);h.set('Cross-Origin-Opener-Policy','same-origin');h.set('Cross-Origin-Embedder-Policy','require-corp');return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h})};
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);
- if(isLib(u)){e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(n=>{if(n.ok){const cp=n.clone();caches.open(LIB).then(c=>c.put(e.request,cp))}return n})));return}
+ if(e.request.mode==='navigate'&&u.origin===location.origin){e.respondWith(fetch(u.href,{cache:'no-cache'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return coi(r)}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>coi(r||null)||caches.match('index.html').then(coi))));return}
+ if(isLib(u)){e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(n=>{if(n.ok){const cp=n.clone();caches.open(LIB).then(c=>c.put(e.request,cp))}return n})).then(r=>/\.m?js$/.test(u.pathname)?coi(r):r));return}
  /* eigene Seiten am Browser-Zwischenspeicher vorbei holen, damit neue Versionen sofort ankommen */
  e.respondWith((u.origin===location.origin?fetch(u.href,{cache:'no-cache'}):fetch(e.request)).then(r=>{if(r.ok&&u.origin===location.origin){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const go=(e.notification.data&&e.notification.data.go)||'';
