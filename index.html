@@ -1274,13 +1274,15 @@ function dueMonth(c){let d='';S.bills.forEach(b=>{if(billBudgetCat(b)===c&&b.due
 (S.tx||[]).forEach(t=>{if(t.kind==='out'&&t.cat===c&&t.rep==='y'&&t.date>d)d=t.date});
 return d?MONL[+d.slice(5,7)-1]:''}
 function budCalc(m){budgetMigrate();const L=monthItems(m),B=S.budget||{},Y=S.byear||{};
-const inc=sumK(L,'in'),spent={};L.filter(x=>x.kind==='out').forEach(x=>spent[x.cat]=(spent[x.cat]||0)+x.amt);
+const inc=sumK(L,'in'),spent={},real={};L.filter(x=>x.kind==='out').forEach(x=>{spent[x.cat]=(spent[x.cat]||0)+x.amt;if(String(x.id||'').startsWith('bk'))real[x.cat]=1});
 const cats=new Set([...Object.keys(B).filter(c=>+B[c]>0),...Object.keys(spent)]);
 const mon=[],yr=[];let fix=0,yrm=0;
 /* Alles Eingeplante zählt als feste Kosten. Was darüber hinausgeht oder nicht eingeplant ist, sind «Zusätzliche Ausgaben». */
 let more=0;const ext=[];
 cats.forEach(c=>{const b=+B[c]||0,s=spent[c]||0;
  if(Y[c]&&b){yr.push({c,y:Math.round(b*12),due:dueMonth(c),s});yrm+=b;return}
+ /* echte Beträge aus dem Bankauszug ersetzen in diesem Monat den Richtwert */
+ if(real[c]){mon.push({c,v:s,b:s,s,real:1});fix+=s;return}
  if(b){mon.push({c,v:b,b,s});fix+=b;if(s>b){ext.push({c,v:s-b,over:1});more+=s-b}return}
  if(s){ext.push({c,v:s});more+=s}});
 mon.sort((a,b)=>corder(a.c)-corder(b.c));yr.sort((a,b)=>corder(a.c)-corder(b.c));ext.sort((a,b)=>b.v-a.v);
@@ -1404,7 +1406,7 @@ for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);con
   else if(cur&&!cur.a&&amts.length&&col){const a=amts[0],c=a.x+a.w/2,v=Math.abs(bkNum(a.s));cur.a=col.cred!=null&&Math.abs(col.cred-c)<Math.abs((col.deb??1e9)-c)?v:-v}});
  push()}
 push();return out}
-function bankUndo(){const u=S.bankUndo;if(!u)return;if(u.tx){const k=new Set(u.tx);S.tx=(S.tx||[]).filter(t=>!k.has(t.id))}S.budget=S.budget||{};Object.entries(u.prev||{}).forEach(([c,v])=>{if(v==null)delete S.budget[c];else S.budget[c]=v;if(u.py&&u.py[c])(S.byear=S.byear||{})[c]=true});delete S.bankUndo;save();render();toast('Budget wie vor dem Bankauszug')}
+function bankUndo(){const u=S.bankUndo;if(!u)return;if(u.tx){const k=new Set(u.tx);S.tx=(S.tx||[]).filter(t=>!k.has(t.id))}if(u.old&&u.old.length)S.tx=[...(S.tx||[]),...u.old];S.budget=S.budget||{};Object.entries(u.prev||{}).forEach(([c,v])=>{if(v==null)delete S.budget[c];else S.budget[c]=v;if(u.py&&u.py[c])(S.byear=S.byear||{})[c]=true});delete S.bankUndo;save();render();toast('Budget wie vor dem Bankauszug')}
 async function bankRead(files){const all=[];let bad=[];
 for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){let r=null;try{r=await bkPDF(f)}catch(e){}if(r&&r.length)all.push(...r);else bad.push(f.name);continue}const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
  const r=/^\s*</.test(txt.replace(/^\uFEFF/,''))?bkCamt(txt):bkCSV(txt);if(r&&r.length)all.push(...r);else bad.push(f.name)}
@@ -1443,16 +1445,18 @@ app.querySelectorAll('[data-bcat]').forEach(s=>s.onchange=()=>{const t=BANK.L.fi
 app.querySelector('#bk_new').onclick=bankStart;
 app.querySelector('#bk_take').onclick=()=>{const pick=CL.filter(x=>BANK.sel[x.c]);if(!pick.length){toast('Bitte mindestens eine Kategorie ankreuzen');return}
  const ms=[...new Set(out.map(x=>x.d.slice(0,7)))].sort(),ml=ms.length===1?mLabel(ms[0]):mLabel(ms[0])+' bis '+mLabel(ms[ms.length-1]);
- sheet(`<h2>Wie übernehmen?</h2><p class="s" style="margin:6px 0 14px;font-size:15px">${pick.length} ${pick.length===1?'Kategorie':'Kategorien'} ausgewählt.</p>
- <button class="card" id="bk_m1" style="width:100%;text-align:left;padding:14px 16px;font:inherit;color:inherit;cursor:pointer;border:1.5px solid var(--line)"><b>Nur ${ms.length===1?'in diesem Monat':'in diesen Monaten'} (${esc(ml)})</b><br><span class="s">Die echten Ausgaben werden ${ms.length===1?'in diesem Monat':'in den Monaten'} des Auszugs eingetragen. Die kommenden Monate bleiben, wie sie sind.</span></button>
- <button class="card" id="bk_m2" style="width:100%;text-align:left;padding:14px 16px;margin-top:10px;font:inherit;color:inherit;cursor:pointer;border:1.5px solid var(--line)"><b>Als Richtwert für die nächsten Monate</b><br><span class="s">Pro Kategorie gilt der Durchschnitt pro Monat als Grundbetrag im Budget, ab jetzt jeden Monat.</span></button>
- <button class="btn ghost w" style="margin-top:12px" id="bk_m0">Abbrechen</button>`);
+ sheet(`<h2>Ins Budget übernehmen</h2><p class="s" style="margin:6px 0 14px;font-size:15px">${pick.length} ${pick.length===1?'Kategorie':'Kategorien'} ausgewählt.</p>
+ <div class="card" style="padding:14px 16px"><b>✓ Echte Beträge in jeden Monat</b><br><span class="s">Jeder Monat des Auszugs (${esc(ml)}) bekommt seine tatsächlichen Ausgaben pro Kategorie. So siehst du, welcher Monat teurer war.</span></div>
+ <label class="card" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:10px;cursor:pointer"><input type="checkbox" id="bk_avg" checked style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)"><span><b>Durchschnitt für kommende Monate</b><br><span class="s">Der Schnitt pro Monat gilt als Richtwert für die Monate, für die es noch keinen Auszug gibt.</span></span></label>
+ <button class="btn w" style="margin-top:14px" id="bk_go">Übernehmen</button><button class="btn ghost w" style="margin-top:10px" id="bk_m0">Abbrechen</button>`);
  const fin=msg=>{S.bankLast=iso(today());save();BANK=null;S.bview='month';close();render();window.scrollTo(0,0);toast(msg,bankUndo)};
  layer.querySelector('#bk_m0').onclick=close;
- layer.querySelector('#bk_m2').onclick=()=>{S.budget=S.budget||{};const prev={},py={};pick.forEach(x=>{prev[x.c]=x.c in S.budget?S.budget[x.c]:null;py[x.c]=!!(S.byear&&S.byear[x.c]);S.budget[x.c]=Math.round(x.v/months);if(S.byear)delete S.byear[x.c]});S.bankUndo={d:iso(today()),prev,py,n:pick.length,k:'r'};S.bm=iso(today()).slice(0,7);fin(pick.length+(pick.length===1?' Kategorie':' Kategorien')+' als Richtwert im Budget')};
- layer.querySelector('#bk_m1').onclick=()=>{S.tx=S.tx||[];const ids=[],G={};pick.forEach(x=>x.L.forEach(t=>{const k=t.d.slice(0,7)+'|'+x.c;(G[k]=G[k]||{m:t.d.slice(0,7),c:x.c,v:0,last:t.d}).v+=-t.a;if(t.d>G[k].last)G[k].last=t.d}));
+ layer.querySelector('#bk_go').onclick=()=>{S.tx=S.tx||[];const ids=[],G={};pick.forEach(x=>x.L.forEach(t=>{const k=t.d.slice(0,7)+'|'+x.c;(G[k]=G[k]||{m:t.d.slice(0,7),c:x.c,v:0,last:t.d}).v+=-t.a;if(t.d>G[k].last)G[k].last=t.d}));
+  /* ein älterer Import für dieselben Monate und Kategorien wird ersetzt, damit nichts doppelt zählt */
+  const keys=new Set(Object.keys(G)),old=(S.tx||[]).filter(t=>String(t.id).startsWith('bk')&&keys.has(String(t.date).slice(0,7)+'|'+t.cat));const oldIds=new Set(old.map(t=>t.id));S.tx=S.tx.filter(t=>!oldIds.has(t.id));
   Object.values(G).forEach((g,n)=>{const id='bk'+Date.now()+'_'+n;ids.push(id);S.tx.push({id,kind:'out',amt:Math.round(g.v*100)/100,cat:g.c,date:g.last,rep:'none',note:'Bankauszug · '+catLab(g.c)})});
-  S.bankUndo={d:iso(today()),tx:ids,n:ids.length,k:'m'};S.bm=ms[ms.length-1];fin(ids.length+(ids.length===1?' Betrag':' Beträge')+' eingetragen ('+ml+')')}};
+  const avg=layer.querySelector('#bk_avg').checked,prev={},py={};if(avg){S.budget=S.budget||{};pick.forEach(x=>{prev[x.c]=x.c in S.budget?S.budget[x.c]:null;py[x.c]=!!(S.byear&&S.byear[x.c]);S.budget[x.c]=Math.round(x.v/months);if(S.byear)delete S.byear[x.c]})}
+  S.bankUndo={d:iso(today()),tx:ids,old,prev,py,n:ids.length,k:'m'};S.bm=ms[ms.length-1];fin(ids.length+(ids.length===1?' Betrag':' Beträge')+' eingetragen ('+ml+')'+(avg?', Schnitt als Richtwert':''))}};
 }
 /* Jahresübersicht: Summe der 12 Monate wie in der Monatsansicht gerechnet (Eingeplantes + Zusätzliches) */
 function budgetYear(){
