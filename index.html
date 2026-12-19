@@ -380,6 +380,7 @@ function serOcc(c,all,ser){const st=parse(c.d),T=today(),from=new Date(T.getFull
   if(end&&d>end||d>to)break;if(c.rep==='wd'&&(d.getDay()===0||d.getDay()===6))continue;const s1=iso(d);if(sk.includes(s1)||d<from)continue;
   const id=c.id+'_'+s1;if(ser){out.push(s1);continue}if(S.done[id]){if(all)out.push(s1);continue}out.push(s1);break}
  return out}
+const YFIX=/^(f3a|fbel|fst|fkkn|fkkk|fkkf|fref|fvig|frs|frw|fp3a)$/;
 function fristen(o,all,ser){
 const y=today().getFullYear();
 const tf=TAXF[o.kanton];
@@ -408,7 +409,10 @@ L.push({id:'frw',cat:'Fahrzeug',t:'Winterreifen montieren',d:nextDate(10,15),n:'
 
 if(o.familie==='Paar'||o.familie==='Familie mit Kindern')L.push({id:'fp3a',cat:'Vorsorge',t:'Säule 3a der Partnerin oder des Partners',d:nextDate(12,31),n:'Jede erwerbstätige Person kann ein eigenes 3a-Konto füllen.'});
 const OV=S.fov||{},HI=S.fhide||{},NO=S.fnote||{},DL=S.fdel||{};
-return L.filter(f=>!HI[f.id]&&!DL[f.id]).map(f=>OV[f.id]||NO[f.id]?{...f,d:OV[f.id]||f.d,ovr:!!OV[f.id],n:(NO[f.id]?NO[f.id]+(f.n?' · ':''):'')+(f.n||'')}:f).filter(f=>all||days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
+/* Feste Jahresfristen: «Erledigt» gilt nur für das jeweilige Jahr (id + Jahr), angepasstes Datum gilt bis 30 Tage danach */
+return L.filter(f=>!HI[f.id]&&!DL[f.id]).map(f=>{const k=f.id,ov=OV[k]&&days(OV[k])>=-30?OV[k]:null;let x=ov||NO[k]?{...f,d:ov||f.d,ovr:!!ov,n:(NO[k]?NO[k]+(f.n?' · ':''):'')+(f.n||'')}:f;
+ if(YFIX.test(k)){x={...x,k,id:k+'_'+x.d.slice(0,4)};if(k in S.done){/* alte Markierung (vor 20.12.2026) dem damals anstehenden Termin zuordnen */const ly=OV[k]?OV[k].slice(0,4):f.d.slice(5)>='12-20'?'2026':'2027';if(S.done[k])S.done[k+'_'+ly]=true;delete S.done[k]}}
+ return x}).filter(f=>all||days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
 }
 
 const THEMES=[['Petrol','#0d5c63','#e8553a'],['Ozean','#1d4ed8','#f97316'],['Aubergine','#5b2a5e','#f0629a'],['Wald','#1f5137','#f2b705'],['Graphit','#2b2f36','#3fb8af'],['Bordeaux','#7a1f2b','#f4a259'],['Hell','#007aff','#007aff',1]];
@@ -2198,25 +2202,25 @@ sheet(`<style>.fv-r:last-child{border-bottom:0!important}</style><h2>${esc(f.t)}
 <button class="btn w" style="margin-top:14px" id="fv_e">Bearbeiten</button><button class="btn ghost w" style="margin-top:10px" id="fv_d">${d?'Wieder offen':'Erledigt'}</button>${f.ser?'<button class="btn ghost w" style="margin-top:10px" id="fv_sk">Nur diesen Termin auslassen</button>':''}`);{const sk=layer.querySelector('#fv_sk');if(sk)sk.onclick=()=>{c.skip=[...(c.skip||[]),f.d];save();close();render();toast('Termin am '+fmtD(f.d)+' ausgelassen',()=>{c.skip=(c.skip||[]).filter(x=>x!==f.d);save();render()})}}
 const q=k=>layer.querySelector(k);q('#fv_e').onclick=()=>addFrist(c);q('#fv_d').onclick=()=>{S.done[f.id]=!d;save();close();render();if(!d)toast('Erledigt',()=>{S.done[f.id]=false;save();render()})};
 const bp=q('#fv_p');if(bp)bp.onclick=()=>persSheet(p);const sp=q('#fv_sp');if(sp)sp.onclick=()=>persSheet({name:f.wer})}
-function fristEdit(id){const f=fristen(S.onb).find(x=>x.id===id);if(!f)return;
+function fristEdit(fid){const f=fristen(S.onb).find(x=>x.id===fid);if(!f)return;const id=f.k||f.id;
 if(f.own){addFrist((S.custom||[]).find(x=>x.id===f.cid));return}
 if(f.life){lifeSheet(f.life[0]);return}
 const OV=S.fov||{},NO=S.fnote||{};
 sheet(`<h2>${esc(f.t)}</h2><p class="s" style="margin:6px 0 14px">${esc(f.cat)}${f.ok?' · geprüft':''}</p>
-<div class="card"><div class="field"><label for="fe_d">Datum${OV[id]?' (angepasst)':''}</label><input type="date" id="fe_d" value="${f.d}"></div>
+<div class="card"><div class="field"><label for="fe_d">Datum${f.ovr?' (angepasst)':''}</label><input type="date" id="fe_d" value="${f.d}"></div>
 <div class="field"><label for="fe_n">Eigene Notiz</label><input id="fe_n" value="${esc(NO[id]||'')}" placeholder="z. B. Verlängerung beantragt"></div></div>
 <p class="s" style="margin:10px 4px 0">Passe das Datum an, wenn auf deinem Brief oder Formular ein anderes steht, z. B. nach einer Fristverlängerung.</p>
 <button class="btn w" style="margin-top:14px" id="fe_ok">Speichern</button>
-${OV[id]?'<button class="btn alt w" style="margin-top:10px" id="fe_rs">Ursprüngliches Datum</button>':''}
+${f.ovr?'<button class="btn alt w" style="margin-top:10px" id="fe_rs">Ursprüngliches Datum</button>':''}
 <button class="btn ghost w" style="margin-top:10px" id="fe_hide">Frist ausblenden</button>`);
 const q=x=>layer.querySelector(x);
 q('#fe_ok').onclick=()=>{const d=q('#fe_d').value,n=q('#fe_n').value.trim();S.fov=S.fov||{};S.fnote=S.fnote||{};
-const orig=(()=>{const o=S.fov[id];delete S.fov[id];const x=fristen(S.onb).find(y=>y.id===id);if(o)S.fov[id]=o;return x})();
+const orig=(()=>{const o=S.fov[id];delete S.fov[id];const x=fristen(S.onb).find(y=>(y.k||y.id)===id);if(o)S.fov[id]=o;return x})();
 if(d&&orig&&d!==orig.d)S.fov[id]=d;else delete S.fov[id];if(n)S.fnote[id]=n;else delete S.fnote[id];save();close();render();toast('Gespeichert')};
 const rs=q('#fe_rs');if(rs)rs.onclick=()=>{delete S.fov[id];save();close();render();toast('Datum zurückgesetzt')};
 q('#fe_hide').onclick=()=>{(S.fhide=S.fhide||{})[id]=f.t;save();close();render();toast('Ausgeblendet. Unter «Ausgeblendete Fristen» wieder einblenden.')};
 }
-function fristDelete(f){delete S.done[f.id];const c=f.cid&&(S.custom||[]).find(x=>x.id===f.cid);if(c&&c.rep!=='y')S.custom=S.custom.filter(x=>x.id!==c.id);else (S.fdel=S.fdel||{})[f.id]=1}
+function fristDelete(f){delete S.done[f.id];const c=f.cid&&(S.custom||[]).find(x=>x.id===f.cid);if(c&&c.rep!=='y')S.custom=S.custom.filter(x=>x.id!==c.id);else (S.fdel=S.fdel||{})[f.k||f.id]=1}
 function doneSheet(){const L=fristen(S.onb,1).filter(f=>S.done[f.id]).sort((a,b)=>a.d<b.d?1:-1);
 if(!L.length){close();render();return}
 sheet(`<h2>Erledigt</h2><p class="s" style="margin:6px 0 12px">Erledigte Fristen erinnern dich nicht mehr. Zurückholen macht sie wieder aktiv.</p><div class="card list">${L.map(f=>`<div class="row"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}</span></span><button class="btn alt" data-undo="${esc(f.id)}" style="min-height:40px;padding:0 12px;font-size:14px">Zurückholen</button><button class="btn ghost del" data-fdel="${esc(f.id)}" aria-label="Löschen" style="min-height:40px;width:40px;padding:0">${TRASH}</button></div>`).join('')}</div>
