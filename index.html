@@ -1309,7 +1309,7 @@ ${(()=>{const c={};ins.filter(x=>x.rep==='m'&&x.cat!=='13. Monatslohn').forEach(
 ${(()=>{const bl=R.L.filter(x=>x.src==='bill');return bl.length?`<div class="sec"><h2>Rechnungen im ${MONL[+m.slice(5)-1]}</h2><div class="card list">${bl.map(x=>itemRow({...x,note:x.note+(x.open?' · offen':' · bezahlt')})).join('')}</div><p class="note">Zählen automatisch als Ausgaben. Abschalten unter «Auswertung».</p></div>`:''})()}${R.mon.length?`<div class="sec"><h2>Monatliche Kosten</h2><div class="card" style="padding:4px 0">${R.mon.map(o=>cRow(o.c,o.v,o.s?(o.s>o.b?'diesen Monat '+amt0(o.s)+', also '+amt0(o.s-o.b)+' mehr':'diesen Monat erfasst: '+amt0(o.s)):'')).join('')}${tot('Total pro Monat',R.fix)}</div></div>`:''}
 <div class="sec"><h2>Zusätzliche Ausgaben</h2><div class="card" style="padding:4px 0">${R.ext.length?R.ext.map(o=>cRow(o.c,o.v,o.over?'mehr als eingeplant':'nicht eingeplant')).join('')+tot('Total diesen Monat',R.more):'<p class="s" style="margin:12px 14px">Nichts Zusätzliches in diesem Monat. Tippe auf «− Ausgabe», wenn etwas dazukommt, oder scanne eine Rechnung.</p>'}</div></div>
 ${R.yr.length?`<div class="sec"><h2>Jährliche Kosten</h2><div class="card" style="padding:4px 0">${R.yr.map(o=>cRow(o.c,o.y,o.s?'diesen Monat: '+amt0(o.s):o.due?'fällig im '+o.due:'')).join('')}${tot('Total pro Jahr',R.yr.reduce((s,o)=>s+o.y,0))}</div><p class="note">Pro Monat zählt davon ${amt0(R.yrm)} zum Budget. So bist du bereit, wenn die Rechnung kommt.</p></div>`:''}
-<div class="sec">${S.bankUndo?`<div class="card" style="padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center"><span class="grow s" style="font-size:14px">${S.bankUndo.n} ${S.bankUndo.k==='m'?(S.bankUndo.n===1?'Betrag':'Beträge'):(S.bankUndo.n===1?'Richtwert':'Richtwerte')} aus dem Bankauszug vom ${fmtD(S.bankUndo.d)}</span><button class="btn ghost" id="bkundo" style="min-height:38px;padding:0 12px;font-size:14px;flex:none">Rückgängig</button></div>`:''}<button class="btn alt w" id="bank" style="margin-bottom:10px">🏦 Bankauszug auswerten</button><button class="btn ghost w" id="editb">Budget einstellen</button>
+<div class="sec">${S.bankUndo?`<div class="card" style="padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center"><span class="grow s" style="font-size:14px">${S.bankUndo.n} ${S.bankUndo.k==='m'?(S.bankUndo.n===1?'Betrag':'Beträge'):(S.bankUndo.n===1?'Richtwert':'Richtwerte')} aus dem Bankauszug vom ${fmtD(S.bankUndo.d)}</span><button class="btn ghost" id="bkundo" style="min-height:38px;padding:0 12px;font-size:14px;flex:none">Rückgängig</button></div>`:''}<button class="btn alt w" id="bank" style="margin-bottom:10px">🏦 Bankauszug auswerten</button><button class="btn ghost w" id="editb">Budget bearbeiten</button>
 <button class="row" id="more" style="justify-content:center;background:none;border:0;margin-top:6px"><span class="s" style="font-size:15px">Auswertung und Sparziele ›</span></button></div>`;
 const q=x=>app.querySelector(x);
 bsegWire();q('#mprev').onclick=()=>{S.bm=mAdd(m,-1);save();render()};q('#mnext').onclick=()=>{S.bm=mAdd(m,1);save();render()};
@@ -1601,7 +1601,7 @@ budgetMigrate();const B=S.budget||{},Y=S.byear||{};
 const hasInc=(S.tx||[]).some(t=>t.kind==='in'&&((t.rep&&t.rep!=='none')||t.cat==='Lohn'));
 const isY=c=>B[c]?!!Y[c]:YDEF.includes(c);
 const groups=outGroups(c=>true);
-sheet(`<h2>Budget einstellen</h2>
+sheet(`<h2>Budget bearbeiten</h2>
 ${hasInc?'':`<p class="mhead">Was kommt rein?</p><div class="card"><div class="field"><label for="s_lohn">Nettolohn pro Monat (CHF)</label><input id="s_lohn" inputmode="decimal" placeholder="z. B. 5800"></div>
 <div class="field"><label for="s_day">Zahltag (Tag im Monat)</label><input id="s_day" inputmode="numeric" value="25"></div>
 <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="s_13" style="width:22px;height:22px;accent-color:var(--red)"> 13. Monatslohn im Dezember</label></div>`}
@@ -2319,7 +2319,7 @@ out:['Ausgabe',IC.wallet,'Budget',()=>{close();txSheet({kind:'out'})}],inc:['Ein
 if(t==='bills'){if(bf==='offen'||bf==='bezahlt'){goManualBill();return}if(bf==='steuer'){addMenu('Steuerbeleg hinzufügen',[['Dokument',IC.folder,'für die Steuern markiert',()=>goManualDoc(null,true)],O.scanIt]);return}
 if(S.folder){addMenu('In «'+esc(S.folder)+'»',[['Dokument',IC.folder,'ohne Scan erfassen',()=>goManualDoc(S.folder)],['Scannen',IC.scan,'Foto oder PDF',()=>{close();S.presetCat=S.folder;SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}]]);return}
 addMenu('Hinzufügen',[O.doc,O.folder,O.bill,O.scanIt]);return}
-if(t==='budget'){addMenu('Budget',[O.out,O.inc,O.goal,['Budget einstellen',IC.wallet,'Lohn und Beträge pro Bereich',()=>{close();budgetSheet()}]]);return}
+if(t==='budget'){addMenu('Budget',[O.out,O.inc,O.goal,['Budget bearbeiten',IC.wallet,'Lohn und Beträge pro Bereich',()=>{close();budgetSheet()}]]);return}
 if(t==='frist'){addMenu('Hinzufügen',[O.frist,O.list]);return}
 addMenu('Neuer Eintrag',[O.bill,O.doc,O.frist,O.out,O.inc,O.goal,O.list,O.scanIt]);
 };
