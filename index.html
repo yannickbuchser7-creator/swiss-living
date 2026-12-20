@@ -1015,11 +1015,20 @@ SC.done=true;render();
 }
 
 /* Echte App: Google-Dokumentscanner (Rand finden, zuschneiden, begradigen, Schatten weg, mehrere Seiten) */
-let natScanOk=NATIVE;
+let natScanOk=NATIVE,natScanAvail=null,natScanL=null;
+/* Der Scanner kommt über die Google-Play-Dienste: beim ersten Start einmal laden lassen (sobald Internet da ist), danach geht er offline */
+async function natScanPrep(){const DS=capP('DocumentScanner');if(!DS||!natScanOk)return;
+try{const r=await DS.isGoogleDocumentScannerModuleAvailable();natScanAvail=!!(r&&r.available);if(natScanAvail)return;if(S&&S.tab==='scan'&&!SC&&!MB)render();
+if(!natScanL&&DS.addListener)natScanL=DS.addListener('googleDocumentScannerModuleInstallProgress',e=>{if(e&&e.state===4){natScanAvail=true;if(S&&S.tab==='scan'&&!SC&&!MB)render()}});
+await DS.installGoogleDocumentScannerModule()}catch(e){console.warn('Scanner einrichten',e)}}
+if(NATIVE){setTimeout(natScanPrep,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&natScanAvail===false)natScanPrep()})}
+const natScanUse=()=>NATIVE&&natScanOk&&natScanAvail!==false;
 async function natFile(uri,name,type){const r=await fetch(Capacitor.convertFileSrc(uri));if(!r.ok)throw new Error('Scan nicht lesbar');return new File([await r.blob()],name,{type})}
 async function natScanRaw(){const DS=capP('DocumentScanner');if(!DS||!natScanOk)return null;
 try{return await DS.scanDocument({galleryImportAllowed:true,pageLimit:20,resultFormats:'JPEG_PDF',scannerMode:'FULL'})}
-catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return {cancel:1};console.warn('Scanner',m);natScanOk=false;toast('Scanner nicht verfügbar, bitte Foto aufnehmen');render();return null}}
+catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return {cancel:1};console.warn('Scanner',m);
+if(/not available|install/i.test(m)){natScanAvail=false;natScanPrep();toast('Der Scanner ist noch nicht eingerichtet (braucht einmal Internet). Bis dahin bitte ein Foto aufnehmen.')}
+else{natScanOk=false;toast('Scanner nicht verfügbar, bitte Foto aufnehmen')}render();return null}}
 /* Ein Dokument (auch mehrseitig): mehrere Seiten werden ein PDF */
 async function natScan(){const r=await natScanRaw();if(!r)return;if(r.cancel)return;
 const imgs=r.scannedImages||[],st='Scan '+new Date().toLocaleDateString('de-CH');if(!imgs.length)return;
@@ -1084,7 +1093,7 @@ function mbView(){
 const L=MB.items;
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Mehrere scannen</h1><p style="margin-top:8px;opacity:.92">Fotografiere alles nacheinander. Die App erkennt jede Seite selbst.</p></div>
 <div class="sec" id="mbw">${L.map(mbCard).join('')}
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">${NATIVE&&natScanOk?`<button class="btn" id="mb_nat">${L.length?'+ Weitere scannen':'Scannen'}</button>`:`<label class="btn" for="mb_cam" style="cursor:pointer">${L.length?'+ Nächste Seite':'Foto aufnehmen'}</label>`}<label class="btn alt" for="mb_file" style="cursor:pointer">Dateien wählen</label></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">${natScanUse()?`<button class="btn" id="mb_nat">${L.length?'+ Weitere scannen':'Scannen'}</button>`:`<label class="btn" for="mb_cam" style="cursor:pointer">${L.length?'+ Nächste Seite':'Foto aufnehmen'}</label>`}<label class="btn alt" for="mb_file" style="cursor:pointer">Dateien wählen</label></div>
 <input type="file" id="mb_cam" accept="image/*" capture="environment" hidden><input type="file" id="mb_file" accept="image/*,application/pdf" multiple hidden>
 ${L.length?'':'<p class="note" style="padding:10px 4px 0">Mehrseitige Briefe? Bei Seite 2 «Gehört zum Dokument davor» antippen, dann wird alles eine Datei.</p>'}
 <div id="mbfoot"></div></div>`;
@@ -1124,14 +1133,14 @@ function scan(){
 if(!SC&&MB){mbView();return}
 if(!SC){
 app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Scannen</h1><p style="margin-top:8px;opacity:.92">Rechnung, Police, Vertrag, Lohnausweis oder jedes andere Dokument fotografieren oder als PDF wählen.</p></div>
-<div class="sec">${NATIVE&&natScanOk?`<button class="btn w" id="natscan" style="min-height:64px;font-size:17px">${IC.scan.replace('<svg','<svg width="24" height="24"')} Dokument scannen</button>`:`<label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>`}
+<div class="sec">${natScanUse()?`<button class="btn w" id="natscan" style="min-height:64px;font-size:17px">${IC.scan.replace('<svg','<svg width="24" height="24"')} Dokument scannen</button>`:`<label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>`}
 <input type="file" id="cam1" accept="image/*" capture="environment" hidden>
 <label class="btn ghost w" for="file1" style="margin-top:10px;cursor:pointer">PDF oder Bild auswählen</label>
 <input type="file" id="file1" accept="image/*,application/pdf" multiple hidden>
 <button class="btn ghost w" style="margin-top:10px" id="multi">Mehrere auf einmal scannen</button>
 <button class="btn ghost w" style="margin-top:10px" id="man">Von Hand erfassen</button></div>
 <div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Bei einer QR-Rechnung liest die App Empfänger, IBAN, Betrag und Referenz automatisch.</div><div class="on"><i>2</i>Andere Dokumente erkennt die App selbst (Police, Vertrag, Lohnausweis …), direkt auf dem Handy und ohne Internet.</div><div class="on"><i>3</i>Mit einer Frist (z. B. Kündigung oder Garantie) erinnert dich die App rechtzeitig.</div></div>
-<p class="note" style="padding:10px 4px 0">${NATIVE&&natScanOk?'Der Scanner findet den Blattrand selbst, schneidet zu und begradigt. Mehrere Seiten werden ein PDF.':'Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild.'} </p></div>`;
+<p class="note" style="padding:10px 4px 0">${natScanUse()?'Der Scanner findet den Blattrand selbst, schneidet zu und begradigt. Mehrere Seiten werden ein PDF. Er läuft auf dem Handy, auch ohne Internet.':NATIVE&&natScanOk?'Der Dokumentscanner wird eingerichtet, sobald das Handy einmal Internet hat. Bis dahin funktioniert das normale Foto, die Texterkennung läuft schon jetzt ohne Internet.':'Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild.'} </p></div>`;
 const pick=e=>{const L=[...e.target.files];if(L.length>1)mbStart(L);else if(L[0])runScan(L[0])};
 app.querySelector('#multi').onclick=()=>{MB={items:[],busy:false};render();window.scrollTo(0,0)};
 const ns=app.querySelector('#natscan');if(ns)ns.onclick=()=>natScan();
@@ -1167,7 +1176,7 @@ ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;ma
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="c_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax?'checked':''}> Für die Steuern markieren</label>
 <button class="btn w" type="submit">Bestätigen und speichern</button>
 <button class="btn ghost w" type="button" id="other" style="margin-top:10px">Keine Rechnung? Anderen Typ wählen</button>${DELBTN('again',SC.fromDoc?'Abbrechen':SC.thumb||SC.fileKey?'':'Verwerfen')}</form>`;
-{const rs=app.querySelector('#rescan');if(rs)rs.onclick=()=>{discardScan();if(NATIVE&&natScanOk)natScan();else document.getElementById('cam1')?.click()}}
+{const rs=app.querySelector('#rescan');if(rs)rs.onclick=()=>{discardScan();if(natScanUse())natScan();else document.getElementById('cam1')?.click()}}
 app.querySelector('#again').onclick=()=>{if(SC.fromDoc){SC=null;render();return}discardScan()};app.querySelector('#other').onclick=()=>{SC.kind=null;render();window.scrollTo(0,0)};
 app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
 const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
