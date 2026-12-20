@@ -81,6 +81,8 @@ nav.tabs button[aria-current=page]{color:var(--red)}
 nav.tabs .scan{color:#fff;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 nav.tabs .scan span:first-child{position:relative;color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
+html.neu .gear,html.neu [data-fv=list]{display:none}
+html.neu [data-fe] .pill{display:none}
 .mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
 .mm svg.ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mm .me{position:absolute;left:50%;top:48%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(160deg,color-mix(in srgb,var(--red) 60%,#fff),var(--red));display:grid;place-items:center;border:5px solid var(--card);box-shadow:0 10px 30px color-mix(in srgb,var(--red) 30%,transparent)}
@@ -471,7 +473,7 @@ const OV=S.fov||{},HI=S.fhide||{},NO=S.fnote||{},DL=S.fdel||{};
 /* Feste Jahresfristen: «Erledigt» gilt nur für das jeweilige Jahr (id + Jahr), angepasstes Datum gilt bis 30 Tage danach */
 return L.filter(f=>!HI[f.id]&&!DL[f.id]).map(f=>{const k=f.id,ov=OV[k]&&days(OV[k])>=-30?OV[k]:null;let x=ov||NO[k]?{...f,d:ov||f.d,ovr:!!ov,n:(NO[k]?NO[k]+(f.n?' · ':''):'')+(f.n||'')}:f;
  if(YFIX.test(k)){x={...x,k,id:k+'_'+x.d.slice(0,4)};if(k in S.done){/* alte Markierung (vor 20.12.2026) dem damals anstehenden Termin zuordnen */const ly=OV[k]?OV[k].slice(0,4):f.d.slice(5)>='12-20'?'2026':'2027';if(S.done[k])S.done[k+'_'+ly]=true;delete S.done[k]}}
- return x}).filter(f=>all||days(f.d)>=-30).sort((a,b)=>a.d<b.d?-1:1);
+ return x}).filter(f=>(all||days(f.d)>=-30)&&(SUGRAW||!sugPend(f))).sort((a,b)=>a.d<b.d?-1:1);
 }
 
 const THEMES=[['Petrol','#0d5c63','#e8553a'],['Ozean','#1d4ed8','#f97316'],['Aubergine','#5b2a5e','#f0629a'],['Wald','#1f5137','#f2b705'],['Graphit','#2b2f36','#3fb8af'],['Bordeaux','#7a1f2b','#f4a259'],['Hell','#007aff','#007aff',1]];
@@ -574,6 +576,7 @@ function heroSheet(k){const open=S.bills.filter(b=>!b.paid),F=fristen(S.onb).fil
   const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
 /* Erinnerung an Sicherung: Daten liegen nur auf diesem Gerät */
 function bkDue(){if(!S.onb)return false;
+if(uiNeu()&&((S.since&&days(S.since)>-7)||(S.bills||[]).length+(S.files||[]).length+(S.custom||[]).length<5))return false;
 if(S.bkSnooze&&days(S.bkSnooze)>0)return false;
 const last=[S.lastBackup,S.dbxLast&&S.dbxLast.slice(0,10)].filter(Boolean).sort().pop();return !last||days(last)<-30}
 function bkCard(){if(!bkDue())return '';return `<div class="sec"><div class="card" role="note" style="padding:16px"><div style="display:flex;gap:14px;align-items:center"><span class="ic" style="background:var(--redsoft);color:var(--red)">${IC.lock}</span><span class="grow"><span class="t">Zeit für eine Sicherung</span><br><span class="s">Deine Daten sind nur auf diesem Handy. Geht es verloren, sind sie weg. Speichere die Sicherung z. B. in Dateien, iCloud oder Google Drive.</span></span></div><div class="row-btns" style="margin-top:14px"><button class="btn ghost" id="bk_later">Später</button><button class="btn" id="bk_now">Jetzt sichern</button></div></div></div>`}
@@ -592,7 +595,7 @@ body=`<div class="row-btns" style="margin:0 0 12px"><button class="btn" id="nb_s
 else if(f==='docs'){const V=docsView(q,mD);sub=V.sub;body=V.body}
 else{const B=S.bills.filter(b=>b.tax&&mB(b)),D=files.filter(d=>d.tax&&mD(d));sub=`${B.length+D.length} Belege für die Steuern`;
 body=`<button class="btn ghost" id="stback" style="min-height:40px;margin:0 0 8px;padding:0 14px">‹ Alle Ordner</button>`+(B.length?`<p class="mhead">Rechnungen</p><div class="card list">${B.map(billRow).join('')}</div>`:'')+(D.length?`<p class="mhead">Dokumente</p><div class="card list">${D.map(docRow).join('')}</div>`:'')||'<p class="empty">Noch nichts markiert.</p>'}
-app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Ablage</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>${uiNeu()?'Ordner':'Ablage'}</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
 <div style="height:14px"></div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="group" aria-label="Ansicht">${[['offen','Rechnungen'],['docs','Dokumente']].map(([k,l])=>`<button aria-pressed="${f===k||(k==='docs'&&f==='steuer')}" data-bf="${k}">${l}</button>`).join('')}</div>
 <label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Ablage durchsuchen"></label>
 <div class="sec" style="padding-top:12px">${body}</div>
@@ -2179,7 +2182,8 @@ const d=q('#g_del');if(d)d.onclick=()=>{S.goals=S.goals.filter(x=>x.id!==id);sav
 function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
-app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Einstellungen</h1></div>
+app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${uiNeu()?'':TBACK}<span class="cross"></span>Organisierd</div><h1>${uiNeu()?'Mehr':'Einstellungen'}</h1></div>
+${uiCard()}
 ${S.name?'':'<div class="sec" style="padding-bottom:0"><button class="card" id="nmhint" style="width:100%;text-align:left;border:2px solid var(--red);padding:14px 16px;font:inherit;color:inherit;cursor:pointer"><b>Wie heisst du?</b><br><span class="s">Trag deinen Vornamen ein, damit die App dich persönlich anspricht.</span></button></div>'}
 <div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design-Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div>
@@ -2992,14 +2996,89 @@ if(k==='f'){S.tab='frist';save();render();window.scrollTo(0,0);if(fristen(S.onb,
 S.tab='home';save();render();window.scrollTo(0,0)}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go){pendGo=e.data.go;goPending()}});
 if(NATIVE){const LN=capP('LocalNotifications');if(LN&&LN.addListener)LN.addListener('localNotificationActionPerformed',a=>{const g=a&&a.notification&&a.notification.extra&&a.notification.extra.go;if(g){pendGo=g;goPending()}})}
+/* ---------- Neue Ansicht (Test): Heute, Ordner, Plus, Geld, Mehr. Schalter in den Einstellungen, alte Ansicht bleibt Standard ---------- */
+const uiNeu=()=>{try{return localStorage.getItem('sl-ui')==='neu'}catch(e){return false}};
+(()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){q.has('neu')?localStorage.setItem('sl-ui','neu'):localStorage.removeItem('sl-ui');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
+let SUGRAW=false;
+const autoF=f=>!f.own&&!f.life&&!/^(fd_|fx_)/.test(f.id);
+const sugKey=f=>f.k||f.id;
+const sugPend=f=>uiNeu()&&S&&S.sugInit&&autoF(f)&&!(S.sugOk||{})[sugKey(f)];
+function sugList(){if(!S.onb)return [];SUGRAW=true;let L=[];try{L=fristen(S.onb)}finally{SUGRAW=false}const by={},out=[];L.forEach(f=>{if(!autoF(f)||(S.sugOk||{})[sugKey(f)])return;const g=by[f.t];if(g){if(!g.keys.includes(sugKey(f)))g.keys.push(sugKey(f));g.n2=(g.n2||1)+1;return}by[f.t]={...f,keys:[sugKey(f)]};out.push(by[f.t])});return out}
+/* Wer schon die alte Ansicht nutzt: alle bisherigen Fristen gelten als gewählt, damit nichts verschwindet */
+function sugInitOld(){if(S.sugInit||!S.onb)return;S.sugOk={};SUGRAW=true;try{fristen(S.onb,true).forEach(f=>{if(autoF(f))S.sugOk[sugKey(f)]=1})}finally{SUGRAW=false}S.sugInit=1;save()}
+function uiSet(on){try{on?localStorage.setItem('sl-ui','neu'):localStorage.removeItem('sl-ui')}catch(e){}if(on&&S&&S.onb)sugInitOld();S.tab='home';save();render();window.scrollTo(0,0);toast(on?'Neue Ansicht eingeschaltet':'Alte Ansicht eingeschaltet')}
+const IC_MORE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+const IC_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const TABS_NEU=[['home','Heute',IC.home],['bills','Ordner',IC.folder],['plus','Neu',IC_PLUS],['budget','Geld',IC.wallet],['profil','Mehr',IC_MORE]];
+function uiCard(){return uiNeu()?`<div class="sec" style="padding-bottom:0"><div class="card" style="padding:14px 16px"><b>Neue Ansicht (Test)</b><p class="s" style="margin:4px 0 10px">Du testest den neuen, einfacheren Aufbau. Deine Daten bleiben dieselben.</p><button class="btn ghost w" type="button" data-ui="alt">Zur alten Ansicht wechseln</button></div></div>`
+:`<div class="sec" style="padding-bottom:0"><div class="card" style="padding:14px 16px"><b>Neue Ansicht ausprobieren</b><p class="s" style="margin:4px 0 10px">Einfacherer Aufbau: Heute, Ordner, Plus, Geld. Deine Daten bleiben dieselben, zurück geht jederzeit.</p><button class="btn w" type="button" data-ui="neu">Ausprobieren</button></div></div>`}
+/* Einstieg: alle Fragen auf einer Seite */
+function onbNeu(){if(!S.step){onboarding();return}
+tabs.hidden=true;const d=S.draft;
+const chips=(k,opts)=>`<div class="opt" style="display:flex;flex-wrap:wrap;gap:8px">${opts.map(x=>{const v=k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[k]||'');return `<button type="button" aria-pressed="${v===x}" data-ok="${k}" data-v="${esc(x)}" style="flex:0 0 auto;padding:0 16px;min-height:44px">${esc(x)}</button>`}).join('')}</div>`;
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><h1 style="margin-top:6px">Kurz zu dir</h1><p class="s" style="margin:6px 0 0;font-size:15px">Damit wir dir passende Erinnerungen vorschlagen können. Alles bleibt auf deinem Handy.</p></div>
+<div class="sec"><div class="card"><div class="field"><label for="on_nm">Vorname (freiwillig)</label><input id="on_nm" value="${esc(d.name||'')}" maxlength="30" autocomplete="given-name" placeholder="z. B. Anna"></div>
+<div class="field"><label for="kt">Kanton</label><select class="sel" id="kt"><option value="">Kanton wählen</option>${KANTONE.map(k=>`<option ${d.kanton===k?'selected':''}>${k}</option>`).join('')}</select></div></div>
+<h2 style="margin-top:18px">Wie wohnst du?</h2>${chips('wohnen',OQ[1].o)}
+<h2 style="margin-top:18px">Hast du ein Auto?</h2>${chips('auto',OQ[2].o)}
+<h2 style="margin-top:18px">Wie lebst du?</h2>${chips('familie',OQ[3].o)}
+<div class="row-btns" style="margin-top:28px"><button class="btn ghost" id="back">Zurück</button><button class="btn" id="next" ${d.kanton?'':'disabled style="opacity:.45"'}>Weiter</button></div></div>`;
+const nm=app.querySelector('#on_nm');nm.oninput=()=>{d.name=nm.value;save()};
+app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const k=b.dataset.ok,v=b.dataset.v;if(k==='auto')d.auto=v==='Ja';else d[k]=v;save();render()});
+app.querySelector('#kt').onchange=e=>{d.kanton=e.target.value;save();render()};
+app.querySelector('#back').onclick=()=>{S.step=0;save();render()};
+app.querySelector('#next').onclick=()=>{if(!d.kanton)return;const n=(d.name||'').trim().slice(0,30);if(n)S.name=n[0].toUpperCase()+n.slice(1);
+S.onb={kanton:d.kanton,wohnen:d.wohnen||'',auto:!!d.auto,familie:d.familie||'Allein'};S.bills=S.bills||[];S.since=iso(today());S.sugInit=1;S.sugOk={};S.tab='home';save();render();setTimeout(firstSheet,300)}}
+function firstSheet(){sheet(`<h2>${S.name?'Super, '+esc(S.name)+'!':'Super!'}</h2><p class="s" style="margin:6px 0 14px;font-size:15px">Was willst du als Erstes loswerden?</p>
+<div class="card list"><button class="row" id="fs_scan"><span class="ic">${IC.scan}</span><span class="grow"><span class="t">Rechnung oder Brief fotografieren</span><br><span class="s">Die App liest Betrag und Datum selbst.</span></span><span class="chev">›</span></button>
+<button class="row" id="fs_voice"><span class="ic">${IC.cal}</span><span class="grow"><span class="t">Etwas nicht vergessen</span><br><span class="s">Schreiben oder sagen, z. B. «Zahnarzt Dienstag 14 Uhr».</span></span><span class="chev">›</span></button></div>
+<button class="btn ghost w" style="margin-top:12px" id="fs_x">Erst mal umschauen</button>`);
+layer.querySelector('#fs_scan').onclick=()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};
+layer.querySelector('#fs_voice').onclick=()=>{close();voiceSheet()};layer.querySelector('#fs_x').onclick=close}
+/* Plus: etwas reintun */
+function plusSheet(){addMenu('Was hast du?',[
+['Fotografieren',IC.scan,'Rechnung, Brief, Police',()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}],
+['Nicht vergessen',IC.cal,'Termin oder Aufgabe, tippen oder sagen',()=>{close();voiceSheet()}],
+['Ausgabe',IC.wallet,'fürs Budget',()=>{close();txSheet({kind:'out'})}],
+['Von Hand',IC.folder,'Rechnung, Dokument, Frist …',()=>{close();const t=S.tab;S.tab='home';try{fab.onclick()}finally{S.tab=t}}]])}
+/* Vorschläge: nur was man antippt, kommt in die Liste */
+function sugSheet(){const L=sugList();
+if(!L.length){close();render();toast('Alle Vorschläge erledigt');return}
+sheet(`<h2>Vorschläge für dich</h2><p class="s" style="margin:6px 0 12px">Passend zu deinen Angaben. Nur was du antippst, kommt in deine Liste.</p>
+${L.map(f=>`<div class="card" style="padding:14px 16px;margin-bottom:10px"><b>${esc(f.t)}</b><br><span class="s">${f.n2?'Nächstes Mal ':''}${fmtD(f.d)} · ${rel(f.d)}${f.n2?' · '+f.n2+' Mal im Jahr':''}</span>
+${f.n?`<details style="margin-top:6px"><summary class="s" style="cursor:pointer;color:var(--head)">Was ist das?</summary><p class="s" style="margin:6px 0 0">${esc(f.n)}${f.src?`<br><a href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head)">Quelle: ${esc(f.src.l)}</a>`:''}</p></details>`:''}
+<div class="row-btns" style="margin-top:10px"><button class="btn" type="button" data-sy="${esc(f.keys.join(' '))}">Erinnere mich</button><button class="btn ghost" type="button" data-sn="${esc(f.keys.join(' '))}" data-t="${esc(f.t)}">Brauche ich nicht</button></div></div>`).join('')}
+<button class="btn ghost w" id="sg_x">Später entscheiden</button>`);
+layer.querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>{S.sugOk=S.sugOk||{};b.dataset.sy.split(' ').forEach(k=>S.sugOk[k]=1);save();render();sugSheet()});
+layer.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{S.fhide=S.fhide||{};b.dataset.sn.split(' ').forEach(k=>S.fhide[k]=b.dataset.t||true);save();render();sugSheet()});
+layer.querySelector('#sg_x').onclick=close}
+/* Heute: Rechnungen und Fristen in einer Liste */
+function heuteSeg(kal){return `<div class="sec" style="padding-top:12px;padding-bottom:0"><div class="seg" role="group" aria-label="Ansicht" style="margin:0;grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="${!kal}" data-hv="list">Liste</button><button type="button" aria-pressed="${kal}" data-hv="kal">Kalender</button></div></div>`}
+function heuteSegWire(){app.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{if(b.dataset.hv==='kal'){S.tab='frist';S.fview='month';S.fcm=iso(today()).slice(0,7)}else S.tab='home';save();render();window.scrollTo(0,0)})}
+function heute(){const t=today(),WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const B=S.bills.filter(b=>!b.paid).map(b=>({d:b.due,h:billRow(b)}));
+const F=fristen(S.onb).filter(f=>!S.done[f.id]).map(f=>({d:f.d,h:fristRow(f)}));
+const L=[...B,...F].sort((a,b)=>a.d<b.d?-1:1);
+const G=[['Überfällig',x=>days(x.d)<0],['Diese Woche',x=>days(x.d)>=0&&days(x.d)<=7],['Später',x=>days(x.d)>7&&days(x.d)<=90]];
+const nWeek=L.filter(x=>days(x.d)<=7).length,more=L.filter(x=>days(x.d)>90).length,nS=sugList().length;
+const sum=!L.length?'Schön, dass du da bist.':nWeek?'Diese Woche: '+nWeek+(nWeek===1?' Sache':' Sachen'):'Diese Woche ist nichts fällig.';
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><small>${WD[t.getDay()]}, ${t.getDate()}. ${MONL[t.getMonth()]}</small><h1 style="margin-top:4px">${S.name?'Hallo '+esc(S.name):'Hallo'}</h1><p style="margin:4px 0 0;font-size:17px;font-weight:600">${sum}</p></div>
+${heuteSeg(false)}${bkCard()}
+${nS?`<div class="sec" style="padding-bottom:0"><button class="card" id="h_sug" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit;font:inherit;cursor:pointer"><span class="ic">${IC.bell}</span><span class="grow"><span class="t">${nS} ${nS===1?'Vorschlag':'Vorschläge'} für dich</span><br><span class="s">Steuern, Krankenkasse, Miete … Du wählst, was du brauchst.</span></span><span class="chev">›</span></button></div>`:''}
+${L.length?G.map(([lab,fn])=>{const X=L.filter(fn);return X.length?`<div class="sec"><h2>${lab}</h2><div class="card list">${X.map(x=>x.h).join('')}</div></div>`:''}).join(''):`<div class="sec"><div class="card"><p class="empty">Noch nichts geplant. Tippe unten auf das Plus und wirf rein, was dir im Kopf herumgeht.</p></div></div>`}
+${more?`<div class="sec"><button class="btn ghost w" type="button" data-hv="kal">${more} weitere im Kalender ansehen</button></div>`:''}`;
+heuteSegWire();const sg=app.querySelector('#h_sug');if(sg)sg.onclick=sugSheet}
 function render(){
+document.documentElement.classList.toggle('neu',uiNeu());if(uiNeu()&&!USER&&!authMode())setAuthMode('guest');
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
-if(!S.onb){onboarding();return}
+if(!S.onb){uiNeu()?onbNeu():onboarding();return}
+if(uiNeu()&&!S.sugInit)sugInitOld();
 tabs.hidden=false;
 if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;BMORE=false;BANK=null;scanDirect=!!SC}
-tabs.innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''} ${k==='scan'?'aria-label="Scannen. Gedrückt halten für Spracheingabe"':''}><span>${i}${k==='scan'?'<i class="scan-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>':''}</span><span>${l}</span></button>`).join('');
-({home,bills,scan,frist,profil,budget}[S.tab]||home)();
-if(!S.name&&!render.na&&!layer.innerHTML){render.na=1;setTimeout(()=>{if(!layer.innerHTML&&!S.name&&S.onb)nameSheet(1)},900)}
+tabs.innerHTML=uiNeu()?TABS_NEU.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='plus'?'scan':''}" ${(S.tab==='frist'?'home':S.tab)===k?'aria-current="page"':''} ${k==='plus'?'aria-label="Etwas hinzufügen"':''}><span>${i}</span><span>${l}</span></button>`).join(''):TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''} ${k==='scan'?'aria-label="Scannen. Gedrückt halten für Spracheingabe"':''}><span>${i}${k==='scan'?'<i class="scan-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>':''}</span><span>${l}</span></button>`).join('');
+(uiNeu()&&S.tab==='home'?heute:{home,bills,scan,frist,profil,budget}[S.tab]||home)();
+if(uiNeu()&&S.tab==='frist'){const tp=app.querySelector('.top');if(tp){tp.insertAdjacentHTML('afterend',heuteSeg(true));heuteSegWire()}}
+if(!uiNeu()&&!S.name&&!render.na&&!layer.innerHTML){render.na=1;setTimeout(()=>{if(!layer.innerHTML&&!S.name&&S.onb)nameSheet(1)},900)}
 fabUpdate();
 if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('afterbegin',`<div class="iosb" role="note"><span class="grow"><b>Wichtig auf dem iPhone</b><br>Safari löscht Daten von Webseiten, die du eine Woche nicht öffnest. Tippe unten auf «Teilen» und dann «Zum Home-Bildschirm». Öffne die App danach über das neue Symbol. So bleiben deine Daten sicher und die App läuft im Vollbild.</span><button id="iosb_x" aria-label="Hinweis schliessen">✕</button></div>`);app.querySelector('#iosb_x').onclick=()=>{S.iosHint=1;save();render()}}
 navSync();
@@ -3047,8 +3126,9 @@ tabs.addEventListener('touchcancel',()=>{clearTimeout(lpT);if(lpW){lpW.remove();
 tabs.addEventListener('mousedown',e=>{if(lpTouch)return;lpFired=false;if(e.target.closest('[data-tab="scan"]'))lpStart(e.clientX,e.clientY)});
 ['mouseup','mouseleave'].forEach(ev=>tabs.addEventListener(ev,()=>{if(!lpTouch)clearTimeout(lpT)}));
 tabs.addEventListener('contextmenu',e=>{if(!e.target.closest('[data-tab="scan"]'))return;e.preventDefault();if(lpTouch)return;lpGo()});
-tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
+tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(b.dataset.tab==='plus'){plusSheet();return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
+const ui=e.target.closest('[data-ui]');if(ui){uiSet(ui.dataset.ui==='neu');return}
 const hz=e.target.closest('[data-hero]');if(hz){heroSheet(hz.dataset.hero);return}const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristView(fe.dataset.fe);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
