@@ -58,11 +58,12 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;b
 <tr><td><b>Gemerkte Orte</b>: Orte, die du bei Fristen eingetragen hast</td><td>Orte bei der Spracheingabe wiedererkennen und beim Tippen vorschlagen</td><td>Niemand. Nur auf deinem Gerät. Einzelne Orte kannst du in der Vorschlagsliste mit ✕ vergessen.</td></tr>
 <tr><td><b>Bankauszug</b> (nur wenn du eine Datei auswählst): Datum, Betrag und Buchungstext deiner Kontobewegungen</td><td>Ausgaben nach Kategorien auswerten und als Richtwert ins Budget übernehmen</td><td>Niemand. Die Datei wird nur auf deinem Gerät gelesen. Die einzelnen Buchungen werden nicht gespeichert, nur die Beträge pro Kategorie und Monat, die du übernimmst, und deine eigenen Zuordnungen (z. B. «Händler → Kategorie»).</td></tr>
 <tr><td><b>Dropbox-Sicherung</b> (nur wenn du sie verbindest): deine Sicherungsdatei, auf Wunsch mit Passwort verschlüsselt</td><td>Sicherung in deine eigene Dropbox, nur in einem eigenen App-Ordner</td><td>Dropbox (Dropbox Inc., USA). Die Verbindung läuft direkt von deinem Gerät zu Dropbox. Wir sehen weder die Datei noch den Zugangsschlüssel.</td></tr>
+<tr><td><b>Scannen in der Android-App</b>: Fotos deiner Dokumente</td><td>Blattrand finden, zuschneiden, begradigen und den Text lesen</td><td>Niemand. Scanner und Texterkennung (Google ML Kit) laufen auf deinem Handy, Bilder und Texte verlassen das Gerät nicht. ML Kit lädt über die Google-Play-Dienste Updates und sendet Google technische Nutzungs- und Leistungsdaten (z. B. wie oft und wie schnell die Erkennung lief), ohne Inhalte deiner Dokumente. Gilt nur für die Android-App, die Web-App nutzt Tesseract.</td></tr>
 <tr><td><b>Aufruf der App</b>: IP-Adresse, Browser, Zeitpunkt (technische Server-Protokolle)</td><td>Auslieferung der App-Dateien</td><td>GitHub Pages (GitHub Inc., USA)</td></tr>
 </table>
 
 <h3>Bekanntgabe ins Ausland</h3>
-<p>Supabase, GitHub und Dropbox sind Unternehmen mit Sitz in den USA. Daten können deshalb in die USA gelangen oder von dort aus zugänglich sein. Dies erfolgt gestützt auf das vom Bundesrat anerkannte Swiss-U.S. Data Privacy Framework, soweit der Anbieter zertifiziert ist, oder auf die Standardvertragsklauseln. Die Dropbox-Sicherung ist freiwillig. Wir empfehlen, sie mit einem Passwort zu verschlüsseln.</p>
+<p>Supabase, GitHub, Dropbox und Google (nur Android-App, siehe Scannen) sind Unternehmen mit Sitz in den USA. Daten können deshalb in die USA gelangen oder von dort aus zugänglich sein. Dies erfolgt gestützt auf das vom Bundesrat anerkannte Swiss-U.S. Data Privacy Framework, soweit der Anbieter zertifiziert ist, oder auf die Standardvertragsklauseln. Die Dropbox-Sicherung ist freiwillig. Wir empfehlen, sie mit einem Passwort zu verschlüsseln.</p>
 
 <h3>Speicher auf deinem Gerät</h3>
 <p>Die App nutzt den lokalen Speicher deines Browsers (Local Storage, IndexedDB, Cache). Das ist für die Funktion nötig. Cookies für Werbung oder Statistik setzen wir nicht. Wenn du den Browser-Speicher löschst oder das Gerät verlierst, sind die Daten weg. Erstelle darum regelmässig eine Sicherung.</p>
@@ -116,6 +117,9 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;b
 <tr><td>Transformers.js (© Hugging Face)</td><td>Apache License 2.0</td></tr>
 <tr><td>ONNX Runtime Web (© Microsoft)</td><td>MIT License</td></tr>
 <tr><td>Vosk-Sprachmodell Deutsch klein 0.15 (© Alpha Cephei Inc)</td><td>Apache License 2.0</td></tr>
+<tr><td>Capacitor und Capacitor-Plugins (Android-App), Ionic</td><td>MIT License</td></tr>
+<tr><td>@capacitor-mlkit/document-scanner (Android-App), Capawesome</td><td>Apache License 2.0</td></tr>
+<tr><td>Google ML Kit (Dokumentscanner, Texterkennung, Android-App)</td><td>ML Kit Terms of Service (Google)</td></tr>
 <tr><td>QR Code Generator, Kazuhiko Arase</td><td>MIT License</td></tr>
 <tr><td>Amtliches Ortschaftenverzeichnis mit Postleitzahl (Stand Nov. 2026), Quelle: Bundesamt für Landestopografie swisstopo</td><td>Freie Nutzung mit Quellenangabe (Open Government Data swisstopo)</td></tr>
 <tr><td>supabase-js, Supabase</td><td>MIT License</td></tr>

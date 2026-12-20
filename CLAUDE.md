@@ -31,7 +31,7 @@ Live: https://organisierd.ch/ (GitHub Pages mit eigener Domain, DNS bei Infomani
 - `sw.js`: Service Worker (Offline-Cache). **Bei jeder Veröffentlichung `const C='sl-vNN'` um 1 erhöhen**, sonst sehen Nutzer die alte Version. Neue Dateien in `FILES` eintragen. Bibliotheken (`lib/`, `fonts/`) liegen im eigenen Speicher `LIB='sl-lib-N'`, der Updates übersteht: **Nur wenn sich eine Datei in `lib/` oder `fonts/` ändert, `LIB` um 1 erhöhen.** Die Texterkennung (`lib/ocr/`) wird erst beim ersten Scannen geladen.
 - `lib/`: lokale Bibliotheken (jsQR, pdf.js, Tesseract OCR, qrcode, supabase-js). Nichts von CDNs laden.
 - `fonts/`: Schrift lokal (keine Google-Verbindung).
-- `native/`: Android-App (Capacitor) aus derselben `index.html`. In der App gilt `NATIVE=true` (lokale Erinnerungen, Speichern über Teilen-Menü, kein Service Worker). Neue Web-Dateien in `native/kopiere-web.mjs` eintragen. Anleitung: `native/ANLEITUNG.md`. GitHub baut bei jedem Push eine Test-APK (Actions › «Android-App bauen»).
+- `native/`: Android-App (Capacitor) aus derselben `index.html`. In der App gilt `NATIVE=true` (lokale Erinnerungen, Speichern über Teilen-Menü, Google-ML-Kit-Scanner und -Texterkennung statt Kamera/Tesseract, kein Service Worker). Neue Web-Dateien in `native/kopiere-web.mjs` eintragen. Anleitung: `native/ANLEITUNG.md`. GitHub baut bei jedem Push eine Test-APK (Actions › «Android-App bauen»).
 - `rechtliches.html`: Datenschutz, Nutzungsbedingungen, Impressum, Lizenzen. Bei neuen Bibliotheken Lizenz ergänzen.
 
 ## Testen vor jedem Push / Pull Request
