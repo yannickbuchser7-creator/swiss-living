@@ -1564,6 +1564,19 @@ const dl_=q('#lf_del');if(dl_)dl_.onclick=()=>{delete S.lifeC[k];delete S.life[k
 q('#lf_x').onclick=()=>{close();render()}}
 function newLife(){sheet(`<h2>Eigene Checkliste</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nl_t">Name</label><input id="nl_t" placeholder="z. B. Hund, Pensionierung, Weiterbildung"></div><div class="field"><label for="nl_d">Name des Datums (optional)</label><input id="nl_d" placeholder="z. B. Starttermin"></div></div><button class="btn w" style="margin-top:14px" id="nl_ok">Erstellen</button>`);
 layer.querySelector('#nl_ok').onclick=()=>{const t=layer.querySelector('#nl_t').value.trim();if(!t){toast('Bitte einen Namen eingeben');return}const k='c'+Date.now();(S.lifeC=S.lifeC||{})[k]={t,ic:'cal',dl:layer.querySelector('#nl_d').value.trim()||'Datum',items:[]};save();lifeSheet(k)}}
+/* Tagesübersicht: Tipp auf einen Tag in der Monatsansicht */
+let fDayMap={};
+function daySheet(k){const x=parse(k),n=days(k),WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],tm=f=>f.bill?'99':(f.zt||'98');
+ const L=(fDayMap[k]||[]).slice().sort((a,b)=>tm(a)<tm(b)?-1:tm(a)>tm(b)?1:0),nf=L.filter(f=>!f.bill).length,nb=L.length-nf,sum=L.filter(f=>f.bill).reduce((a,f)=>a+(+f.bill.amt||0),0);
+ const pv=new Date(x);pv.setDate(pv.getDate()-1);const nx=new Date(x);nx.setDate(nx.getDate()+1);
+ sheet(`<div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-dd="${iso(pv)}" aria-label="Vortag" style="min-height:40px;width:40px;padding:0;font-size:22px">‹</button><div class="grow" style="text-align:center"><h2 style="margin:0">${n===0?'Heute':n===1?'Morgen':n===-1?'Gestern':WD[x.getDay()]}</h2><p class="s" style="margin:2px 0 0">${n===0||n===1||n===-1?WD[x.getDay()]+', ':''}${x.getDate()}. ${MONL[x.getMonth()]} ${x.getFullYear()}</p></div><button class="btn ghost" data-dd="${iso(nx)}" aria-label="Nächster Tag" style="min-height:40px;width:40px;padding:0;font-size:22px">›</button></div>
+ ${L.length?`<p class="s" style="margin:12px 4px 8px;text-align:center">${[nf?nf+(nf===1?' Frist oder Termin':' Fristen und Termine'):'',nb?nb+(nb===1?' Rechnung':' Rechnungen')+' · '+chf(sum):''].filter(Boolean).join(' · ')}</p><div class="card list">${L.map(f=>f.bill?billRow(f.bill):fristRow(f,true)).join('')}</div>`:`<p class="empty" style="margin-top:14px">An diesem Tag ist nichts geplant.</p>`}
+ <button class="btn w" style="margin-top:14px" id="dd_add">Frist oder Termin an diesem Tag</button><button class="btn ghost w" style="margin-top:8px" id="dd_x">Schliessen</button>`);
+ const q=s=>layer.querySelector(s);
+ q('#dd_add').onclick=()=>addFrist({d:k});q('#dd_x').onclick=close;
+ layer.querySelectorAll('[data-dd]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=b.dataset.dd;if(d.slice(0,7)!==k.slice(0,7))S.fcm=d.slice(0,7);S.fday=d;save();render();daySheet(d)});
+ q('.sheet').addEventListener('click',e=>{if(e.target.closest('a')||e.target.closest('[data-dd]'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();daySheet(k);if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
+  const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
 function frist(){
 const all=fristen(S.onb,0,(S.fview||'list')!=='list').filter(f=>!S.done[f.id]),nDone=fristen(S.onb,1).filter(f=>S.done[f.id]).length,cats=['Alle',...new Set(all.map(f=>f.cat))],ff=cats.includes(S.ff)?S.ff:'Alle';
 const L=all.filter(f=>ff==='Alle'||f.cat===ff);
@@ -1601,7 +1614,7 @@ const cmv=k=>{const c=S.fcm&&/^\d{4}-\d{2}$/.test(S.fcm)?parse(S.fcm+'-01'):new 
 app.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cm,c=cmv();const n=k?new Date(c.getFullYear(),c.getMonth()+k,1):new Date(t.getFullYear(),t.getMonth(),1);S.fcm=iso(n).slice(0,7);S.fday='';save();render()});
 app.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cy,c=cmv();S.fcm=k?(c.getFullYear()+k)+'-'+String(c.getMonth()+1).padStart(2,'0'):iso(t).slice(0,7);save();render()});
 app.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{S.fcm=b.dataset.ym;S.fview='month';S.fday='';save();render();window.scrollTo(0,0)});
-app.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{S.fday=S.fday===b.dataset.cd?'':b.dataset.cd;save();render()});
+fDayMap=byD;app.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{S.fday=b.dataset.cd;save();render();daySheet(b.dataset.cd)});
 app.querySelector('#fflt').onclick=()=>{if(S.fshow||(S.ff&&S.ff!=='Alle')){S.fshow=false;S.ff='Alle'}else S.fshow=true;save();render()};
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
