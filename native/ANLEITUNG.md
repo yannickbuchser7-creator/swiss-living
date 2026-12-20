@@ -43,6 +43,7 @@ Bei jeder Änderung baut GitHub automatisch eine Test-Datei: Im Repo auf **Actio
 ## Was in der App anders ist als im Web
 
 - **Scannen** nutzt den Google-Dokumentscanner: findet den Blattrand, schneidet zu, begradigt, entfernt Schatten und Finger. Mehrere Seiten werden ein PDF. Beim ersten Mal lädt das Handy den Scanner kurz über die Play-Dienste nach. Die Texterkennung (ML Kit) läuft auf dem Handy und ist genauer als im Web.
+- **Öffnen mit / Teilen mit Organisierd**: PDF oder Bild aus Mail, WhatsApp, Dateien oder E-Banking an Organisierd teilen. Die App liest es sofort und zeigt gleich «Stimmt das?» bzw. das Einordnen. Mehrere Dateien landen im Mehrfach-Scan.
 - **Unsichere Werte** (z. B. schlecht lesbarer Betrag, falsche IBAN-Prüfziffer, ungewöhnliches Datum) werden gelb markiert, in App und Web.
 - **Erinnerungen** plant das Handy selbst (Einstellungen › Erinnerungen › «Erinnerungen aufs Handy» einschalten). Kein Server, auch ohne Internet.
 - **Sicherung, Kalenderdatei, CSV**: öffnen das Teilen-Menü (z. B. «In Dateien speichern», Drive, Mail).
@@ -53,6 +54,6 @@ Bei jeder Änderung baut GitHub automatisch eine Test-Datei: Im Repo auf **Actio
 ## Für Claude / Entwickler
 
 - `npm run web` kopiert die Web-Dateien nach `www/` (nicht im Repo). `npm run sync` = web + `cap sync android`.
-- App-Code erkennt die App mit `NATIVE` (in `index.html`); Plugins über `capP('Name')`: LocalNotifications, Filesystem, Share, DocumentScanner (@capacitor-mlkit), OrgText (eigenes Plugin `OrgTextPlugin.java`, ML Kit Texterkennung Latein, in `MainActivity` registriert). Fällt etwas aus (z. B. Handy ohne Google-Play-Dienste), nimmt die App Kamera und Tesseract wie im Web.
+- App-Code erkennt die App mit `NATIVE` (in `index.html`); Plugins über `capP('Name')`: LocalNotifications, Filesystem, Share, DocumentScanner (@capacitor-mlkit), OrgShare (eigenes Plugin `OrgSharePlugin.java`, Teilen/Öffnen-mit, Dateien in den Cache kopiert), OrgText (eigenes Plugin `OrgTextPlugin.java`, ML Kit Texterkennung Latein, in `MainActivity` registriert). Fällt etwas aus (z. B. Handy ohne Google-Play-Dienste), nimmt die App Kamera und Tesseract wie im Web.
 - Service Worker wird in der App nicht registriert. `sw.js` wird nur für die Versionsnummer mitkopiert.
 - Neue Web-Dateien in `kopiere-web.mjs` (`DATEIEN`) eintragen.

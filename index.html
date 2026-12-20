@@ -1030,6 +1030,20 @@ const imgs=r.scannedImages||[];if(!imgs.length)return;const F=[];
 for(const [i,u] of imgs.entries())F.push(await natFile(u,'Seite '+(i+1)+'.jpg','image/jpeg'));
 if(!MB)MB={items:[],busy:false};const n0=MB.items.length;mbAdd(F,{scanner:1});MB.items.slice(n0+1).forEach(x=>x.join=true);render()}
 
+/* Echte App: «Öffnen mit» / «Teilen mit Organisierd» (PDF oder Bild aus Mail, WhatsApp, Dateien …) wird sofort gelesen */
+let natShareWant=NATIVE,natShareBusy=false;
+if(NATIVE){const SH_=capP('OrgShare');if(SH_&&SH_.addListener)SH_.addListener('shared',()=>{natShareWant=true;natShareGo()})}
+async function natShareGo(){if(!natShareWant||natShareBusy||!S||!S.onb||tabs.hidden)return;const SH_=capP('OrgShare');if(!SH_){natShareWant=false;return}
+natShareWant=false;natShareBusy=true;
+try{const r=await SH_.take(),L=(r&&r.files)||[];if(!L.length)return;const F=[];
+for(const x of L){try{F.push(await natFile(x.path,x.name||'Dokument',x.type||''))}catch(e){}}
+if(!F.length){toast('Datei konnte nicht geöffnet werden');return}
+const ok=F.filter(f=>/^image\/|pdf/i.test(f.type)||/\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name));
+if(!ok.length){toast('Nur PDF und Bilder können gelesen werden');return}
+if(SC&&SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);SC=null;S.tab='scan';save();
+if(ok.length>1)mbStart(ok);else{render();runScan(ok[0])}
+window.scrollTo(0,0)}catch(e){console.warn('Teilen',e)}finally{natShareBusy=false}}
+
 /* ---------- Mehrfach-Scan ---------- */
 let MB=null; /* {items:[{id,file,st,thumb,fileKey,fileType,pages,qrRaw,type,...}],busy} */
 const mbFolder=t=>{const c=TYPECAT[t]||'Sonstiges',F=folders();return F.some(f=>f.name===c)?c:(F.some(f=>f.name==='Sonstiges')?'Sonstiges':F[0].name)};
@@ -2811,6 +2825,7 @@ if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('a
 navSync();
 persistAsk();
 goPending();
+if(NATIVE)natShareGo();
 }
 /* Browser bitten, die Daten nicht von selbst zu löschen (einmal pro Start) */
 let persistAsked=0;function persistAsk(){if(persistAsked||!S.onb)return;persistAsked=1;try{const st=navigator.storage;if(st&&st.persist)st.persisted().then(p=>p||st.persist()).catch(()=>{})}catch(e){}}
