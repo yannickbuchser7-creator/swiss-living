@@ -294,6 +294,18 @@ input,select,textarea{scroll-margin-bottom:90px}
 /* Echte App (Android, Capacitor): gleiche Seite, aber Erinnerungen und Speichern laufen über das Handy */
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const capP=n=>NATIVE?(Capacitor.Plugins&&Capacitor.Plugins[n])||(Capacitor.registerPlugin&&Capacitor.registerPlugin(n))||null:null;
+/* Android-App: Web-Funktionen, die der Android-WebView fehlen, über die App nachbauen (Teilen, Kopieren) */
+const b64Of=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
+const natTmp=async(blob,name)=>{const FS=capP('Filesystem');if(!FS)throw new Error('Speichern nicht möglich');const w=await FS.writeFile({path:String(name||'Datei').replace(/[\\/:*?"<>|]/g,'_'),data:await b64Of(blob),directory:'CACHE'});return w.uri};
+if(NATIVE){
+ const natShare=async d=>{d=d||{};const SH=capP('Share');if(!SH)throw new Error('Teilen nicht möglich');const o={dialogTitle:'Teilen'};if(d.title)o.title=d.title;if(d.text)o.text=d.text;if(d.url)o.url=d.url;
+  if(d.files&&d.files.length){o.files=[];for(const f of d.files)o.files.push(await natTmp(f,f.name||'Datei'))}
+  try{await SH.share(o)}catch(e){if(/cancel|abgebrochen/i.test(String(e&&e.message||e))){const x=new Error('Abgebrochen');x.name='AbortError';throw x}throw e}};
+ try{Object.defineProperty(navigator,'share',{value:natShare,configurable:true});Object.defineProperty(navigator,'canShare',{value:()=>!!capP('Share'),configurable:true})}catch(e){}
+ const cpOld=t=>new Promise((ok,no)=>{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(a);a.select();let r=false;try{r=document.execCommand('copy')}catch(e){}a.remove();r?ok():no(new Error('Kopieren nicht möglich'))});
+ const cb=navigator.clipboard,wOrg=cb&&cb.writeText?cb.writeText.bind(cb):null,wt=t=>wOrg?wOrg(t).catch(()=>cpOld(t)):cpOld(t);
+ try{if(cb)Object.defineProperty(cb,'writeText',{value:wt,configurable:true});else Object.defineProperty(navigator,'clipboard',{value:{writeText:wt},configurable:true})}catch(e){}
+}
 {
 const KEY='swissliving-proto-v1';
 const MS=864e5;
@@ -1585,6 +1597,19 @@ const dl_=q('#lf_del');if(dl_)dl_.onclick=()=>{delete S.lifeC[k];delete S.life[k
 q('#lf_x').onclick=()=>{close();render()}}
 function newLife(){sheet(`<h2>Eigene Checkliste</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nl_t">Name</label><input id="nl_t" placeholder="z. B. Hund, Pensionierung, Weiterbildung"></div><div class="field"><label for="nl_d">Name des Datums (optional)</label><input id="nl_d" placeholder="z. B. Starttermin"></div></div><button class="btn w" style="margin-top:14px" id="nl_ok">Erstellen</button>`);
 layer.querySelector('#nl_ok').onclick=()=>{const t=layer.querySelector('#nl_t').value.trim();if(!t){toast('Bitte einen Namen eingeben');return}const k='c'+Date.now();(S.lifeC=S.lifeC||{})[k]={t,ic:'cal',dl:layer.querySelector('#nl_d').value.trim()||'Datum',items:[]};save();lifeSheet(k)}}
+/* Tagesübersicht: Tipp auf einen Tag in der Monatsansicht */
+let fDayMap={};
+function daySheet(k){const x=parse(k),n=days(k),WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],tm=f=>f.bill?'99':(f.zt||'98');
+ const L=(fDayMap[k]||[]).slice().sort((a,b)=>tm(a)<tm(b)?-1:tm(a)>tm(b)?1:0),nf=L.filter(f=>!f.bill).length,nb=L.length-nf,sum=L.filter(f=>f.bill).reduce((a,f)=>a+(+f.bill.amt||0),0);
+ const pv=new Date(x);pv.setDate(pv.getDate()-1);const nx=new Date(x);nx.setDate(nx.getDate()+1);
+ sheet(`<div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-dd="${iso(pv)}" aria-label="Vortag" style="min-height:40px;width:40px;padding:0;font-size:22px">‹</button><div class="grow" style="text-align:center"><h2 style="margin:0">${n===0?'Heute':n===1?'Morgen':n===-1?'Gestern':WD[x.getDay()]}</h2><p class="s" style="margin:2px 0 0">${n===0||n===1||n===-1?WD[x.getDay()]+', ':''}${x.getDate()}. ${MONL[x.getMonth()]} ${x.getFullYear()}</p></div><button class="btn ghost" data-dd="${iso(nx)}" aria-label="Nächster Tag" style="min-height:40px;width:40px;padding:0;font-size:22px">›</button></div>
+ ${L.length?`<p class="s" style="margin:12px 4px 8px;text-align:center">${[nf?nf+(nf===1?' Frist oder Termin':' Fristen und Termine'):'',nb?nb+(nb===1?' Rechnung':' Rechnungen')+' · '+chf(sum):''].filter(Boolean).join(' · ')}</p><div class="card list">${L.map(f=>f.bill?billRow(f.bill):fristRow(f,true)).join('')}</div>`:`<p class="empty" style="margin-top:14px">An diesem Tag ist nichts geplant.</p>`}
+ <button class="btn w" style="margin-top:14px" id="dd_add">Frist oder Termin an diesem Tag</button><button class="btn ghost w" style="margin-top:8px" id="dd_x">Schliessen</button>`);
+ const q=s=>layer.querySelector(s);
+ q('#dd_add').onclick=()=>addFrist({d:k});q('#dd_x').onclick=close;
+ layer.querySelectorAll('[data-dd]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=b.dataset.dd;if(d.slice(0,7)!==k.slice(0,7))S.fcm=d.slice(0,7);S.fday=d;save();render();daySheet(d)});
+ q('.sheet').addEventListener('click',e=>{if(e.target.closest('a')||e.target.closest('[data-dd]'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();daySheet(k);if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
+  const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
 function frist(){
 const all=fristen(S.onb,0,(S.fview||'list')!=='list').filter(f=>!S.done[f.id]),nDone=fristen(S.onb,1).filter(f=>S.done[f.id]).length,cats=['Alle',...new Set(all.map(f=>f.cat))],ff=cats.includes(S.ff)?S.ff:'Alle';
 const L=all.filter(f=>ff==='Alle'||f.cat===ff);
@@ -1622,7 +1647,7 @@ const cmv=k=>{const c=S.fcm&&/^\d{4}-\d{2}$/.test(S.fcm)?parse(S.fcm+'-01'):new 
 app.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cm,c=cmv();const n=k?new Date(c.getFullYear(),c.getMonth()+k,1):new Date(t.getFullYear(),t.getMonth(),1);S.fcm=iso(n).slice(0,7);S.fday='';save();render()});
 app.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cy,c=cmv();S.fcm=k?(c.getFullYear()+k)+'-'+String(c.getMonth()+1).padStart(2,'0'):iso(t).slice(0,7);save();render()});
 app.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{S.fcm=b.dataset.ym;S.fview='month';S.fday='';save();render();window.scrollTo(0,0)});
-app.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{S.fday=S.fday===b.dataset.cd?'':b.dataset.cd;save();render()});
+fDayMap=byD;app.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{S.fday=b.dataset.cd;save();render();daySheet(b.dataset.cd)});
 app.querySelector('#fflt').onclick=()=>{if(S.fshow||(S.ff&&S.ff!=='Alle')){S.fshow=false;S.ff='Alle'}else S.fshow=true;save();render()};
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
@@ -2242,14 +2267,15 @@ const dbxAppKey=()=>DBX_KEY_BUILTIN||localStorage.getItem('sl-dbx-appkey')||'';
 const dbxSK=()=>'sl-dbx-'+(USER&&USER.id?USER.id:'guest');
 const dbxTok=()=>{try{return JSON.parse(localStorage.getItem(dbxSK())||'null')}catch(e){return null}};
 const dbxSet=t=>t?localStorage.setItem(dbxSK(),JSON.stringify(t)):localStorage.removeItem(dbxSK());
-const dbxRedirect=()=>location.origin+location.pathname;
+const dbxHere=()=>location.origin+location.pathname,dbxRedirect=()=>NATIVE?'https://organisierd.ch/':dbxHere();
+const dbxSS=NATIVE?localStorage:sessionStorage;
 const rnd=n=>u8b64(crypto.getRandomValues(new Uint8Array(n))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function dbxConnect(){const key=dbxAppKey();if(!key){dbxKeySheet();return}
 const ver=rnd(48),st=rnd(12),ch=u8b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-sessionStorage.setItem('sl-dbx-pkce',JSON.stringify({ver,st,sk:dbxSK()}));
+dbxSS.setItem('sl-dbx-pkce',JSON.stringify({ver,st,sk:dbxSK()}));
 location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:key,response_type:'code',code_challenge:ch,code_challenge_method:'S256',redirect_uri:dbxRedirect(),token_access_type:'offline',state:st})}
-async function dbxHandleRedirect(){const u=new URL(location.href),code=u.searchParams.get('code'),st=u.searchParams.get('state');if(!code||!st)return;
-let p=null;try{p=JSON.parse(sessionStorage.getItem('sl-dbx-pkce')||'null')}catch(e){}sessionStorage.removeItem('sl-dbx-pkce');history.replaceState(null,'',dbxRedirect());
+async function dbxHandleRedirect(){const u=new URL(location.href),code=u.searchParams.get('code'),st=u.searchParams.get('state');if(st&&!code&&u.searchParams.get('error')){dbxSS.removeItem('sl-dbx-pkce');history.replaceState(null,'',dbxHere());setTimeout(()=>toast('Dropbox-Verbindung abgebrochen'),800);return}if(!code||!st)return;
+let p=null;try{p=JSON.parse(dbxSS.getItem('sl-dbx-pkce')||'null')}catch(e){}dbxSS.removeItem('sl-dbx-pkce');history.replaceState(null,'',dbxHere());
 if(!p||p.st!==st){setTimeout(()=>toast('Dropbox-Verbindung abgebrochen, bitte nochmals versuchen'),800);return}
 try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code,grant_type:'authorization_code',code_verifier:p.ver,client_id:dbxAppKey(),redirect_uri:dbxRedirect()})});const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||r.status);
 localStorage.setItem(p.sk,JSON.stringify({rt:j.refresh_token,at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000}));setTimeout(()=>{toast('Dropbox verbunden');if(S&&S.onb){S.tab='profil';render()}},600)}catch(e){setTimeout(()=>toast('Dropbox: '+e.message),800)}}
@@ -2307,8 +2333,7 @@ layer.querySelector('#no').onclick=close;
 layer.querySelector('#yes').onclick=async()=>{let ok=0;for(const [k,d] of Object.entries(F)){try{const b=await (await fetch(d)).blob();await idbPut(k,b);ok++}catch(e){}}
 S=j.data;applyTheme();save();close();render();toast(n?`Sicherung importiert, ${ok} von ${n} Dateien`:'Sicherung importiert')}}
 async function natSave(blob,name){const FS=capP('Filesystem'),SH=capP('Share');if(!FS||!SH){toast('Speichern nicht möglich');return}
-try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
-const w=await FS.writeFile({path:String(name).replace(/[\\/:*?"<>|]/g,'_'),data:b64,directory:'CACHE'});await SH.share({title:name,files:[w.uri],dialogTitle:'Speichern oder teilen'})}catch(e){const m=String(e&&e.message||e);if(!/cancel|abgebrochen/i.test(m))toast('Speichern nicht möglich: '+m)}}
+try{const uri=await natTmp(blob,name);if(/\.ics$/i.test(name)){const OS=capP('OrgShare');if(OS&&OS.open)try{await OS.open({path:uri,type:'text/calendar'});return}catch(e){}}await SH.share({title:name,files:[uri],dialogTitle:'Speichern oder teilen'})}catch(e){const m=String(e&&e.message||e);if(!/cancel|abgebrochen/i.test(m))toast('Speichern nicht möglich: '+m)}}
 function dl(blob,name){if(NATIVE){natSave(blob,name);return}const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function member(id){
 const m=id?mem().find(x=>x.id===id):null;
@@ -2851,7 +2876,7 @@ const fg=q('#a_fg');if(fg)fg.onclick=()=>{authScreen.m='reset';authScreen()};
 q('#a_guest').onclick=()=>{setAuthMode('guest');render()};
 q('#af').onsubmit=async e=>{e.preventDefault();const email=q('#a_mail').value.trim(),pw=q('#a_pw')?.value||'';const btn=q('#af button[type=submit]');btn.disabled=true;msg('Bitte warten …');
 try{const c=await sbInit();if(!c)throw Object.assign(new Error('Keine Verbindung zum Server. Prüfe das Internet.'),{de:1});
-if(mode==='reset'){const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;msg('Falls ein Konto existiert, ist ein Link unterwegs. Prüfe dein Postfach.');btn.disabled=false;return}
+if(mode==='reset'){const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:NATIVE?'https://organisierd.ch/':location.origin+location.pathname});if(error)throw error;msg('Falls ein Konto existiert, ist ein Link unterwegs. Prüfe dein Postfach.');btn.disabled=false;return}
 if(mode==='signup'){if(!q('#a_ok').checked)throw Object.assign(new Error('Bitte bestätige zuerst die Datenschutzerklärung und die Nutzungsbedingungen.'),{de:1});if(pw.length<10)throw Object.assign(new Error('Das Passwort braucht mindestens 10 Zeichen.'),{de:1});{const nm=(q('#a_nm')?.value||'').trim().slice(0,30);if(!nm)throw Object.assign(new Error('Bitte gib deinen Vornamen ein.'),{de:1});try{nm?localStorage.setItem('sl-new-name',nm):localStorage.removeItem('sl-new-name')}catch(x){}}const {data,error}=await c.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
 if(!data.session){msg('Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin, dann kannst du dich anmelden.');btn.disabled=false;return}await afterLogin(data.user);return}
 const {data,error}=await c.auth.signInWithPassword({email,password:pw});if(error)throw error;

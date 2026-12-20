@@ -70,6 +70,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Kontakte: nur lesen, erst beim Tippen auf «Aus Kontakten» erfragt; gespeichert wird nur, wen man auswählt -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Kurzes Vibrieren bei Tasten und beim Wischen zum Mikrofon -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Erinnerungen pünktlich auf die Minute (Termine mit Uhrzeit). Wird ab Android 13 automatisch erlaubt; Kalender/Erinnerungs-App -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
