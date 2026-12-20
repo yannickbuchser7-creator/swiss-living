@@ -147,6 +147,38 @@ details.bgd>summary{list-style:none;display:flex;align-items:center;gap:12px;pad
 .sheet-bg{position:fixed;inset:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:480px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.pk-bg{position:fixed;inset:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center;animation:pkf .15s ease-out}
+.pk{background:var(--bg);width:100%;max-width:480px;max-height:78%;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));animation:pku .2s ease-out}
+.pk-h{font-size:18px;margin:0 4px 10px}.pk-f{margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+.pk-l{overflow:auto;background:var(--card);border-radius:16px;border:1px solid var(--line);overscroll-behavior:contain}
+.pk-o{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:12px 16px;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+.pk-o:last-child{border-bottom:0}.pk-o.on{color:var(--red)}.pk-o.on svg{color:var(--red);flex:none}.pk-o:active{background:var(--chip)}.pk-o[disabled]{opacity:.45}
+.pk-g{padding:14px 16px 6px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+@keyframes pku{from{transform:translateY(30px);opacity:.6}}@keyframes pkf{from{background:rgba(0,0,0,0)}}
+select{cursor:pointer}
+.kp{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.12);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));transform:translateY(110%);transition:transform .18s ease-out;max-width:520px;margin:0 auto;border-radius:20px 20px 0 0}
+.kp.on{transform:none}
+.kp-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp-k{-webkit-tap-highlight-color:transparent;min-height:54px;border:0;border-radius:14px;background:var(--chip);color:var(--ink);font:inherit;font-family:"Plus Jakarta Sans",sans-serif;font-size:24px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.kp-k:active{background:color-mix(in srgb,var(--red) 18%,var(--chip))}
+.kp-r{display:flex;gap:8px;margin-top:8px}.kp-r .kp-neg{flex:0 0 33%}.kp-ok{-webkit-tap-highlight-color:transparent;flex:1;min-height:54px;border:0;border-radius:14px;background:var(--red);color:#fff;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
+html.kp-open body{padding-bottom:var(--kph,300px)}html.kp-open .sheet{padding-bottom:calc(var(--kph,300px) + 10px)}
+.vw{position:fixed;inset:0;z-index:25;background:color-mix(in srgb,var(--ink) 10%,var(--bg));display:flex;flex-direction:column}
+html.vw-open,html.vw-open body{overflow:hidden}
+.vw-top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.vw-t{flex:1;min-width:0;display:flex;flex-direction:column}.vw-t b{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vw-t span{font-size:13px;color:var(--mute)}
+.vw-b{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--chip);color:var(--ink);display:grid;place-items:center;font:inherit;font-size:24px;font-weight:700;cursor:pointer;padding:0}
+.vw-b b{font-size:28px;line-height:1;margin-top:-3px}
+.vw-sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.vw-pages{margin:0 auto;padding:12px 12px calc(90px + env(safe-area-inset-bottom,0px));box-sizing:content-box}
+.vw-pg{background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);margin:0 0 14px;overflow:hidden;line-height:0}
+.vw-pg canvas,.vw-pg img{width:100%;height:auto;display:block}
+.vw-zoom{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:26}
+.vw-zoom .vw-b{background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.dprev{display:block;position:relative;width:100%;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,var(--bg));cursor:zoom-in;overflow:hidden}
+.dp-in{display:block;max-height:58vh;overflow:hidden;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.15);background:#fff;line-height:0}
+.dp-in img,.dp-in canvas{width:100%;height:auto;display:block}
+.dp-tag{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(16,32,31,.78);color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;white-space:nowrap}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:4px 12px;padding:14px;font-size:14px}
 .kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .field{display:block;padding:10px 14px;border-bottom:1px solid var(--line)}
@@ -590,7 +622,7 @@ bindProof(b,()=>openBill(id));
 const markPaid=v=>{b.paid=iso(today());b.via=v;save();render();askProof(b)};
 const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid();
 layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);(b.proofs||[]).forEach(p=>idbDel(p.key));S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
-layer.querySelector('#pdf').onclick=()=>{if(b.fileKey){showFile(b,()=>openBill(id));return}if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
+layer.querySelector('#pdf').onclick=()=>{if(b.fileKey||b.asset){showFile(b);return}if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
 <div class="slip"><div class="qrc"></div><div style="font-size:12px"><b>Konto / Zahlbar an</b><br>${b.iban}<br>${esc(b.who)}<br><b>Referenz</b><br>${b.ref}<br><b>Betrag</b><br>${chf(b.amt)}</div></div></div><p class="note" style="padding:10px 4px 0">Beispielrechnung, kein echter Beleg.</p><button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)}};
 }
 
@@ -622,7 +654,7 @@ ${P.map((p,i)=>`<div class="row"><button class="grow" data-pv="${i}" style="disp
 <div style="padding:12px 14px 14px"><label class="btn alt w" for="prf" style="cursor:pointer">${P.length?'Weiteren Nachweis hinzufügen':'Zahlungsbestätigung hinzufügen'}</label><input type="file" id="prf" accept="${PROOF_ACCEPT}" multiple hidden></div></div>`};
 function bindProof(b,back){
 const inp=layer.querySelector('#prf');if(inp)inp.onchange=async e=>{const n=await addProofs(b,[...e.target.files]);if(n){close();back()}};
-layer.querySelectorAll('[data-pv]').forEach(x=>x.onclick=()=>{const p=b.proofs[+x.dataset.pv];showFile({fileKey:p.key,fileType:p.fileType,thumb:p.thumb,title:'Zahlungsnachweis',dlName:p.name},back)});
+layer.querySelectorAll('[data-pv]').forEach(x=>x.onclick=()=>{const p=b.proofs[+x.dataset.pv];showFile({fileKey:p.key,fileType:p.fileType,thumb:p.thumb,title:'Zahlungsnachweis',dlName:p.name})});
 layer.querySelectorAll('[data-pdel]').forEach(x=>x.onclick=()=>{const p=b.proofs[+x.dataset.pdel];sheet(`<h2>Nachweis entfernen?</h2><p style="margin:12px 0 18px">${esc(p.name)} wird von diesem Gerät gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Entfernen</button></div>`);layer.querySelector('#no').onclick=()=>{close();back()};layer.querySelector('#yes').onclick=()=>{idbDel(p.key);b.proofs=b.proofs.filter(z=>z!==p);save();render();close();back();toast('Nachweis entfernt')}});
 }
 function askProof(b){
@@ -688,27 +720,107 @@ const idbDo=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{c
 const idbPut=(k,v)=>idbDo('readwrite',s=>s.put(v,k));
 const idbGet=k=>idbDo('readonly',s=>s.get(k));
 const idbDel=k=>idbDo('readwrite',s=>s.delete(k)).catch(()=>{});
-async function showFile(x,back){
-let u=null,pdf=x.fileType==='pdf';
-if(x.fileKey){try{const b=await idbGet(x.fileKey);if(b)u=URL.createObjectURL(b)}catch(e){}}
-if(!u&&x.asset)u='/_blob/'+encodeURIComponent(x.asset);
-if(!u&&x.thumb){u=x.thumb;pdf=false}
-if(!u){toast('Kein Beleg gespeichert');return}
-sheet(`<h2 style="margin-bottom:12px">${esc(x.title||'Beleg')}</h2>${pdf?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="${esc(x.title||'Beleg')}" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}${x.fileKey&&x.dlName?`<a class="btn alt w" style="margin-top:12px" href="${u}" download="${esc(x.dlName)}">Datei speichern</a>`:''}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);
-layer.querySelector('#bk').onclick=()=>{close();back()};
-}
+/* ---------- Dokument-Betrachter (Vollbild, alle Seiten, zoombar; ersetzt das Öffnen im Browser, das in der App nicht geht) ---------- */
+let VW=null;
+const SHARE_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
+async function fileBlob(x){let b=null;if(x.fileKey){try{b=await idbGet(x.fileKey)}catch(e){}}
+if(!b&&x.asset){try{const r=await fetch('/_blob/'+encodeURIComponent(x.asset));if(r.ok)b=await r.blob()}catch(e){}}
+if(!b&&x.thumb){try{b=await (await fetch(x.thumb)).blob()}catch(e){}}return b}
+const isPdfBlob=(x,b)=>x.fileType==='pdf'||x.assetType==='pdf'||(b&&b.type==='application/pdf');
+async function pdfDoc(b){await loadJS(LIB.pdfw);await loadJS(LIB.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
+return lib.getDocument({data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false}).promise}
+async function pdfPage(doc,n,cssW){const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),dpr=Math.min(3,window.devicePixelRatio||1);
+let sc=cssW*dpr/v0.width;sc=Math.min(sc,Math.sqrt(16e6/(v0.width*v0.height)));const vp=pg.getViewport({scale:sc});
+const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;c.style.aspectRatio=v0.width+'/'+v0.height;return c}
+async function showFile(x){
+const b=await fileBlob(x);if(!b){toast('Kein Beleg gespeichert');return}
+const pdf=isPdfBlob(x,b),title=x.title||(x.who?'Rechnung '+x.who:'Beleg');
+vwClose(true);const el=document.createElement('div');el.className='vw';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',title);
+el.innerHTML=`<div class="vw-top"><button class="vw-b" id="vw_x" aria-label="Schliessen"><b aria-hidden="true">‹</b></button><div class="vw-t"><b></b><span id="vw_n">${pdf?'Wird geöffnet …':'Bild'}</span></div><button class="vw-b" id="vw_s" aria-label="Teilen oder speichern">${SHARE_SVG}</button></div>
+<div class="vw-sc" id="vw_sc"><div class="vw-pages" id="vw_p"></div></div>
+<div class="vw-zoom"><button class="vw-b" id="vw_m" aria-label="Verkleinern">−</button><button class="vw-b" id="vw_pl" aria-label="Vergrössern">+</button></div>`;
+el.querySelector('.vw-t b').textContent=title;
+document.body.append(el);document.documentElement.classList.add('vw-open');
+const V=VW={el,b,pdf,zoom:1,run:0,url:null};navSync();
+const P=el.querySelector('#vw_p'),SC_=el.querySelector('#vw_sc'),N=el.querySelector('#vw_n');
+el.querySelector('#vw_x').onclick=()=>{vwClose();navSync()};
+el.querySelector('#vw_s').onclick=()=>{const ext=pdf?'.pdf':(b.type==='image/png'?'.png':'.jpg');dl(b,x.dlName||(String(title).replace(/[^\wäöüÄÖÜ -]+/g,'').trim()||'Beleg')+ext)};
+const baseW=()=>Math.min(SC_.clientWidth-24,900);
+let doc=null;
+async function draw(){const run=++V.run,w=Math.round(baseW()*V.zoom);P.style.width=w+'px';
+if(!pdf){if(!V.url){V.url=URL.createObjectURL(b);P.innerHTML=`<div class="vw-pg"><img alt="" src="${V.url}"></div>`;N.textContent='Bild'}return}
+try{if(!doc)doc=await pdfDoc(b);if(run!==V.run)return;const n=Math.min(doc.numPages,40);N.textContent=n===1?'1 Seite':n+' Seiten';
+const old=[...P.children];for(let i=1;i<=n;i++){const c=await pdfPage(doc,i,w);if(run!==V.run||VW!==V)return;const d=document.createElement('div');d.className='vw-pg';d.append(c);if(old[i-1])old[i-1].replaceWith(d);else P.append(d)}
+}catch(e){if(VW===V){N.textContent='Konnte nicht geöffnet werden';P.innerHTML=`<div class="warnbox" style="margin:20px">Dieses PDF lässt sich nicht anzeigen. Mit «Teilen» kannst du es in einer anderen App öffnen.</div>`}}}
+const zoomTo=z=>{const sc=SC_,cx=(sc.scrollLeft+sc.clientWidth/2)/sc.scrollWidth,cy=(sc.scrollTop+sc.clientHeight/2)/sc.scrollHeight;V.zoom=Math.max(1,Math.min(3,z));
+P.style.width=Math.round(baseW()*V.zoom)+'px';sc.scrollLeft=cx*sc.scrollWidth-sc.clientWidth/2;sc.scrollTop=cy*sc.scrollHeight-sc.clientHeight/2;clearTimeout(V.zt);V.zt=setTimeout(()=>{if(pdf)draw()},350)};
+el.querySelector('#vw_pl').onclick=()=>zoomTo(V.zoom+.75);el.querySelector('#vw_m').onclick=()=>zoomTo(V.zoom-.75);
+let lastTap=0;P.addEventListener('click',()=>{const t=Date.now();if(t-lastTap<320){zoomTo(V.zoom>1?1:2);lastTap=0}else lastTap=t});
+draw()}
+function vwClose(silent){if(!VW)return;const V=VW;VW=null;V.run++;if(V.url)URL.revokeObjectURL(V.url);V.el.remove();document.documentElement.classList.remove('vw-open')}
+/* Grosse Vorschau oben in Dokument-Details: erste Seite scharf, Antippen öffnet den Betrachter */
+async function bigPreview(x,box){const b=await fileBlob(x);if(!b||!box.isConnected)return;
+try{if(isPdfBlob(x,b)){const doc=await pdfDoc(b);const c=await pdfPage(doc,1,Math.min(box.clientWidth||360,600));if(!box.isConnected)return;box.querySelector('.dp-in').replaceChildren(c);const n=doc.numPages;const t=box.querySelector('.dp-tag');if(t)t.textContent=(n===1?'PDF · 1 Seite':'PDF · '+n+' Seiten')+' · Antippen zum Öffnen'}
+else{const u=URL.createObjectURL(b);const im=new Image();im.alt='';im.onload=()=>{if(box.isConnected)box.querySelector('.dp-in').replaceChildren(im)};im.src=u}}catch(e){}}
+const docPrev=x=>(x.thumb||x.fileKey)?`<button class="dprev" id="dpv" type="button" aria-label="Dokument öffnen"><span class="dp-in">${x.thumb?`<img src="${x.thumb}" alt="">`:''}</span><span class="dp-tag">${x.fileType==='pdf'?'PDF':'Bild'} · Antippen zum Öffnen</span></button>`:'';
+
+/* ---------- Eigene Zahlentastatur für Beträge (auf Touch-Geräten statt der Handy-Tastatur) ---------- */
+let KP=null;const kpTouch=()=>matchMedia('(pointer:coarse)').matches;
+const kpIs=t=>t&&t.tagName==='INPUT'&&(t.dataset.amt!=null||t.getAttribute('inputmode')==='decimal')&&!t.readOnly&&!t.disabled;
+function kpMark(root){if(!kpTouch())return;(root.querySelectorAll?root:document).querySelectorAll('input[inputmode="decimal"]').forEach(i=>{i.dataset.amt='';i.setAttribute('inputmode','none')})}
+new MutationObserver(()=>kpMark(document)).observe(document.documentElement,{childList:true,subtree:true});
+function kpEl(){let el=document.getElementById('kp');if(el)return el;el=document.createElement('div');el.id='kp';el.className='kp';el.setAttribute('role','group');el.setAttribute('aria-label','Zahlentastatur');
+el.innerHTML=`<div class="kp-g">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button type="button" class="kp-k" data-k="${k}" aria-label="${k==='⌫'?'Löschen':k==='.'?'Komma':k}">${k==='.'?'.':k}</button>`).join('')}</div><div class="kp-r"><button type="button" class="kp-k kp-neg" data-k="-" aria-label="Minus">−</button><button type="button" class="kp-ok" data-k="ok">Fertig</button></div>`;
+el.addEventListener('pointerdown',e=>e.preventDefault());el.addEventListener('mousedown',e=>e.preventDefault());
+el.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!KP)return;const i=KP.inp,k=b.dataset.k;let v=i.value;
+if(k==='ok'){kpHide(true);return}
+if(k==='⌫')v=v.slice(0,-1);else if(k==='-')v=v.startsWith('-')?v.slice(1):'-'+v;
+else if(k==='.'){v=v.replace(',','.');if(!v.includes('.'))v=(v===''||v==='-'?v+'0':v)+'.'}
+else{v=v.replace(',','.');const d=v.split('.')[1];if(d!=null&&d.length>=2)return;if(v==='0')v='';if(v==='-0')v='-';if(v.replace(/[^0-9]/g,'').length>=9)return;v+=k}
+i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));if(navigator.vibrate)try{navigator.vibrate(8)}catch(x){}});
+document.body.append(el);return el}
+function kpShow(inp){const el=kpEl();KP={inp,v0:inp.value};el.querySelector('.kp-neg').hidden=!/−|-|abheben/.test(selLabel(inp)+(inp.placeholder||''));
+el.classList.add('on');document.documentElement.style.setProperty('--kph',el.offsetHeight+'px');document.documentElement.classList.add('kp-open');
+setTimeout(()=>{const r=inp.getBoundingClientRect(),lim=innerHeight-el.offsetHeight-16;if(r.bottom>lim||r.top<0){const sc=inp.closest('.sheet,.vw-sc');if(sc)sc.scrollTop+=r.bottom-lim+20;else scrollBy(0,r.bottom-lim+20)}},30);navSync()}
+function kpHide(done){if(!KP)return;const i=KP.inp,ch=i.value!==KP.v0;KP=null;const el=document.getElementById('kp');if(el)el.classList.remove('on');document.documentElement.classList.remove('kp-open');
+if(ch)i.dispatchEvent(new Event('change',{bubbles:true}));if(done&&document.activeElement===i)i.blur();navSync()}
+document.addEventListener('pointerdown',e=>{const t=e.target;if(kpTouch()&&t&&t.tagName==='INPUT'&&t.getAttribute('inputmode')==='decimal'){t.dataset.amt='';t.setAttribute('inputmode','none')}},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(kpTouch()&&kpIs(t)){if(t.getAttribute('inputmode')!=='none'){t.dataset.amt='';t.setAttribute('inputmode','none')}kpShow(t)}else if(KP&&t!==KP.inp)kpHide()});
+document.addEventListener('focusout',e=>{if(KP&&e.target===KP.inp)setTimeout(()=>{if(KP&&document.activeElement!==KP.inp)kpHide()},0)});
+
+/* ---------- Auswahl-Liste im App-Stil statt grauer System-Auswahl (gilt für alle <select>) ---------- */
+let PK=null;
+const selLabel=sel=>{if(sel.getAttribute('aria-label'))return sel.getAttribute('aria-label');if(sel.id){const l=document.querySelector(`label[for="${CSS.escape(sel.id)}"]`);if(l)return (l.childNodes[0]&&l.childNodes[0].textContent||l.textContent).trim()}
+const f=sel.closest('.field,.row');const t=f&&f.querySelector('label,.t');return t?(t.childNodes[0]&&t.childNodes[0].textContent||t.textContent).trim():'Auswählen'};
+function pickSel(sel){if(sel.disabled||sel.multiple)return;pkClose();
+const el=document.createElement('div');el.className='pk-bg';const items=[];let h='';
+for(const ch of sel.children){if(ch.tagName==='OPTGROUP'){h+=`<div class="pk-g">${esc(ch.label)}</div>`;for(const o of ch.children)h+=opt(o)}else if(ch.tagName==='OPTION')h+=opt(ch)}
+function opt(o){if(o.hidden)return '';const i=items.push(o)-1;return `<button type="button" class="pk-o${o.selected?' on':''}" data-i="${i}" ${o.disabled?'disabled':''}><span>${esc(o.textContent)}</span>${o.selected?IC.check.replace('<svg','<svg width="20" height="20"'):''}</button>`}
+el.innerHTML=`<div class="pk" role="listbox" aria-label="${esc(selLabel(sel))}"><div class="grab"></div><h2 class="pk-h"></h2>${items.length>14?'<input class="pk-f" type="search" placeholder="Suchen …" aria-label="Suchen" autocomplete="off">':''}<div class="pk-l">${h}</div></div>`;
+el.querySelector('.pk-h').textContent=selLabel(sel);
+document.body.append(el);PK={el,sel};navSync();
+el.onclick=e=>{if(e.target===el){pkClose();navSync();return}const b=e.target.closest('.pk-o');if(!b||b.disabled)return;const o=items[+b.dataset.i];pkClose();
+if(sel.value!==o.value||!o.selected){o.selected=true;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}navSync();try{sel.focus({preventScroll:true})}catch(x){}};
+const f=el.querySelector('.pk-f');if(f)f.oninput=()=>{const q_=f.value.trim().toLowerCase();el.querySelectorAll('.pk-o').forEach(b=>b.hidden=!!q_&&!b.textContent.toLowerCase().includes(q_));el.querySelectorAll('.pk-g').forEach(g=>g.hidden=!!q_)};
+const on=el.querySelector('.pk-o.on');if(on)requestAnimationFrame(()=>on.scrollIntoView({block:'center'}))}
+function pkClose(){if(!PK)return;PK.el.remove();PK=null}
+const pkOk=t=>t&&t.tagName==='SELECT'&&!t.multiple&&!(t.size>1)&&!t.disabled&&!t.closest('[data-native-select]');
+document.addEventListener('mousedown',e=>{if(pkOk(e.target))e.preventDefault()},true);
+document.addEventListener('click',e=>{const t=e.target;if(pkOk(t)){e.preventDefault();pickSel(t)}},true);
+document.addEventListener('keydown',e=>{if(PK&&e.key==='Escape'){pkClose();navSync();return}if(VW&&e.key==='Escape'){vwClose();navSync();return}
+const t=e.target;if(pkOk(t)&&(e.key===' '||e.key==='Enter'||e.key==='ArrowDown'&&e.altKey)){e.preventDefault();pickSel(t)}},true);
 const docRow=d=>`<button class="row" data-doc="${d.id}"><span class="ic">${d.thumb?`<img src="${d.thumb}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:12px">`:typeIcon(d.type)}</span><span class="grow"><span class="t">${esc(d.title)}</span><br><span class="s">${esc(d.type)} · ${esc(d.cat)}${d.date?' · '+fmtD(d.date):''}</span>${d.frist?`<br><span class="pill ${days(d.frist)<0?'r':days(d.frist)<=30?'w':''}">${esc(d.fristLabel||'Frist')} ${fmtD(d.frist)}</span>`:''}</span>${d.tax?'<span class="pill">Steuern</span>':''}</button>`;
 function openDoc(id){
 const d=(S.files||[]).find(x=>x.id===id);if(!d)return;
 sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${typeIcon(d.type)}</span><div class="grow"><h2>${esc(d.title)}</h2><p class="s">${esc(d.type)} · ${esc(d.cat)}</p></div></div>
-${d.thumb?`<img src="${d.thumb}" alt="Vorschau" style="width:100%;max-height:240px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:14px">`:''}
+${docPrev(d)}
 <div class="card" style="margin-top:14px"><dl class="kv"><dt>Typ</dt><dd>${esc(d.type)}</dd><dt>Kategorie</dt><dd>${esc(d.cat)}</dd>${d.date?`<dt>Datum</dt><dd>${fmtD(d.date)}</dd>`:''}${d.frist?`<dt>${esc(d.fristLabel||'Frist')}</dt><dd>${fmtD(d.frist)} (${rel(d.frist)})</dd>`:''}${d.note?`<dt>Notiz</dt><dd>${esc(d.note)}</dd>`:''}</dl></div>
 <div class="row-btns"><button class="btn alt" id="dv">Beleg ansehen</button><button class="btn alt" id="dt">${d.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
 <div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Ordner</span><select class="sel" id="dmv" style="width:auto;min-height:44px" aria-label="Ordner">${folders().map(f=>`<option ${f.name===d.cat?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div></div>
 <button class="btn w" style="margin-top:10px" id="de">Bearbeiten</button>${d.type==='Rechnung'||/rechnung|quittung/i.test(d.type)?'<button class="btn alt w" style="margin-top:10px" id="d2b">Als offene Rechnung erfassen</button>':'<button class="btn ghost w" style="margin-top:10px" id="d2b">Ist eine Rechnung? Als offen erfassen</button>'}<button class="btn ghost w" style="margin-top:10px" id="dd">Löschen</button>`);
 const q=x=>layer.querySelector(x);
 q('#d2b').onclick=()=>docToBill(d);
-q('#dv').onclick=()=>showFile(d,()=>openDoc(id));
+q('#dv').onclick=()=>showFile(d);{const pv=q('#dpv');if(pv){pv.onclick=()=>showFile(d);bigPreview(d,pv)}}
 q('#dmv').onchange=e=>{d.cat=e.target.value;save();render();toast('Verschoben nach '+d.cat)};
 q('#dt').onclick=()=>{d.tax=!d.tax;save();close();render();openDoc(id)};
 q('#de').onclick=()=>{close();SC={done:true,kind:'doc',edit:id,dtype:d.type,fields:{...d},src:{}};S.tab='scan';save();render();window.scrollTo(0,0)};
@@ -2786,6 +2898,9 @@ sheet(`<h2>Ohne Speichern zurück?</h2><p style="margin:12px 0 18px">${f?'Der Sc
 layer.querySelector('#no').onclick=close;layer.querySelector('#yes').onclick=()=>{close();discardScan(true)}}
 /* Was «zurück» gerade bedeutet (null = nichts, die App darf sich schliessen) */
 function backAct(){
+if(KP)return ()=>kpHide(true);
+if(PK)return pkClose;
+if(VW)return ()=>vwClose();
 if(layer.firstChild)return close;
 if(!S||!S.onb||(!USER&&authMode()!=='guest'))return null;
 const t=S.tab;
