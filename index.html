@@ -156,6 +156,8 @@ details.bgd>summary{list-style:none;display:flex;align-items:center;gap:12px;pad
 .src{font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px}
 .src.qr{background:var(--oksoft);color:var(--ok)}
 .src.ki{background:var(--warnsoft);color:var(--warn)}
+.src.warn{background:var(--warn);color:light-dark(#fff,#1a1200)}
+.field.unsure{background:var(--warnsoft)}
 .cam{margin:16px;aspect-ratio:3/4;border-radius:22px;background:linear-gradient(160deg,#2b2b2b,#0b0b0b);position:relative;overflow:hidden;display:grid;place-items:center}
 .paper{width:72%;aspect-ratio:210/297;background:#fbfbf8;border-radius:4px;transform:rotate(-3deg);box-shadow:0 18px 40px rgba(0,0,0,.5);position:relative;padding:9% 8%}
 .paper .ln{height:6px;background:#d9d9d4;border-radius:3px;margin-bottom:7px}
@@ -774,7 +776,15 @@ S.folder=cat;S.presetCat=null;SC=null;S.tab='bills';S.bf='docs';save();render();
 /* ---------- Texterkennung und Dokumenterkennung (auf dem Gerät) ---------- */
 const OCR={js:'lib/ocr/tesseract.min.js',worker:'lib/ocr/worker.min.js',core:'lib/ocr/',lang:'lib/ocr/'};
 let ocrWorker=null;
+/* Echte App: Texterkennung mit Google ML Kit auf dem Handy (genauer und schneller), sonst Tesseract */
+let natOcrOk=NATIVE,lastOcr=null;
+const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+async function natOcr(canvas){const TR=capP('OrgText'),FS=capP('Filesystem');if(!TR||!FS)throw new Error('ML Kit fehlt');
+const b=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.92)),path='ocr-'+Date.now()+'.jpg';
+const w=await FS.writeFile({path,data:await blobB64(b),directory:'CACHE'});
+try{return await TR.read({path:w.uri})}finally{FS.deleteFile({path,directory:'CACHE'}).catch(()=>{})}}
 async function ocrText(canvas,onP){
+if(natOcrOk){try{onP&&onP(.3);const r=await natOcr(canvas);onP&&onP(1);lastOcr=r;return r.text||''}catch(e){console.warn('ML Kit',e);natOcrOk=false}}
 await loadJS(OCR.js);
 if(!ocrWorker){const base=new URL('.',location.href).href;
 ocrWorker=await window.Tesseract.createWorker(['deu','fra'],1,{workerPath:base+OCR.worker,corePath:base+OCR.core,langPath:base+OCR.lang,gzip:true,logger:m=>{if(m.status==='recognizing text'&&onP)onP(m.progress)}});}
@@ -945,6 +955,23 @@ const r=await sample(prompt,{images:[blob],modelTier:'default'});
 const m=(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('KI-Antwort nicht lesbar');
 return JSON.parse(m[0]);
 }
+/* Unschärfe (Laplace-Varianz auf verkleinertem Graubild): klein = unscharf */
+const BLUR_MIN=45;
+function blurScore(c){const r=region(c,0,0,c.width,c.height,600),w=r.width,h=r.height,d=r.getContext('2d').getImageData(0,0,w,h).data,g=new Float32Array(w*h);
+for(let i=0;i<w*h;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];let n=0,m=0,q=0;
+for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=y*w+x,v=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];n++;m+=v;q+=v*v}
+m/=n;return q/n-m*m}
+function ibanOk(v){const s=String(v||'').replace(/\s/g,'').toUpperCase();if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s))return false;
+const t=(s.slice(4)+s.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55);let r=0;for(const ch of t)r=(r*10+ +ch)%97;return r===1}
+/* Gibt einen kurzen Grund zurück, wenn ein erkannter Wert unsicher ist (Feld wird gelb) */
+function fieldWarn(k,F,SRC,low){const v=F[k];if(!v)return '';
+if(k==='iban')return ibanOk(v)?'':'IBAN-Prüfziffer stimmt nicht';
+if(SRC[k]!=='ki')return '';
+const dg=x=>String(x).replace(/\D/g,'');
+if(low&&low.length){const L=low.map(x=>k==='who'?x.toLowerCase():dg(x));const n=k==='who'?String(v).toLowerCase():k==='due'?dg(v.slice(8,10)+v.slice(5,7)):dg(v);if(n.length>=3&&L.some(x=>x.includes(n)))return 'schlecht lesbar'}
+if(k==='amt'){const a=parseFloat(v);if(!(a>0))return 'Betrag fehlt';if(a>20000)return 'ungewöhnlich hoch'}
+if(k==='due'){const n=days(v);if(n<-60)return 'liegt weit zurück';if(n>400)return 'liegt weit in der Zukunft'}
+return ''}
 /* Kern-Erkennung, genutzt von Einzel- und Mehrfach-Scan */
 async function scanCore(f,o={}){
 const R={fields:{},src:{}},step=o.step||(()=>{});
@@ -956,7 +983,10 @@ step(2,'run');
 const blob=await smallJpeg(cs[0]);R.blob=blob;
 if(o.pages)R.pages=cs.length>1?await Promise.all(cs.map(c=>smallJpeg(c))):[blob];
 let txt=(cs.text||'').trim();
-if(txt.length<40){try{txt=await ocrText(region(cs[0],0,0,cs[0].width,cs[0].height,2000),p=>o.ocr&&o.ocr(Math.round(p*100)))}catch(e){R.ocrErr=e.message||'Texterkennung nicht möglich';txt=''}}
+if(txt.length<40){try{const pg=natOcrOk?cs.slice(0,3):[cs[0]],T=[],low=[];
+for(const [i,c] of pg.entries()){lastOcr=null;T.push(await ocrText(region(c,0,0,c.width,c.height,2000),p=>o.ocr&&o.ocr(Math.round((i+p)/pg.length*100))));if(lastOcr&&lastOcr.lines)lastOcr.lines.forEach(l=>{if(l.c!=null&&l.c<.6)low.push(l.t)})}
+txt=T.join('\n');if(low.length)R.low=low}catch(e){R.ocrErr=e.message||'Texterkennung nicht möglich';txt=''}}
+if(!o.scanner&&!qr&&txt.length<80){try{if(blurScore(cs[0])<BLUR_MIN)R.blur=1}catch(e){}}
 const A=txt.length>20?analyze(txt):null;R.ana=A;
 if(A){const F=R.fields,S_=R.src;const set=(k,v)=>{if(v!==undefined&&v!==null&&v!==''&&!F[k]){F[k]=String(v);S_[k]='ki'}};
 if(qr||A.type==='Rechnung'){set('who',A.issuer);set('due',A.due);if(A.amt)set('amt',A.amt.toFixed(2));set('iban',A.iban);if(!F.cat){F.cat=A.cat;S_.cat='ki'}F.mahnung=A.mahnung;F.tax=A.tax}}
@@ -970,11 +1000,11 @@ R.isBill=!!(qr||(A&&A.type==='Rechnung'&&A.score>=3));
 step(3,'ok');
 return R;
 }
-async function runScan(f){
+async function runScan(f,so={}){
 SC={name:f.name||'Foto',steps:['run','wait','wait','wait'],fields:{},src:{}};render();
 const me=SC;
 try{
-const R=await scanCore(f,{step:(i,v)=>{if(SC!==me)return;SC.steps[i]=v;if(S.tab==='scan')render()},ocr:p=>{if(SC!==me)return;SC.ocrP=p;if(S.tab==='scan'&&!SC.done){const el=document.getElementById('ocrp');if(el)el.textContent=p+' %'}}});
+const R=await scanCore(f,{scanner:so.scanner,step:(i,v)=>{if(SC!==me)return;SC.steps[i]=v;if(S.tab==='scan')render()},ocr:p=>{if(SC!==me)return;SC.ocrP=p;if(S.tab==='scan'&&!SC.done){const el=document.getElementById('ocrp');if(el)el.textContent=p+' %'}}});
 if(SC!==me){if(R.fileKey)idbDel(R.fileKey);return}
 Object.assign(SC,R);const A2=SC.ana;
 if(R.isBill)SC.kind='bill';
@@ -984,15 +1014,31 @@ SC.done=true;render();
 }catch(e){if(SC===me){SC.err=e.message||String(e);render()}}
 }
 
+/* Echte App: Google-Dokumentscanner (Rand finden, zuschneiden, begradigen, Schatten weg, mehrere Seiten) */
+let natScanOk=NATIVE;
+async function natFile(uri,name,type){const r=await fetch(Capacitor.convertFileSrc(uri));if(!r.ok)throw new Error('Scan nicht lesbar');return new File([await r.blob()],name,{type})}
+async function natScanRaw(){const DS=capP('DocumentScanner');if(!DS||!natScanOk)return null;
+try{return await DS.scanDocument({galleryImportAllowed:true,pageLimit:20,resultFormats:'JPEG_PDF',scannerMode:'FULL'})}
+catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return {cancel:1};console.warn('Scanner',m);natScanOk=false;toast('Scanner nicht verfügbar, bitte Foto aufnehmen');render();return null}}
+/* Ein Dokument (auch mehrseitig): mehrere Seiten werden ein PDF */
+async function natScan(){const r=await natScanRaw();if(!r)return;if(r.cancel)return;
+const imgs=r.scannedImages||[],st='Scan '+new Date().toLocaleDateString('de-CH');if(!imgs.length)return;
+try{runScan(imgs.length>1&&r.pdf&&r.pdf.uri?await natFile(r.pdf.uri,st+' ('+imgs.length+' Seiten).pdf','application/pdf'):await natFile(imgs[0],st+'.jpg','image/jpeg'),{scanner:1})}catch(e){toast(e.message||String(e))}}
+/* Mehrfach-Scan: jede Seite einzeln, Seiten aus einem Durchgang gehören zusammen */
+async function natScanMulti(){const r=await natScanRaw();if(!r)return;if(r.cancel)return;
+const imgs=r.scannedImages||[];if(!imgs.length)return;const F=[];
+for(const [i,u] of imgs.entries())F.push(await natFile(u,'Seite '+(i+1)+'.jpg','image/jpeg'));
+if(!MB)MB={items:[],busy:false};const n0=MB.items.length;mbAdd(F,{scanner:1});MB.items.slice(n0+1).forEach(x=>x.join=true);render()}
+
 /* ---------- Mehrfach-Scan ---------- */
 let MB=null; /* {items:[{id,file,st,thumb,fileKey,fileType,pages,qrRaw,type,...}],busy} */
 const mbFolder=t=>{const c=TYPECAT[t]||'Sonstiges',F=folders();return F.some(f=>f.name===c)?c:(F.some(f=>f.name==='Sonstiges')?'Sonstiges':F[0].name)};
 function mbStart(files){if(!MB)MB={items:[],busy:false};mbAdd(files);S.tab='scan';save();render();window.scrollTo(0,0)}
-function mbAdd(files){for(const f of files)MB.items.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,6),file:f,name:f.name||'Foto',st:'wait'});mbPump()}
+function mbAdd(files,o={}){for(const f of files)MB.items.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,6),file:f,name:f.name||'Foto',st:'wait',scanner:!!o.scanner});mbPump()}
 function mbUpd(it){if(S.tab!=='scan'||!MB||SC)return;const el=document.getElementById('mb_'+it.id);if(el){el.outerHTML=mbCard(it,MB.items.indexOf(it))}mbFoot()}
 async function mbPump(){if(!MB||MB.busy)return;MB.busy=true;const M=MB;let it;
 while(MB===M&&(it=M.items.find(x=>x.st==='wait'))){it.st='run';it.p=0;mbUpd(it);
-try{const R=await scanCore(it.file,{pages:true,ocr:p=>{it.p=p;const e=document.getElementById('mbp_'+it.id);if(e)e.textContent=p+' %'}});
+try{const R=await scanCore(it.file,{pages:true,scanner:it.scanner,ocr:p=>{it.p=p;const e=document.getElementById('mbp_'+it.id);if(e)e.textContent=p+' %'}});
 if(MB!==M||!M.items.includes(it)){if(R.fileKey)idbDel(R.fileKey);continue}
 const A=R.ana,F=R.fields;Object.assign(it,{st:'ok',thumb:R.thumb,fileKey:R.fileKey,fileType:R.fileType,pages:R.pages,qrRaw:R.qrRaw||null,ana:A,
 type:R.isBill?'Rechnung':(A?A.type:'Brief & Sonstiges'),who:F.who||(A&&A.issuer)||'',amt:F.amt||(A&&A.amt?A.amt.toFixed(2):''),due:F.due||(A&&A.due)||'',iban:F.iban||(A&&A.iban)||'',ref:F.ref||'',what:F.what||'',billCat:CATS.includes(F.cat)?F.cat:A&&CATS.includes(A.cat)?A.cat:'Abgaben',tax:!!(F.tax||(A&&A.tax)),mahnung:!!(F.mahnung||(A&&A.mahnung))});
@@ -1024,14 +1070,14 @@ function mbView(){
 const L=MB.items;
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Mehrere scannen</h1><p style="margin-top:8px;opacity:.92">Fotografiere alles nacheinander. Die App erkennt jede Seite selbst.</p></div>
 <div class="sec" id="mbw">${L.map(mbCard).join('')}
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><label class="btn" for="mb_cam" style="cursor:pointer">${L.length?'+ Nächste Seite':'Foto aufnehmen'}</label><label class="btn alt" for="mb_file" style="cursor:pointer">Dateien wählen</label></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">${NATIVE&&natScanOk?`<button class="btn" id="mb_nat">${L.length?'+ Weitere scannen':'Scannen'}</button>`:`<label class="btn" for="mb_cam" style="cursor:pointer">${L.length?'+ Nächste Seite':'Foto aufnehmen'}</label>`}<label class="btn alt" for="mb_file" style="cursor:pointer">Dateien wählen</label></div>
 <input type="file" id="mb_cam" accept="image/*" capture="environment" hidden><input type="file" id="mb_file" accept="image/*,application/pdf" multiple hidden>
 ${L.length?'':'<p class="note" style="padding:10px 4px 0">Mehrseitige Briefe? Bei Seite 2 «Gehört zum Dokument davor» antippen, dann wird alles eine Datei.</p>'}
 <div id="mbfoot"></div></div>`;
 mbFoot();
 const W=app.querySelector('#mbw'),itOf=e=>{const c=e.target.closest('[data-mb]');return c&&MB.items.find(x=>x.id===c.dataset.mb)};
 const add=e=>{const f=[...e.target.files];e.target.value='';if(f.length){mbAdd(f);render()}};
-app.querySelector('#mb_cam').onchange=add;app.querySelector('#mb_file').onchange=add;
+app.querySelector('#mb_cam').onchange=add;{const mn=app.querySelector('#mb_nat');if(mn)mn.onclick=()=>natScanMulti()}app.querySelector('#mb_file').onchange=add;
 W.oninput=e=>{const it=itOf(e),k=e.target.dataset.f;if(it&&['who','amt','due'].includes(k))it[k]=e.target.value};
 W.onchange=e=>{const it=itOf(e),k=e.target.dataset.f;if(!it)return;if(k==='join'){it.join=e.target.checked;render()}else if(k==='type'){it.type=e.target.value;mbUpd(it)}};
 W.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
@@ -1064,16 +1110,17 @@ function scan(){
 if(!SC&&MB){mbView();return}
 if(!SC){
 app.innerHTML=`<div class="top" style="padding-bottom:22px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>Scannen</h1><p style="margin-top:8px;opacity:.92">Rechnung, Police, Vertrag, Lohnausweis oder jedes andere Dokument fotografieren oder als PDF wählen.</p></div>
-<div class="sec"><label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>
+<div class="sec">${NATIVE&&natScanOk?`<button class="btn w" id="natscan" style="min-height:64px;font-size:17px">${IC.scan.replace('<svg','<svg width="24" height="24"')} Dokument scannen</button>`:`<label class="btn w" for="cam1" style="min-height:64px;font-size:17px;cursor:pointer">${IC.scan.replace('<svg','<svg width="24" height="24"')} Foto aufnehmen</label>`}
 <input type="file" id="cam1" accept="image/*" capture="environment" hidden>
 <label class="btn ghost w" for="file1" style="margin-top:10px;cursor:pointer">PDF oder Bild auswählen</label>
 <input type="file" id="file1" accept="image/*,application/pdf" multiple hidden>
 <button class="btn ghost w" style="margin-top:10px" id="multi">Mehrere auf einmal scannen</button>
 <button class="btn ghost w" style="margin-top:10px" id="man">Von Hand erfassen</button></div>
 <div class="sec"><h2>So funktioniert's</h2><div class="card steps"><div class="on"><i>1</i>Bei einer QR-Rechnung liest die App Empfänger, IBAN, Betrag und Referenz automatisch.</div><div class="on"><i>2</i>Andere Dokumente erkennt die App selbst (Police, Vertrag, Lohnausweis …), direkt auf dem Handy und ohne Internet.</div><div class="on"><i>3</i>Mit einer Frist (z. B. Kündigung oder Garantie) erinnert dich die App rechtzeitig.</div></div>
-<p class="note" style="padding:10px 4px 0">Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild. </p></div>`;
+<p class="note" style="padding:10px 4px 0">${NATIVE&&natScanOk?'Der Scanner findet den Blattrand selbst, schneidet zu und begradigt. Mehrere Seiten werden ein PDF.':'Tipp: gutes Licht, Rechnung flach hinlegen, QR-Code scharf im Bild.'} </p></div>`;
 const pick=e=>{const L=[...e.target.files];if(L.length>1)mbStart(L);else if(L[0])runScan(L[0])};
 app.querySelector('#multi').onclick=()=>{MB={items:[],busy:false};render();window.scrollTo(0,0)};
+const ns=app.querySelector('#natscan');if(ns)ns.onclick=()=>natScan();
 app.querySelector('#cam1').onchange=pick;app.querySelector('#file1').onchange=pick;
 app.querySelector('#man').onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:null};render()};
 return}
@@ -1088,23 +1135,25 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">$
 if(!SC.kind){typeChooser();return}
 if(SC.kind==='doc'){docForm();return}
 const F=SC.fields,R=SC.src;
-const tag=k=>R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">erkannt, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
+const W_={};['who','amt','due','iban'].forEach(k=>{const w=SC.manual?'':fieldWarn(k,F,R,SC.low);if(w)W_[k]=w});
+const tag=k=>W_[k]?'<span class="src warn">'+esc(W_[k])+', bitte prüfen</span>':R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">erkannt, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
 const qrOk=SC.steps[1]==='ok',aiOk=SC.steps[2]==='ok';
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und Text gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Als Rechnung erkannt (ohne QR-Code). Bitte prüfen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
-<form class="sec" id="cf">${F.mahnung?'<div class="warnbox" style="margin:0 0 12px">Das sieht nach einer Mahnung aus.</div>':''}
+<form class="sec" id="cf">${SC.blur?'<div class="warnbox" style="margin:0 0 12px">Das Foto ist unscharf, darum wurde wenig erkannt. Für bessere Ergebnisse nochmals scannen.<div class="row-btns" style="margin-top:10px"><button class="btn alt" type="button" id="rescan">Nochmals scannen</button></div></div>':''}${F.mahnung?'<div class="warnbox" style="margin:0 0 12px">Das sieht nach einer Mahnung aus.</div>':''}
 ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
-<div class="field"><label for="c_who">Rechnungssteller ${tag('who')}</label><input id="c_who" value="${esc(F.who||'')}" autocomplete="off"></div>
-<div class="field"><label for="c_amt">Betrag CHF ${tag('amt')}</label><input id="c_amt" inputmode="decimal" value="${esc(F.amt||'')}"></div>
-<div class="field"><label for="c_due">Fällig am ${tag('due')}</label><input id="c_due" type="date" value="${esc(F.due||'')}"></div>
+<div class="field${W_.who?' unsure':''}"><label for="c_who">Rechnungssteller ${tag('who')}</label><input id="c_who" value="${esc(F.who||'')}" autocomplete="off"></div>
+<div class="field${W_.amt?' unsure':''}"><label for="c_amt">Betrag CHF ${tag('amt')}</label><input id="c_amt" inputmode="decimal" value="${esc(F.amt||'')}"></div>
+<div class="field${W_.due?' unsure':''}"><label for="c_due">Fällig am ${tag('due')}</label><input id="c_due" type="date" value="${esc(F.due||'')}"></div>
 <div class="field"><label for="c_what">Art ${tag('what')}</label><input id="c_what" value="${esc(F.what||'')}"></div>
 <div class="field"><label for="c_cat">Kategorie ${tag('cat')}</label><select id="c_cat">${CATS.map(c=>`<option ${c===(F.cat||'Wohnen')?'selected':''}>${c}</option>`).join('')}</select></div>
-<div class="field"><label for="c_iban">IBAN ${tag('iban')}</label><input id="c_iban" value="${esc(F.iban||'')}" autocomplete="off"></div>
+<div class="field${W_.iban?' unsure':''}"><label for="c_iban">IBAN ${tag('iban')}</label><input id="c_iban" value="${esc(F.iban||'')}" autocomplete="off"></div>
 <div class="field"><label for="c_ref">Referenz ${tag('ref')}</label><input id="c_ref" value="${esc(F.ref||'')}" autocomplete="off"></div>
 </div>
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px;font-weight:600"><input type="checkbox" id="c_tax" style="width:22px;height:22px;accent-color:var(--red)" ${F.tax?'checked':''}> Für die Steuern markieren</label>
 <button class="btn w" type="submit">Bestätigen und speichern</button>
 <button class="btn ghost w" type="button" id="other" style="margin-top:10px">Keine Rechnung? Anderen Typ wählen</button>${DELBTN('again',SC.fromDoc?'Abbrechen':SC.thumb||SC.fileKey?'':'Verwerfen')}</form>`;
+{const rs=app.querySelector('#rescan');if(rs)rs.onclick=()=>{discardScan();if(NATIVE&&natScanOk)natScan();else document.getElementById('cam1')?.click()}}
 app.querySelector('#again').onclick=()=>{if(SC.fromDoc){SC=null;render();return}discardScan()};app.querySelector('#other').onclick=()=>{SC.kind=null;render();window.scrollTo(0,0)};
 app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
 const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
