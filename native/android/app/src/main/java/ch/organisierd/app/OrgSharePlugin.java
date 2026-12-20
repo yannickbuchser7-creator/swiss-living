@@ -17,6 +17,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import androidx.core.content.FileProvider;
 
 /**
  * «Öffnen mit» und «Teilen mit Organisierd»: kopiert die Datei (PDF oder Bild) in den
@@ -46,6 +47,29 @@ public class OrgSharePlugin extends Plugin {
         out.put("files", pending);
         pending = new JSArray();
         call.resolve(out);
+    }
+
+    /** Datei mit passender App öffnen (z. B. .ics im Kalender), wie ein Download im Browser. */
+    @PluginMethod
+    public void open(PluginCall call) {
+        String path = call.getString("path");
+        String type = call.getString("type", "*/*");
+        if (path == null) { call.reject("Kein Pfad"); return; }
+        try {
+            Uri src = Uri.parse(path);
+            File f = new File(src.getPath());
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, type);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (android.content.ActivityNotFoundException e) {
+            call.reject("Keine passende App");
+        } catch (Exception e) {
+            call.reject(e.getMessage());
+        }
     }
 
     @SuppressWarnings("deprecation")
