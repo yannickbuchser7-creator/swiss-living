@@ -3526,18 +3526,20 @@ const tile=(id,ic,t,s)=>`<button class="row" id="${id}" style="padding:16px"><sp
 if(!nS){app.innerHTML=`<div class="top" style="padding-bottom:24px"><div class="brand"><span class="cross"></span>Organisierd</div><h1 style="margin-top:10px">Alles bereit${S.name?', '+esc(S.name):''}.</h1><p class="s" style="margin:8px 0 0;font-size:16px">Was du hier reintust, musst du dir nicht mehr merken.</p></div>
 <div class="sec"><div class="card list">${tile('rd_scan',IC.scan,'Rechnung fotografieren','Betrag und Zahltag liest die App selbst.')}${tile('rd_voice',IC_MIC,'Termin sagen','Zum Beispiel «Zahnarzt Dienstag 14 Uhr».')}</div><button class="btn ghost w" style="margin-top:18px" id="rd_x">Zuerst umschauen</button></div>`;
 app.querySelector('#rd_scan').onclick=()=>{S.ready=0;SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};app.querySelector('#rd_voice').onclick=()=>go(()=>voiceSheet(true));app.querySelector('#rd_x').onclick=()=>go();return}
-const top4=L.slice(0,4),more=nS-top4.length,about=[o.kanton,o.wohnen,o.auto?'mit Auto':'',o.familie&&o.familie!=='Allein'?o.familie:''].filter(Boolean).map(esc).join(', ');
+const top4=readyNeu.all?L:L.slice(0,3),about=[o.kanton,o.wohnen,o.auto?'mit Auto':'',o.familie&&o.familie!=='Allein'?o.familie:''].filter(Boolean).map(esc).join(', ');
 app.innerHTML=`<div class="top" style="padding-bottom:26px"><div class="brand"><span class="cross"></span>Organisierd</div>
 <p class="s" style="margin:14px 0 0;font-size:16px">${S.name?esc(S.name)+', i':'I'}n den nächsten 12 Monaten hast du</p>
 <div class="rd-big"><b>${nS}</b><span>wichtige Termine</span></div>
 <p class="s" style="margin:4px 0 0;font-size:15px">Ausgewählt für dich: ${about}.</p></div>
-<div class="sec"><div class="card fprev">${top4.map((f,i)=>{const d=parse(f.d),n=days(f.d);return `<span class="fp rd-in" style="animation-delay:${150+i*120}ms"><span class="fpd${n<=14?' soon':''}"><b>${d.getDate()}</b>${MON[d.getMonth()]}</span><span class="grow fpt">${esc(f.t)}</span><span class="s">${n===0?'heute':'in '+(n<60?n+' T.':Math.round(n/30)+' Mt.')}</span></span>`}).join('')}${more?`<span class="fpm" style="color:var(--mute);font-weight:500">und ${more} weitere</span>`:''}</div>
-<p style="margin:18px 4px 0;font-size:17px;font-weight:700;line-height:1.35">Du musst dir keinen davon merken. Organisierd erinnert dich rechtzeitig.</p>
-<button class="btn w" style="margin-top:16px" id="rd_all">An alle erinnern</button>
-<button class="btn ghost w" style="margin-top:10px" id="rd_sel">Selbst auswählen</button>
-<p class="note" style="text-align:center;margin-top:14px">Rechnungen und eigene Termine trägst du später über das Plus unten ein.</p></div>`;
+<div class="sec"><div class="card fprev">${top4.map((f,i)=>{const d=parse(f.d),n=days(f.d);return `<span class="fp${readyNeu.noAnim?'':' rd-in'}" style="animation-delay:${150+i*120}ms"><span class="fpd${n<=14?' soon':''}"><b>${d.getDate()}</b>${MON[d.getMonth()]}</span><span class="grow fpt">${esc(f.t)}</span><span class="s">${n===0?'heute':'in '+(n<60?n+' T.':Math.round(n/30)+' Mt.')}</span></span>`}).join('')}${nS>3?`<button type="button" class="fp" id="rd_more" aria-expanded="${!!readyNeu.all}" style="width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--mute);font-weight:600;justify-content:center;padding:10px 0;cursor:pointer">${readyNeu.all?'Weniger anzeigen ⌃':'Alle '+nS+' anzeigen ⌄'}</button>`:''}<button type="button" class="fp" id="rd_own" style="width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;color:light-dark(#0a66d8,#64a8ff);font-weight:600;gap:12px;padding:12px 0"><span aria-hidden="true" style="width:44px;text-align:center;font-size:24px;line-height:1">+</span>Eigenen Termin hinzufügen</button></div>
+
+<button class="btn w" style="margin-top:20px" id="rd_all">An alle erinnern</button>
+<button type="button" id="rd_sel" style="display:block;margin:14px auto 0;border:0;background:none;font:inherit;font-weight:600;color:var(--mute);min-height:44px;cursor:pointer">Selbst auswählen</button>
+</div>`;
 app.querySelector('#rd_all').onclick=()=>{S.sugOk=S.sugOk||{};L.forEach(f=>f.keys.forEach(k=>S.sugOk[k]=1));go(()=>toast(nS+' Erinnerungen eingerichtet'))};
-app.querySelector('#rd_sel').onclick=()=>go(sugSheet)}
+app.querySelector('#rd_sel').onclick=()=>go(sugSheet);
+app.querySelector('#rd_own').onclick=()=>go(plusSheet);
+const mo=app.querySelector('#rd_more');if(mo)mo.onclick=()=>{readyNeu.all=!readyNeu.all;readyNeu.noAnim=1;render()}}
 function firstSheet(){sheet(`<h2>${S.name?'Super, '+esc(S.name)+'!':'Super!'}</h2><p class="s" style="margin:6px 0 14px;font-size:15px">Was willst du als Erstes loswerden?</p>
 <div class="card list"><button class="row" id="fs_scan"><span class="ic">${IC.scan}</span><span class="grow"><span class="t">Rechnung oder Brief fotografieren</span><br><span class="s">Die App liest Betrag und Datum selbst.</span></span><span class="chev">›</span></button>
 <button class="row" id="fs_voice"><span class="ic">${IC.cal}</span><span class="grow"><span class="t">Etwas nicht vergessen</span><br><span class="s">Schreiben oder sagen, z. B. «Zahnarzt Dienstag 14 Uhr».</span></span><span class="chev">›</span></button></div>
