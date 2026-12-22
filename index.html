@@ -88,6 +88,8 @@ nav.tabs .scan{color:#fff;-webkit-touch-callout:none;-webkit-user-select:none;us
 nav.tabs .scan span:first-child{position:relative;color:var(--on);width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
 nav.tabs .scan:active{opacity:1}nav.tabs .scan span:first-child{transition:transform .12s}nav.tabs .scan:active span:first-child{transform:scale(.9)}
+.rd-big{display:flex;align-items:baseline;gap:10px;margin-top:2px}.rd-big b{font-size:64px;line-height:1;letter-spacing:-2px;color:var(--head)}.rd-big span{font-size:22px;font-weight:700}
+.rd-in{animation:rdIn .45s ease-out both}@keyframes rdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.rd-in{animation:none}}
 html.neu .gear{display:none}
 html.neu .hl [data-fe] .pz{display:none}
 .mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
@@ -3516,7 +3518,26 @@ app.querySelector('#back').onclick=()=>{S.step=0;save();render()};
 app.querySelector('#next').onclick=()=>{if(!d.kanton)return;const n=(d.name||'').trim().slice(0,30);if(n)S.name=n[0].toUpperCase()+n.slice(1);
 S.onb={kanton:d.kanton,wohnen:d.wohnen||'',auto:!!d.auto,familie:d.familie||'Allein'};S.bills=S.bills||[];S.tab='home';
 /* «Angaben ändern»: gewählte Fristen behalten, nur beim ersten Mal begrüssen */if(S.sugInit){save();render();toast('Angaben gespeichert');return}
-S.since=iso(today());S.sugInit=1;S.sugOk={};save();render();setTimeout(firstSheet,300)}}
+S.since=iso(today());S.sugInit=1;S.sugOk={};S.ready=1;save();render();window.scrollTo(0,0)}}
+/* Nach den Fragen: eigene Seite «Das kommt auf dich zu». Zeigt sofort die persönlichen Termine, ein Tipp richtet alle Erinnerungen ein */
+function readyNeu(){tabs.hidden=true;const L=sugList(),o=S.onb,nS=L.length;
+const go=f=>{S.ready=0;S.tab='home';save();render();window.scrollTo(0,0);if(f)f()};
+const tile=(id,ic,t,s)=>`<button class="row" id="${id}" style="padding:16px"><span class="ic">${ic}</span><span class="grow"><span class="t">${t}</span><br><span class="s">${s}</span></span><span class="chev">›</span></button>`;
+if(!nS){app.innerHTML=`<div class="top" style="padding-bottom:24px"><div class="brand"><span class="cross"></span>Organisierd</div><h1 style="margin-top:10px">Alles bereit${S.name?', '+esc(S.name):''}.</h1><p class="s" style="margin:8px 0 0;font-size:16px">Was du hier reintust, musst du dir nicht mehr merken.</p></div>
+<div class="sec"><div class="card list">${tile('rd_scan',IC.scan,'Rechnung fotografieren','Betrag und Zahltag liest die App selbst.')}${tile('rd_voice',IC_MIC,'Termin sagen','Zum Beispiel «Zahnarzt Dienstag 14 Uhr».')}</div><button class="btn ghost w" style="margin-top:18px" id="rd_x">Zuerst umschauen</button></div>`;
+app.querySelector('#rd_scan').onclick=()=>{S.ready=0;SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};app.querySelector('#rd_voice').onclick=()=>go(()=>voiceSheet(true));app.querySelector('#rd_x').onclick=()=>go();return}
+const top4=L.slice(0,4),more=nS-top4.length,about=[o.kanton,o.wohnen,o.auto?'mit Auto':'',o.familie&&o.familie!=='Allein'?o.familie:''].filter(Boolean).map(esc).join(', ');
+app.innerHTML=`<div class="top" style="padding-bottom:26px"><div class="brand"><span class="cross"></span>Organisierd</div>
+<p class="s" style="margin:14px 0 0;font-size:16px">${S.name?esc(S.name)+', i':'I'}n den nächsten 12 Monaten hast du</p>
+<div class="rd-big"><b>${nS}</b><span>wichtige Termine</span></div>
+<p class="s" style="margin:4px 0 0;font-size:15px">Ausgewählt für dich: ${about}.</p></div>
+<div class="sec"><div class="card fprev">${top4.map((f,i)=>{const d=parse(f.d),n=days(f.d);return `<span class="fp rd-in" style="animation-delay:${150+i*120}ms"><span class="fpd${n<=14?' soon':''}"><b>${d.getDate()}</b>${MON[d.getMonth()]}</span><span class="grow fpt">${esc(f.t)}</span><span class="s">${n===0?'heute':'in '+(n<60?n+' T.':Math.round(n/30)+' Mt.')}</span></span>`}).join('')}${more?`<span class="fpm" style="color:var(--mute);font-weight:500">und ${more} weitere</span>`:''}</div>
+<p style="margin:18px 4px 0;font-size:17px;font-weight:700;line-height:1.35">Du musst dir keinen davon merken. Organisierd erinnert dich rechtzeitig.</p>
+<button class="btn w" style="margin-top:16px" id="rd_all">An alle erinnern</button>
+<button class="btn ghost w" style="margin-top:10px" id="rd_sel">Selbst auswählen</button>
+<p class="note" style="text-align:center;margin-top:14px">Rechnungen und eigene Termine trägst du später über das Plus unten ein.</p></div>`;
+app.querySelector('#rd_all').onclick=()=>{S.sugOk=S.sugOk||{};L.forEach(f=>f.keys.forEach(k=>S.sugOk[k]=1));go(()=>toast(nS+' Erinnerungen eingerichtet'))};
+app.querySelector('#rd_sel').onclick=()=>go(sugSheet)}
 function firstSheet(){sheet(`<h2>${S.name?'Super, '+esc(S.name)+'!':'Super!'}</h2><p class="s" style="margin:6px 0 14px;font-size:15px">Was willst du als Erstes loswerden?</p>
 <div class="card list"><button class="row" id="fs_scan"><span class="ic">${IC.scan}</span><span class="grow"><span class="t">Rechnung oder Brief fotografieren</span><br><span class="s">Die App liest Betrag und Datum selbst.</span></span><span class="chev">›</span></button>
 <button class="row" id="fs_voice"><span class="ic">${IC.cal}</span><span class="grow"><span class="t">Etwas nicht vergessen</span><br><span class="s">Schreiben oder sagen, z. B. «Zahnarzt Dienstag 14 Uhr».</span></span><span class="chev">›</span></button></div>
@@ -3570,6 +3591,7 @@ function render(){
 document.documentElement.classList.toggle('neu',uiNeu());/* Einstieg ohne Konto-Zwang. Wer schon ein Konto auf dem Gerät hatte oder sich anmelden will, sieht die Anmeldung */if(uiNeu()&&!USER&&!authMode()&&!authScreen.want&&!hadUser())setAuthMode('guest');
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){uiNeu()?onbNeu():onboarding();return}
+if(uiNeu()&&S.ready){readyNeu();return}
 if(uiNeu()&&!S.sugInit)sugInitOld();
 if(scOf!==S)scanBack();scanKeep();
 tabs.hidden=false;
