@@ -76,6 +76,9 @@ nav.tabs button svg{width:24px;height:24px}
 .iosb{display:flex;gap:10px;align-items:flex-start;margin:calc(10px + env(safe-area-inset-top)) 12px 0;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.4}.iosb button{background:none;border:0;font-size:18px;min-width:36px;min-height:36px;color:inherit}
 .fab{position:fixed;z-index:9;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer}.fab{transition:transform .25s,opacity .25s}.fab.away{transform:translateY(130px);opacity:0;pointer-events:none}.fab[hidden]{display:none}
 .addgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.addgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}.addgrid b{font-size:15px}
+.addgrid .big{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;background:var(--red);border-color:transparent;color:#fff;padding:16px}.addgrid .big .ic{flex:none;width:52px;height:52px;border-radius:50%;background:#fff3;color:#fff}.addgrid .big .ic svg{width:26px;height:26px}.addgrid .big b{display:block;font-size:18px}.addgrid .big .s{color:#fff;font-size:14px}
+.vtip{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:16px;display:flex;align-items:center;box-shadow:0 10px 28px rgba(0,0,0,.3);animation:lpf .3s}.vtip::after{content:"";position:absolute;left:50%;bottom:-7px;width:16px;height:16px;margin-left:-8px;background:inherit;transform:rotate(45deg);border-radius:3px}
+.vtip button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;min-height:48px}.vt-go{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 0 10px 14px!important;font-size:14px!important;line-height:1.35!important}.vt-go svg{flex:none;width:24px;height:24px}.vt-x{flex:none;width:48px;font-size:16px!important}
 nav.tabs button[aria-current=page]{color:var(--red)}
 .scan-mic{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:var(--card);color:var(--red);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}.scan-mic svg{width:13px!important;height:13px!important}
 nav.tabs .scan{color:#fff;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -262,6 +265,7 @@ input,select,textarea{scroll-margin-bottom:90px}
 .vo-dock{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin:12px -16px calc(-20px - env(safe-area-inset-bottom,0px));padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:3}
 .vo-orb{position:relative;width:96px;height:96px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff6,transparent 45%),linear-gradient(135deg,var(--red),var(--head));color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px -8px var(--red);transition:transform .25s}
 .vo-orb svg{width:38px;height:38px;position:relative;z-index:2}
+.vo.typ:not(.on):not(.load) .vo-orb{width:52px;height:52px}.vo.typ:not(.on):not(.load) .vo-orb svg{width:24px;height:24px}.vo.typ:not(.on):not(.load) .vo-bars{display:none}
 .mic-w{display:flex;gap:8px;align-items:center}.mic-w>input,.mic-w>textarea{flex:1;min-width:0}.mic-w:has(textarea){align-items:flex-start}.mic-x{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:none;color:var(--muted,#888);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer}.mic-x[hidden]{display:none}.mic-b{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--chip);color:var(--head);display:grid;place-items:center;cursor:pointer}.mic-b svg{width:20px;height:20px}.mic-b.on{background:var(--red);color:#fff;animation:micp 1.2s infinite}.mic-b.load{opacity:.6;animation:micp 1.6s infinite}@keyframes micp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 .lp-wrap{position:fixed;inset:0;z-index:20;pointer-events:none}.lp-wrap::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.25);animation:lpf .2s}
 .lp-mic{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6,transparent 45%),linear-gradient(135deg,var(--red),var(--head));color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px -8px var(--red);animation:lpp .25s cubic-bezier(.3,1.6,.5,1);transition:transform .15s}
@@ -2630,13 +2634,13 @@ function micFields(root){NOTE_IDS.forEach(id=>{const inp=root.querySelector('#'+
  /* X: Text schnell löschen und neu sprechen */const x=document.createElement('button');x.type='button';x.className='mic-x';x.setAttribute('aria-label','Text löschen');x.textContent='×';x.onclick=()=>{if(DIC&&DIC.inp===inp){if(DIC.w)DIC.ctl.stop(true);else{dicStop();setTimeout(()=>{inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}))},450)}}inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}))};w.insertBefore(x,inp.nextSibling);w.appendChild(b);
  const upd=()=>{x.hidden=!inp.value;if(inp.tagName==='TEXTAREA'){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight+2,window.innerHeight*.45)+'px'}};inp.addEventListener('input',upd);setTimeout(upd,0)})}
 function voskModel(){if(VOSK)return Promise.resolve(VOSK);if(!VOSKP)VOSKP=(async()=>{await loadJS('lib/vosk/vosk.js');VOSK=await window.Vosk.createModel(new URL('lib/vosk/model-de.tar.gz',location.href).href);return VOSK})().catch(e=>{VOSKP=null;throw e});return VOSKP}
-function voiceSheet(auto){
+function voiceSheet(auto,typ){/* typ: zum Schreiben geöffnet, Mikrofon startet nicht von selbst */
 const OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)&&window.WebAssembly),MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-sheet(`<h2>Erinnerung sprechen</h2><p class="s" style="margin:6px 0 8px;font-size:15px">Sag zum Beispiel: «Morgen um halb 3 Zahnarzt in Winterthur, 1 Tag vorher erinnern».</p>
+sheet(`<h2>${typ?'Nicht vergessen':'Erinnerung sprechen'}</h2><p class="s" style="margin:6px 0 8px;font-size:15px">${typ?'Schreib':'Sag'} zum Beispiel: «Morgen um halb 3 Zahnarzt in Winterthur, 1 Tag vorher erinnern».</p>
 <div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="3" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
 <div class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px;font-size:15px"></div>
 <p class="note" style="margin-top:6px">🔒 Die Sprache wird nur hier auf deinem Handy erkannt. Nichts wird gesendet.</p>
-<div class="vo-dock"><div class="vo" id="vo"><button class="vo-orb" id="vo_mic" aria-label="Sprechen"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${OK?'Tippe auf das Mikrofon und sprich':'Tippe ins Feld und schreibe'}</div><button class="vo-x" id="vo_x" type="button">✕ Aufnahme abbrechen</button></div>
+<div class="vo-dock"><div class="vo${typ?' typ':''}" id="vo"><button class="vo-orb" id="vo_mic" aria-label="Sprechen"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${!OK?'Tippe ins Feld und schreibe':typ?'Oder tippe auf das Mikrofon und sprich':'Tippe auf das Mikrofon und sprich'}</div><button class="vo-x" id="vo_x" type="button">✕ Aufnahme abbrechen</button></div>
 <div class="row-btns" style="margin-top:10px"><button class="btn ghost" id="vo_scan">Scannen</button><button class="btn" id="vo_ok">Weiter</button></div></div>`);
 const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st'),orb=q('#vo_mic'),bars=[...box.querySelectorAll('.vo-bars b')];let A=null,busy=false,abort=false,heard='';
 const prev=()=>{const r=voiceParse(ta.value),P=q('#vo_p');if(!ta.value.trim()){P.innerHTML='';return}const row=(k,v,miss)=>`<span style="display:flex;gap:10px;padding:3px 0"><b style="min-width:84px;font-weight:600;color:var(--mute)">${k}</b><span style="${miss?'color:light-dark(#c62828,#ff8a80)':''}">${esc(v)}</span></span>`;
@@ -2679,7 +2683,7 @@ const rm=r.rem==null?0:r.rem;placeRemember(r.ort);S.custom=S.custom||[];S.custom
 orb.onclick=listen;if(auto&&OK)listen();q('#vo_x').onclick=()=>{if(A)stop('x');else if(busy){abort=true;box.classList.remove('load');st.textContent='Abgebrochen. Tippe aufs Mikrofon, um neu zu sprechen.'}};q('#vo_ok').onclick=()=>{if(A&&A.w){stop(true);return}if(busy&&useW()){toast('Einen Moment, wird noch erkannt …');return}stop(false);review()};
 q('#vo_scan').onclick=()=>{stop(false);close();S.tab='scan';save();render();window.scrollTo(0,0)};
 const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg')stop(false)});
-plzLoad();if(OK&&useW()){if(WH&&!auto)setTimeout(listen,120);else if(!WH&&!auto)listen()}else if(OK&&VOSK)setTimeout(listen,120);else if(OK)voskModel().catch(()=>{})}
+plzLoad();if(typ)ta.focus();else if(OK&&useW()){if(WH&&!auto)setTimeout(listen,120);else if(!WH&&!auto)listen()}else if(OK&&VOSK)setTimeout(listen,120);else if(OK)voskModel().catch(()=>{})}
 function addFrist(c){c=c||{};const ed=!!c.id;
 sheet(`<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.voice?'<p class="s" style="margin:6px 0 0;font-size:15px">Das habe ich verstanden. Korrigiere, was nicht passt, und tippe auf «Eintragen».</p>':''}${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
 <div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo" autocomplete="off"><div id="a_ts" class="card list" style="display:none;margin-top:6px;max-height:232px;overflow:auto"></div></div>
@@ -3036,11 +3040,21 @@ function firstSheet(){sheet(`<h2>${S.name?'Super, '+esc(S.name)+'!':'Super!'}</h
 layer.querySelector('#fs_scan').onclick=()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};
 layer.querySelector('#fs_voice').onclick=()=>{close();voiceSheet()};layer.querySelector('#fs_x').onclick=close}
 /* Plus: etwas reintun */
-function plusSheet(){addMenu('Was hast du?',[
+const IC_MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function plusSheet(){vtipHide();addMenu('Was hast du?',[
+['Sprechen',IC_MIC,'z. B. «Morgen um 10 Zahnarzt»',()=>{close();voiceSheet(true)},1],
 ['Fotografieren',IC.scan,'Rechnung, Brief, Police',()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}],
-['Nicht vergessen',IC.cal,'Termin oder Aufgabe, tippen oder sagen',()=>{close();voiceSheet()}],
+['Nicht vergessen',IC.cal,'Termin oder Aufgabe aufschreiben',()=>{close();voiceSheet(false,true)}],
 ['Ausgabe',IC.wallet,'fürs Budget',()=>{close();txSheet({kind:'out'})}],
 ['Von Hand',IC.folder,'Rechnung, Dokument, Frist …',()=>{close();const t=S.tab;S.tab='home';try{fab.onclick()}finally{S.tab=t}}]])}
+/* Einmaliger Hinweis über dem Plus: man kann auch sprechen (S.vtip = gesehen) */
+let vtipEl=null,vtipT=null;
+const vtipOk=()=>uiNeu()&&S&&S.onb&&!S.vtip&&S.tab==='home'&&!tabs.hidden;
+function vtipHide(){clearTimeout(vtipT);if(!vtipEl)return;vtipEl.remove();vtipEl=null;S.vtip=1;save()}
+function vtipUpdate(){clearTimeout(vtipT);if(vtipEl){if(!vtipOk())vtipHide();return}if(vtipOk())vtipT=setTimeout(vtipShow,1000)}
+function vtipShow(){if(vtipEl||!vtipOk())return;if(layer.innerHTML){vtipT=setTimeout(vtipShow,1000);return}
+vtipEl=document.createElement('div');vtipEl.className='vtip';vtipEl.setAttribute('role','status');vtipEl.innerHTML=`<button type="button" class="vt-go">${IC_MIC}<span><b>Du kannst auch einfach sprechen</b><br>Tippe auf das Plus und dann auf «Sprechen».</span></button><button type="button" class="vt-x" aria-label="Hinweis schliessen">✕</button>`;
+vtipEl.querySelector('.vt-go').onclick=plusSheet;vtipEl.querySelector('.vt-x').onclick=vtipHide;document.body.appendChild(vtipEl)}
 /* Vorschläge: nur was man antippt, kommt in die Liste */
 function sugSheet(){const L=sugList();
 if(!L.length){close();render();toast('Alle Vorschläge erledigt');return}
@@ -3079,7 +3093,7 @@ tabs.innerHTML=uiNeu()?TABS_NEU.map(([k,l,i])=>`<button data-tab="${k}" class="$
 (uiNeu()&&S.tab==='home'?heute:{home,bills,scan,frist,profil,budget}[S.tab]||home)();
 if(uiNeu()&&S.tab==='frist'){const tp=app.querySelector('.top');if(tp){tp.insertAdjacentHTML('afterend',heuteSeg(true));heuteSegWire()}}
 if(!uiNeu()&&!S.name&&!render.na&&!layer.innerHTML){render.na=1;setTimeout(()=>{if(!layer.innerHTML&&!S.name&&S.onb)nameSheet(1)},900)}
-fabUpdate();
+fabUpdate();vtipUpdate();
 if(isIOS()&&!standalone()&&!S.iosHint&&S.tab!=='scan'){app.insertAdjacentHTML('afterbegin',`<div class="iosb" role="note"><span class="grow"><b>Wichtig auf dem iPhone</b><br>Safari löscht Daten von Webseiten, die du eine Woche nicht öffnest. Tippe unten auf «Teilen» und dann «Zum Home-Bildschirm». Öffne die App danach über das neue Symbol. So bleiben deine Daten sicher und die App läuft im Vollbild.</span><button id="iosb_x" aria-label="Hinweis schliessen">✕</button></div>`);app.querySelector('#iosb_x').onclick=()=>{S.iosHint=1;save();render()}}
 navSync();
 persistAsk();
@@ -3095,7 +3109,7 @@ function fabUpdate(){const t=S.tab;fab.hidden=true;
 const lab={home:'Neuer Eintrag',bills:{offen:'Rechnung erfassen',bezahlt:'Rechnung erfassen',docs:S.folder?'Dokument in '+S.folder+' erfassen':'Dokument oder Ordner hinzufügen',steuer:'Steuerbeleg erfassen'}[S.bf||'offen'],budget:'Buchung oder Sparziel hinzufügen',frist:'Frist oder Checkliste hinzufügen'}[t]||'Hinzufügen';fab.setAttribute('aria-label',lab);fab.title=lab}
 const goManualBill=()=>{close();SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
 const goManualDoc=(cat,tax)=>{close();S.presetCat=cat||null;SC={name:'',steps:[],fields:tax?{tax:true}:{},src:{},done:true,manual:true,kind:null};S.tab='scan';save();render();window.scrollTo(0,0)};
-function addMenu(title,opts){sheet(`<h2>${title}</h2><div class="addgrid">${opts.map((o,i)=>`<button data-am="${i}"><span class="ic">${o[1]}</span><b>${o[0]}</b>${o[2]?`<span class="s">${o[2]}</span>`:''}</button>`).join('')}</div><button class="btn ghost w" style="margin-top:12px" id="am_x">Abbrechen</button>`);
+function addMenu(title,opts){sheet(`<h2>${title}</h2><div class="addgrid">${opts.map((o,i)=>`<button data-am="${i}"${o[4]?' class="big"':''}><span class="ic">${o[1]}</span>${o[4]?'<span>':''}<b>${o[0]}</b>${o[2]?`<span class="s">${o[2]}</span>`:''}${o[4]?'</span>':''}</button>`).join('')}</div><button class="btn ghost w" style="margin-top:12px" id="am_x">Abbrechen</button>`);
 layer.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>opts[+b.dataset.am][3]());layer.querySelector('#am_x').onclick=close}
 fab.onclick=()=>{const t=S.tab,bf=S.bf||'offen';
 const O={bill:['Rechnung',IC.bill,'von Hand oder scannen',goManualBill],scanIt:['Scannen',IC.scan,'Foto oder PDF',()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}],doc:['Dokument',IC.folder,'ohne Scan erfassen',()=>goManualDoc(S.bf==='docs'?S.folder:null)],
