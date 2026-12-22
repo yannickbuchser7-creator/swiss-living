@@ -85,7 +85,7 @@ nav.tabs .scan{color:#fff;-webkit-touch-callout:none;-webkit-user-select:none;us
 nav.tabs .scan span:first-child{position:relative;color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
 html.neu .gear,html.neu [data-fv=list]{display:none}
-html.neu [data-fe] .pill{display:none}
+html.neu [data-fe] .pz{display:none}
 .mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
 .mm svg.ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mm .me{position:absolute;left:50%;top:48%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(160deg,color-mix(in srgb,var(--red) 60%,#fff),var(--red));display:grid;place-items:center;border:5px solid var(--card);box-shadow:0 10px 30px color-mix(in srgb,var(--red) 30%,transparent)}
@@ -514,7 +514,7 @@ function toast(m,undo){document.querySelectorAll('.toast').forEach(x=>x.remove()
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
 const mapsUrl=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a+(/\b(schweiz|suisse|svizzera|switzerland)\b/i.test(a)?'':', Schweiz'));
-const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?' · <span class="pill">angepasst</span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?'<span class="pz"> · <span class="pill">angepasst</span></span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?'<span class="pz"> · <span class="pill g">geprüft</span></span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
 
 /* ---------- Onboarding ---------- */
 const OQ=[
@@ -534,8 +534,8 @@ ln+=`<line x1="${50+16.5*ux}" y1="${48+15.5*uy}" x2="${50+(uy<-.9?22:26)*ux}" y2
 nd+=`<div class="nd${uy<0?' up':''}" style="left:${x}%;top:${y}%;animation-delay:${150+k*90}ms"><span style="color:${c}">${IC[i]}</span>${t}</div>`});
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand" style="margin-bottom:6px"><span class="cross"></span>Organisierd</div>
 <div class="mm" aria-hidden="true"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none">${ln}</svg><div class="me"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.8-4.4 4.1-7 8.2-7s7.4 2.6 8.2 7z"/></svg></div>${nd}</div></div>
-<div class="sec" style="padding-top:24px"><h1 style="font-size:clamp(28px,7.5vw,36px)">Dein Ordner fürs Leben in der Schweiz.</h1><p class="s" style="margin-top:10px;font-size:16px">Rechnungen, Dokumente, Fristen und Budget an einem Ort. Raus aus dem Kopf, rein in den Ordner.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
-app.querySelector('#go').onclick=()=>{S.step=1;save();render()};return}
+<div class="sec" style="padding-top:24px"><h1 style="font-size:clamp(28px,7.5vw,36px)">Dein Ordner fürs Leben in der Schweiz.</h1><p class="s" style="margin-top:10px;font-size:16px">Rechnungen, Dokumente, Fristen und Budget an einem Ort. Raus aus dem Kopf, rein in den Ordner.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button>${uiNeu()&&!USER?'<button class="btn ghost w" style="margin-top:10px" id="have">Ich habe schon ein Konto</button>':''}<p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
+app.querySelector('#go').onclick=()=>{S.step=1;save();render()};const hv=app.querySelector('#have');if(hv)hv.onclick=()=>goLogin('login');return}
 const Q=OQ[st-1];
 const val=Q.k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[Q.k]||'');
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><div class="prog">${OQ.map((_,i)=>`<i class="${i<st?'on':''}"></i>`).join('')}</div><small>Schritt ${st} von ${OQ.length}</small><h1 style="margin-top:6px">${Q.q}</h1></div>
@@ -680,7 +680,7 @@ function askProof(b){
 sheet(`<h2>Als bezahlt archiviert</h2><p style="margin:10px 0 16px">Möchtest du die Zahlungsbestätigung speichern? Mach einen Screenshot im E-Banking oder in TWINT, oder lade das PDF der Bestätigung hoch. So kannst du die Zahlung später belegen.</p>
 <label class="btn w" for="prf" style="cursor:pointer">Bestätigung hinzufügen</label><input type="file" id="prf" accept="${PROOF_ACCEPT}" multiple hidden>
 <button class="btn alt w" style="margin-top:10px" id="later">Später</button>`);
-layer.querySelector('#later').onclick=()=>{close();toast('Du findest es unter Ablage › Bezahlt')};
+layer.querySelector('#later').onclick=()=>{close();toast('Du findest es unter '+(uiNeu()?'Ordner':'Ablage')+' › Bezahlt')};
 layer.querySelector('#prf').onchange=async e=>{const n=await addProofs(b,[...e.target.files]);if(n){close();openBill(b.id)}};
 }
 async function payBill(b){
@@ -2037,7 +2037,7 @@ app.innerHTML=`<div class="top"><div class="brand">${TBACK}<span class="cross"><
 <div class="sec"><div class="card" style="padding:16px;display:flex;gap:12px;align-items:center"><span class="ic" style="background:var(--head);color:#fff">${IC.Vorsorge}</span><span class="grow"><b>Finanz-Check</b><br><span class="s">Analyse deiner Zahlen und Spartipps, direkt auf dem Handy berechnet</span></span></div><button class="btn w" style="margin-top:10px" id="ana">Finanzanalyse erstellen</button></div>
 <div class="sec"><h2>Sparziele</h2><div class="card list">${(S.goals||[]).map(g=>`<button class="row" data-goal="${g.id}"><span class="grow"><span class="t">${esc(g.name)}</span><br><span class="track" style="display:block;margin:6px 0"><span class="fill" style="display:block;width:${Math.min(100,g.saved/g.target*100).toFixed(0)}%;background:var(--red)"></span></span><span class="s">${chf(g.saved)} von ${chf(g.target)}${g.until?' · bis '+fmtD(g.until):''}</span></span><span class="amt">${Math.round(g.saved/g.target*100)} %</span></button>`).join('')}<button class="row" id="addgoal"><span class="ic">${IC.Vorsorge}</span><span class="grow t">Sparziel hinzufügen</span><span class="chev">›</span></button></div></div>
 <div class="sec"><h2>Alle Buchungen im ${MONL[+m.slice(5)-1]}</h2>${Object.entries(days).map(([d,v])=>`<p class="mhead">${fmtD(d)}</p><div class="card list">${v.map(x=>`<button class="row" ${x.src==='bill'?`data-bill="${x.id.slice(5)}"`:`data-tx="${x.id}"`}><span class="grow"><span class="t">${esc(x.note||catLab(x.cat))}</span><br><span class="s">${esc(catLab(x.cat))}${x.src==='bill'?(x.open?' · Rechnung offen':' · aus Rechnung'):''}</span></span><span class="amt" style="${x.kind==='in'?'color:var(--ok)':''}">${x.kind==='in'?'+':'−'}${amt0(x.amt)}</span></button>`).join('')}</div>`).join('')||'<p class="empty">Keine Buchungen in diesem Monat.</p>'}
-<label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="bib" ${S.billsInBudget!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Rechnungen aus der Ablage automatisch im Budget zählen</label>
+<label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="bib" ${S.billsInBudget!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Rechnungen automatisch im Budget zählen</label>
 <button class="btn ghost w" style="margin-top:12px" id="csv">Monat als CSV exportieren</button></div>`;
 const q=x=>app.querySelector(x);
 q('#ana').onclick=()=>analysisSheet();q('#addgoal').onclick=()=>goalSheet();
@@ -2210,9 +2210,8 @@ function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${uiNeu()?'':TBACK}<span class="cross"></span>Organisierd</div><h1>${uiNeu()?'Mehr':'Einstellungen'}</h1></div>
-${uiCard()}
 ${S.name?'':'<div class="sec" style="padding-bottom:0"><button class="card" id="nmhint" style="width:100%;text-align:left;border:2px solid var(--red);padding:14px 16px;font:inherit;color:inherit;cursor:pointer"><b>Wie heisst du?</b><br><span class="s">Trag deinen Vornamen ein, damit die App dich persönlich anspricht.</span></button></div>'}
-<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design-Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Vorname</dt><dd>${S.name?esc(S.name):'–'}</dd><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="nmedit">${S.name?'Vorname ändern':'Vorname eintragen'}</button><button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
@@ -2242,7 +2241,7 @@ ${fsCan()&&!standalone()?'<button class="row" id="fs_now"><span class="grow t">J
 ${installEvt?'<button class="row" id="inst"><span class="grow"><span class="t">Als App installieren</span><br><span class="s">Eigenes Symbol auf dem Home-Bildschirm, öffnet immer im Vollbild</span></span><span class="chev">›</span></button>':''}
 ${isIOS()&&!standalone()?'<div class="row"><span class="grow"><span class="t">iPhone: echtes Vollbild</span><br><span class="s">In Safari unten auf «Teilen» tippen, dann «Zum Home-Bildschirm». Danach die App über das neue Symbol öffnen.</span></span></div>':''}
 </div></div>`}
-<div class="sec" id="s-design"><h2>Design-Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a,l])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Hell')}"><span style="${l?'box-shadow:inset 0 0 0 1px #d1d1d6':''}"><i style="background:${l?'#f2f2f7':h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
+<div class="sec" id="s-design"><h2>Design</h2>${uiCard()}<h2>Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a,l])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Hell')}"><span style="${l?'box-shadow:inset 0 0 0 1px #d1d1d6':''}"><i style="background:${l?'#f2f2f7':h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
 <label class="pick" for="ph">Eigene Hauptfarbe<input type="color" id="ph" value="${(S.theme||{}).head||'#0d5c63'}"></label><label class="pick" for="pa">Eigene Akzentfarbe<input type="color" id="pa" value="${(S.theme||{}).acc||'#e8553a'}"></label></div></div>
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
 <div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Inhalte liegen nur auf diesem Gerät. Der Server in Zürich kennt nur dein Login.</span></span></div>
@@ -2882,6 +2881,8 @@ let sb=null,USER=null;
 const authMode=()=>{try{return localStorage.getItem('sl-auth-mode')||''}catch(e){return ''}};
 const setAuthMode=v=>{try{v?localStorage.setItem('sl-auth-mode',v):localStorage.removeItem('sl-auth-mode')}catch(e){}};
 async function sbInit(){if(sb||SB_URL.startsWith('__'))return sb;try{await loadJS('lib/supabase.js');sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}return sb}
+const hadUser=()=>{try{return !!localStorage.getItem('sl-last-user')}catch(e){return false}};
+const goLogin=m=>{setAuthMode('');authScreen.want=1;authScreen.m=m;render();window.scrollTo(0,0)};
 function userKey(){return USER?KEY+':'+USER.id:KEY}
 function loadLocal(){let x=null;try{x=stParse(localStorage.getItem(userKey()))}catch(e){}return x&&x.v?x:{v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}}}
 async function afterLogin(user){
@@ -2949,7 +2950,7 @@ layer.querySelector('#npok').onclick=async()=>{const v=layer.querySelector('#np'
 async function accountSection(){
 const el=document.getElementById('s-konto');if(!el)return;
 if(!USER){el.innerHTML=`<h2>Konto</h2><div class="card" style="padding:14px"><p class="s" style="font-size:15px">Du nutzt die App ohne Konto. Deine Daten sind nur auf diesem Gerät.</p><button class="btn w" style="margin-top:12px" id="k_login">Anmelden oder Konto erstellen</button></div>`;
-el.querySelector('#k_login').onclick=()=>{setAuthMode('');authScreen.m='signup';render()};return}
+el.querySelector('#k_login').onclick=()=>goLogin('signup');return}
 let mfa=false;try{const f=await sb.auth.mfa.listFactors();mfa=(f.data.totp||[]).some(x=>x.status==='verified')}catch(e){}
 el.innerHTML=`<h2>Konto</h2><div class="card list"><div class="row"><span class="grow"><span class="t">${esc(USER.email||'')}</span><br><span class="s">Deine Daten liegen nur auf diesem Gerät</span></span><span class="pill g">angemeldet</span></div>
 <button class="row" id="k_mfa"><span class="grow"><span class="t">Zwei-Faktor-Login</span><br><span class="s">${mfa?'Aktiv':'Zusätzlicher Schutz mit Authenticator-App'}</span></span>${mfa?'<span class="pill g">aktiv</span>':'<span class="chev">›</span>'}</button>
@@ -3023,9 +3024,9 @@ if(k==='f'){S.tab='frist';save();render();window.scrollTo(0,0);if(fristen(S.onb,
 S.tab='home';save();render();window.scrollTo(0,0)}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go){pendGo=e.data.go;goPending()}});
 if(NATIVE){const LN=capP('LocalNotifications');if(LN&&LN.addListener)LN.addListener('localNotificationActionPerformed',a=>{const g=a&&a.notification&&a.notification.extra&&a.notification.extra.go;if(g){pendGo=g;goPending()}})}
-/* ---------- Neue Ansicht (Test): Heute, Ordner, Plus, Geld, Mehr. Schalter in den Einstellungen, alte Ansicht bleibt Standard ---------- */
-const uiNeu=()=>{try{return localStorage.getItem('sl-ui')==='neu'}catch(e){return false}};
-(()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){q.has('neu')?localStorage.setItem('sl-ui','neu'):localStorage.removeItem('sl-ui');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
+/* ---------- Neues Design (Standard seit 22.12.2026): Heute, Ordner, Plus, Geld, Mehr. Das bisherige Design ist in den Einstellungen wählbar (sl-ui='alt') ---------- */
+const uiNeu=()=>{try{return localStorage.getItem('sl-ui')!=='alt'}catch(e){return true}};
+(()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){localStorage.setItem('sl-ui',q.has('neu')?'neu':'alt');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
 let SUGRAW=false;
 const autoF=f=>!f.own&&!f.life&&!/^(fd_|fx_)/.test(f.id);
 const sugKey=f=>f.k||f.id;
@@ -3033,12 +3034,12 @@ const sugPend=f=>uiNeu()&&S&&S.sugInit&&autoF(f)&&!(S.sugOk||{})[sugKey(f)];
 function sugList(){if(!S.onb)return [];SUGRAW=true;let L=[];try{L=fristen(S.onb)}finally{SUGRAW=false}const by={},out=[];L.forEach(f=>{if(!autoF(f)||(S.sugOk||{})[sugKey(f)])return;const g=by[f.t];if(g){if(!g.keys.includes(sugKey(f)))g.keys.push(sugKey(f));g.n2=(g.n2||1)+1;return}by[f.t]={...f,keys:[sugKey(f)]};out.push(by[f.t])});return out}
 /* Wer schon die alte Ansicht nutzt: alle bisherigen Fristen gelten als gewählt, damit nichts verschwindet */
 function sugInitOld(){if(S.sugInit||!S.onb)return;S.sugOk={};SUGRAW=true;try{fristen(S.onb,true).forEach(f=>{if(autoF(f))S.sugOk[sugKey(f)]=1})}finally{SUGRAW=false}S.sugInit=1;save()}
-function uiSet(on){try{on?localStorage.setItem('sl-ui','neu'):localStorage.removeItem('sl-ui')}catch(e){}if(on&&S&&S.onb)sugInitOld();S.tab='home';save();render();window.scrollTo(0,0);toast(on?'Neue Ansicht eingeschaltet':'Alte Ansicht eingeschaltet')}
+function uiSet(on){try{localStorage.setItem('sl-ui',on?'neu':'alt')}catch(e){}if(on&&S&&S.onb)sugInitOld();S.tab='home';save();render();window.scrollTo(0,0);toast(on?'Neues Design eingeschaltet':'Bisheriges Design eingeschaltet')}
 const IC_MORE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 const IC_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const TABS_NEU=[['home','Heute',IC.home],['bills','Ordner',IC.folder],['plus','Neu',IC_PLUS],['budget','Geld',IC.wallet],['profil','Mehr',IC_MORE]];
-function uiCard(){return uiNeu()?`<div class="sec" style="padding-bottom:0"><div class="card" style="padding:14px 16px"><b>Neue Ansicht (Test)</b><p class="s" style="margin:4px 0 10px">Du testest den neuen, einfacheren Aufbau. Deine Daten bleiben dieselben.</p><button class="btn ghost w" type="button" data-ui="alt">Zur alten Ansicht wechseln</button></div></div>`
-:`<div class="sec" style="padding-bottom:0"><div class="card" style="padding:14px 16px"><b>Neue Ansicht ausprobieren</b><p class="s" style="margin:4px 0 10px">Einfacherer Aufbau: Heute, Ordner, Plus, Geld. Deine Daten bleiben dieselben, zurück geht jederzeit.</p><button class="btn w" type="button" data-ui="neu">Ausprobieren</button></div></div>`}
+function uiCard(){const n=uiNeu(),o=(k,on,t,x)=>`<button class="row" type="button" data-ui="${k}" aria-pressed="${on}"><span class="grow"><span class="t">${t}</span><br><span class="s">${x}</span></span>${on?'<span class="pill g">aktiv</span>':'<span class="chev">›</span>'}</button>`;
+return `<div class="card list">${o('neu',n,'Neues Design','Heute, Ordner, Plus, Geld, Mehr')}${o('alt',!n,'Bisheriges Design','Start, Ablage, Scannen, Budget, Fristen')}</div><p class="s" style="margin:8px 4px 16px">Deine Daten bleiben dieselben. Du kannst jederzeit wechseln.</p>`}
 /* Einstieg: alle Fragen auf einer Seite */
 function onbNeu(){if(!S.step){onboarding();return}
 tabs.hidden=true;const d=S.draft;
@@ -3082,7 +3083,7 @@ vtipEl.querySelector('.vt-go').onclick=plusSheet;vtipEl.querySelector('.vt-x').o
 function sugSheet(){const L=sugList();
 if(!L.length){close();render();toast('Alle Vorschläge erledigt');return}
 sheet(`<h2>Vorschläge für dich</h2><p class="s" style="margin:6px 0 12px">Passend zu deinen Angaben. Nur was du antippst, kommt in deine Liste.</p>
-${L.map(f=>`<div class="card" style="padding:14px 16px;margin-bottom:10px"><b>${esc(f.t)}</b><br><span class="s">${f.n2?'Nächstes Mal ':''}${fmtD(f.d)} · ${rel(f.d)}${f.n2?' · '+f.n2+' Mal im Jahr':''}</span>
+${L.map(f=>`<div class="card" style="padding:14px 16px;margin-bottom:10px"><b>${esc(f.t)}</b><br><span class="s">${f.n2?'Nächstes Mal ':''}${fmtD(f.d)} · ${rel(f.d)}${f.n2?' · '+f.n2+' Mal im Jahr':''}${f.ex?' · <span class="pill">Beispiel</span>':''}</span>
 ${f.n?`<details style="margin-top:6px"><summary class="s" style="cursor:pointer;color:var(--head)">Was ist das?</summary><p class="s" style="margin:6px 0 0">${esc(f.n)}${f.src?`<br><a href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head)">Quelle: ${esc(f.src.l)}</a>`:''}</p></details>`:''}
 <div class="row-btns" style="margin-top:10px"><button class="btn" type="button" data-sy="${esc(f.keys.join(' '))}">Erinnere mich</button><button class="btn ghost" type="button" data-sn="${esc(f.keys.join(' '))}" data-t="${esc(f.t)}">Brauche ich nicht</button></div></div>`).join('')}
 <button class="btn ghost w" id="sg_x">Später entscheiden</button>`);
@@ -3106,7 +3107,7 @@ ${L.length?G.map(([lab,fn])=>{const X=L.filter(fn);return X.length?`<div class="
 ${more?`<div class="sec"><button class="btn ghost w" type="button" data-hv="kal">${more} weitere im Kalender ansehen</button></div>`:''}`;
 heuteSegWire();const sg=app.querySelector('#h_sug');if(sg)sg.onclick=sugSheet}
 function render(){
-document.documentElement.classList.toggle('neu',uiNeu());if(uiNeu()&&!USER&&!authMode())setAuthMode('guest');
+document.documentElement.classList.toggle('neu',uiNeu());/* Einstieg ohne Konto-Zwang. Wer schon ein Konto auf dem Gerät hatte oder sich anmelden will, sieht die Anmeldung */if(uiNeu()&&!USER&&!authMode()&&!authScreen.want&&!hadUser())setAuthMode('guest');
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){uiNeu()?onbNeu():onboarding();return}
 if(uiNeu()&&!S.sugInit)sugInitOld();
@@ -3165,7 +3166,7 @@ tabs.addEventListener('mousedown',e=>{if(lpTouch)return;lpFired=false;if(e.targe
 tabs.addEventListener('contextmenu',e=>{if(!e.target.closest('[data-tab="scan"]'))return;e.preventDefault();if(lpTouch)return;lpGo()});
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(b.dataset.tab==='plus'){plusSheet();return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
-const ui=e.target.closest('[data-ui]');if(ui){uiSet(ui.dataset.ui==='neu');return}
+const ui=e.target.closest('[data-ui]');if(ui){const n=ui.dataset.ui==='neu';if(n!==uiNeu())uiSet(n);return}
 const hz=e.target.closest('[data-hero]');if(hz){heroSheet(hz.dataset.hero);return}const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristView(fe.dataset.fe);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
