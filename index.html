@@ -2280,9 +2280,9 @@ ${due>0?`<button class="btn w" style="margin-top:12px" id="g_due">${gcf(due)} al
 <p class="mhead">${g?'Ziel ändern':''}</p><div class="card">
 <div class="field"><label for="g_name">Name</label><input id="g_name" value="${g?esc(g.name):''}" placeholder="z. B. Ferien Sardinien, Notgroschen"></div>
 <div class="field"><label for="g_t">Zielbetrag CHF</label><input id="g_t" inputmode="decimal" value="${g?g.target:''}"></div>
-<div class="field"><label for="g_u">Bis wann (optional)</label><input id="g_u" type="date" value="${g&&g.until||''}"></div></div>
+<div class="field"><label for="g_u">Bis wann?</label><input id="g_u" type="date" value="${g&&g.until||''}"></div></div>
 <p class="note" id="g_pv" aria-live="polite" style="margin:10px 4px"></p>
-<div id="g_pl"><div class="card"><label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="g_r" ${g&&g.rem===0?'':'checked'} style="width:22px;height:22px;flex:none;accent-color:var(--red)"> Jeden Monat ans Sparen erinnern</label>
+<div><p class="mhead">Erinnerung und Budget</p><p class="s" id="g_nd" style="margin:-4px 4px 10px;color:var(--red);font-weight:600">Wähle oben bei «Bis wann» ein Datum, damit Erinnerung und Budget funktionieren.</p><div class="card"><label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="g_r" ${g&&g.rem===0?'':'checked'} style="width:22px;height:22px;flex:none;accent-color:var(--red)"> Jeden Monat ans Sparen erinnern</label>
 <div class="field"><label for="g_d">An welchem Tag im Monat?</label><select class="sel" id="g_d">${Array.from({length:28},(_,i)=>`<option value="${i+1}" ${gDay(g)===i+1?'selected':''}>${i+1}.</option>`).join('')}</select></div>
 <div class="field"><label for="g_b">Im Budget</label><select class="sel" id="g_b">${[['','Automatisch einplanen'],...bc.map(c=>['c:'+c,'Schon enthalten in «'+catLab(c)+'»']),['x','Immer zusätzlich einplanen'],['no','Nicht einplanen']].map(([k,l])=>`<option value="${esc(k)}" ${k===bud?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
 <p class="s" style="margin:8px 4px 0">«Automatisch» zählt nichts doppelt: Hast du im Budget schon einen Betrag für Sparkonto oder Notgroschen, kommt nur dazu, was darüber hinausgeht.</p></div>
@@ -2291,12 +2291,12 @@ const q=x=>layer.querySelector(x),num=v=>parseFloat(String(v).replace(/[−–]/
 /* Entwurf aus dem Formular. Der erste Monat wird nur neu bestimmt, wenn sich Datum oder Tag ändern */
 const draft=()=>{const n={...(g||{id:'g'+Date.now(),saved:0}),name:q('#g_name').value.trim(),target:num(q('#g_t').value),until:q('#g_u').value,rem:q('#g_r').checked?1:0,bud:q('#g_b').value,day:+q('#g_d').value};
 if(!g||n.until!==(g.until||'')||n.day!==gDay(g))n.from=today().getDate()>n.day&&!(g&&gNet(g,cur))?mAdd(cur,1):cur;return n};
-const pv=()=>{const n=draft(),P=n.target>0?goalPlan(n).filter(x=>x.amt>0):[],past=n.until&&n.until<iso(today());q('#g_pl').hidden=!n.until;
+const pv=()=>{const n=draft(),P=n.target>0?goalPlan(n).filter(x=>x.amt>0):[],past=n.until&&n.until<iso(today());q('#g_nd').hidden=!!n.until;
 q('#g_pv').textContent=past?'Dieses Datum ist schon vorbei.':!n.until?'Mit einem Datum rechnet die App aus, wie viel du pro Monat zurücklegen musst. Das Ziel steht dann im Kalender und du wirst erinnert.':P.length?(P.length===1?'Einmal '+gcf(P[0].amt)+' am '+fmtD(P[0].d):gcf(P[0].amt)+' pro Monat, '+P.length+'-mal ab '+fmtD(P[0].d))+'. Verpasst du einen Monat, verteilt sich der Rest auf die übrigen.':''};
 ['#g_t','#g_u','#g_d'].forEach(k=>q(k).addEventListener('input',pv));pv();
 q('#g_ok').onclick=()=>{const n=draft();if(!n.name||!(n.target>0)){toast('Bitte Name und Zielbetrag eingeben');return}
 if(n.until&&n.until<iso(today())&&!(g&&g.until===n.until)){toast('Das Datum liegt in der Vergangenheit');return}
-S.goals=S.goals||[];if(g)Object.assign(g,n);else S.goals.push(n);save();close();render();toast(n.until&&!g?'Gespeichert, steht jetzt auch im Kalender':'Gespeichert')};
+S.goals=S.goals||[];if(g)Object.assign(g,n);else S.goals.push(n);save();close();render();toast(!n.until?'Gespeichert, ohne Datum gibt es keine Erinnerung':g?'Gespeichert':'Gespeichert, steht jetzt auch im Kalender')};
 const du=q('#g_due');if(du)du.onclick=()=>{const k='gr_'+g.id+'_'+cur;setDone(k,true);save();close();render();toast(doneMsg(k),()=>{setDone(k,false);save();render()})};
 const p=q('#g_put');if(p)p.onclick=()=>{const v=num(q('#g_add').value);if(!v){toast('Bitte Betrag eingeben');return}const nv=Math.max(0,gr2(g.saved+v)),dv=gr2(nv-g.saved);(g.log=g.log||[]).push({d:iso(today()),m:cur,v:dv});g.saved=nv;save();close();render();toast(g.saved>=g.target?'Ziel erreicht!':'Gebucht')};
 const d=q('#g_del');if(d)d.onclick=()=>{const i=S.goals.indexOf(g);S.goals.splice(i,1);save();close();render();toast('Gelöscht',()=>{S.goals.splice(i,0,g);save();render()})};
