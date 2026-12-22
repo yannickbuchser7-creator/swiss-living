@@ -85,7 +85,7 @@ nav.tabs .scan{color:#fff;-webkit-touch-callout:none;-webkit-user-select:none;us
 nav.tabs .scan span:first-child{position:relative;color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
 html.neu .gear,html.neu [data-fv=list]{display:none}
-html.neu [data-fe] .pill{display:none}
+html.neu [data-fe] .pz{display:none}
 .mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
 .mm svg.ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mm .me{position:absolute;left:50%;top:48%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(160deg,color-mix(in srgb,var(--red) 60%,#fff),var(--red));display:grid;place-items:center;border:5px solid var(--card);box-shadow:0 10px 30px color-mix(in srgb,var(--red) 30%,transparent)}
@@ -535,7 +535,7 @@ function toast(m,undo){document.querySelectorAll('.toast').forEach(x=>x.remove()
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
 const mapsUrl=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a+(/\b(schweiz|suisse|svizzera|switzerland)\b/i.test(a)?'':', Schweiz'));
-const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?' · <span class="pill">angepasst</span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?' · <span class="pill g">geprüft</span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?'<span class="pz"> · <span class="pill">angepasst</span></span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?'<span class="pz"> · <span class="pill g">geprüft</span></span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
 
 /* ---------- Onboarding ---------- */
 const OQ=[
@@ -555,8 +555,8 @@ ln+=`<line x1="${50+16.5*ux}" y1="${48+15.5*uy}" x2="${50+(uy<-.9?22:26)*ux}" y2
 nd+=`<div class="nd${uy<0?' up':''}" style="left:${x}%;top:${y}%;animation-delay:${150+k*90}ms"><span style="color:${c}">${IC[i]}</span>${t}</div>`});
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand" style="margin-bottom:6px"><span class="cross"></span>Organisierd</div>
 <div class="mm" aria-hidden="true"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none">${ln}</svg><div class="me"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.8-4.4 4.1-7 8.2-7s7.4 2.6 8.2 7z"/></svg></div>${nd}</div></div>
-<div class="sec" style="padding-top:24px"><h1 style="font-size:clamp(28px,7.5vw,36px)">Dein Ordner fürs Leben in der Schweiz.</h1><p class="s" style="margin-top:10px;font-size:16px">Rechnungen, Dokumente, Fristen und Budget an einem Ort. Raus aus dem Kopf, rein in den Ordner.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button><p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
-app.querySelector('#go').onclick=()=>{S.step=1;save();render()};return}
+<div class="sec" style="padding-top:24px"><h1 style="font-size:clamp(28px,7.5vw,36px)">Dein Ordner fürs Leben in der Schweiz.</h1><p class="s" style="margin-top:10px;font-size:16px">Rechnungen, Dokumente, Fristen und Budget an einem Ort. Raus aus dem Kopf, rein in den Ordner.</p></div><div class="sec"><button class="btn w" id="go">Los geht's</button>${uiNeu()&&!USER?'<button class="btn ghost w" style="margin-top:10px" id="have">Ich habe schon ein Konto</button>':''}<p class="note" style="text-align:center">Deine Daten bleiben auf diesem Gerät gespeichert.</p></div>`;
+app.querySelector('#go').onclick=()=>{S.step=1;save();render()};const hv=app.querySelector('#have');if(hv)hv.onclick=()=>goLogin('login');return}
 const Q=OQ[st-1];
 const val=Q.k==='auto'?(d.auto===undefined?'':d.auto?'Ja':'Nein'):(d[Q.k]||'');
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><div class="prog">${OQ.map((_,i)=>`<i class="${i<st?'on':''}"></i>`).join('')}</div><small>Schritt ${st} von ${OQ.length}</small><h1 style="margin-top:6px">${Q.q}</h1></div>
@@ -701,7 +701,7 @@ function askProof(b){
 sheet(`<h2>Als bezahlt archiviert</h2><p style="margin:10px 0 16px">Möchtest du die Zahlungsbestätigung speichern? Mach einen Screenshot im E-Banking oder in TWINT, oder lade das PDF der Bestätigung hoch. So kannst du die Zahlung später belegen.</p>
 <label class="btn w" for="prf" style="cursor:pointer">Bestätigung hinzufügen</label><input type="file" id="prf" accept="${PROOF_ACCEPT}" multiple hidden>
 <button class="btn alt w" style="margin-top:10px" id="later">Später</button>`);
-layer.querySelector('#later').onclick=()=>{close();toast('Du findest es unter Ablage › Bezahlt')};
+layer.querySelector('#later').onclick=()=>{close();toast('Du findest es unter '+(uiNeu()?'Ordner':'Ablage')+' › Bezahlt')};
 layer.querySelector('#prf').onchange=async e=>{const n=await addProofs(b,[...e.target.files]);if(n){close();openBill(b.id)}};
 }
 async function payBill(b){
@@ -1605,47 +1605,70 @@ q('#lf_x').onclick=()=>{close();render()}}
 function newLife(){sheet(`<h2>Eigene Checkliste</h2><div class="card" style="margin-top:14px"><div class="field"><label for="nl_t">Name</label><input id="nl_t" placeholder="z. B. Hund, Pensionierung, Weiterbildung"></div><div class="field"><label for="nl_d">Name des Datums (optional)</label><input id="nl_d" placeholder="z. B. Starttermin"></div></div><button class="btn w" style="margin-top:14px" id="nl_ok">Erstellen</button>`);
 layer.querySelector('#nl_ok').onclick=()=>{const t=layer.querySelector('#nl_t').value.trim();if(!t){toast('Bitte einen Namen eingeben');return}const k='c'+Date.now();(S.lifeC=S.lifeC||{})[k]={t,ic:'cal',dl:layer.querySelector('#nl_d').value.trim()||'Datum',items:[]};save();lifeSheet(k)}}
 /* Tagesübersicht: Tipp auf einen Tag in der Monatsansicht. Stunden-Raster wie im Outlook:
-   freie Stelle antippen = neuer Termin, Balken unten ziehen = verlängern, Balken halten und ziehen = verschieben */
-let fDayMap={},daySc=null;
+   freie Stelle antippen = Zeitbereich wählen, Tipp darauf = neuer Termin, Balken unten ziehen = verlängern, Balken halten und ziehen = verschieben */
+let fDayMap={},fCol=()=>'var(--head)',daySc=null;
 const tmM=z=>{const m=/^(\d{1,2}):(\d{2})/.exec(z||'');return m?+m[1]*60+ +m[2]:null},tmS=m=>{m=Math.max(0,Math.min(1439,Math.round(m)));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-function dragY(el,hold,cb){let y0=0,t=0,on=false,moved=false;
- const st=y=>{y0=y;moved=false;if(hold)t=setTimeout(()=>{on=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}cb.start()},hold);else{on=true;cb.start()}};
- const mv=(y,e)=>{if(!on){if(Math.abs(y-y0)>8)clearTimeout(t);return}if(e.cancelable)e.preventDefault();if(Math.abs(y-y0)>3)moved=true;cb.move(y-y0)};
- const en=y=>{clearTimeout(t);if(!on)return;on=false;cb.end(y-y0,moved);if(moved)el._nc=Date.now()};
- el.addEventListener('touchstart',e=>{e.stopPropagation();st(e.touches[0].clientY)},{passive:true});
- el.addEventListener('touchmove',e=>mv(e.touches[0].clientY,e),{passive:false});
- el.addEventListener('touchend',e=>en(e.changedTouches[0].clientY));el.addEventListener('touchcancel',()=>{clearTimeout(t);if(on){on=false;cb.end(0,false)}});
+/* Ziehen im Tag: rastet auf 5 Minuten der Uhr ein und scrollt am Rand mit. Liefert die Verschiebung in Pixeln, Scrollen eingerechnet */
+let dragOn=false;const SNAP=5,snapM=m=>Math.round(m/SNAP)*SNAP;
+function dragY(el,hold,sc,cb){let x0=0,y0=0,yy=0,s0=0,t=0,on=false,moved=false,au=0;
+ const dy=()=>yy-y0+sc.scrollTop-s0;
+ const go=()=>{on=dragOn=true;s0=sc.scrollTop;cb.start();au=setInterval(()=>{if(!moved)return;const r=sc.getBoundingClientRect(),o=r.top+30-yy,u=yy-r.bottom+30,v=o>0&&yy<y0?-Math.min(5,Math.ceil(o/10)):u>0&&yy>y0?Math.min(5,Math.ceil(u/10)):0;if(!v)return;const a=sc.scrollTop;sc.scrollTop=a+v;if(sc.scrollTop!==a)cb.move(dy())},16)};
+ const stop=()=>{clearTimeout(t);clearInterval(au);on=dragOn=false};
+ const st=(x,y)=>{stop();x0=x;y0=yy=y;moved=false;if(hold)t=setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}go()},hold);else go()};
+ const mv=(x,y,e)=>{if(!on){if(Math.abs(y-y0)>8||Math.abs(x-x0)>8)clearTimeout(t);return}if(e.cancelable)e.preventDefault();yy=y;if(Math.abs(y-y0)>3)moved=true;if(moved)cb.move(dy())};
+ const en=()=>{if(!on){clearTimeout(t);return}stop();if(moved||hold)el._nc=Date.now();cb.end(moved)};
+ el.addEventListener('touchstart',e=>{e.stopPropagation();st(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+ el.addEventListener('touchmove',e=>mv(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});
+ el.addEventListener('touchend',en);el.addEventListener('touchcancel',()=>{const w=on;stop();if(w){moved=false;cb.end(false)}});
  el.addEventListener('contextmenu',e=>e.preventDefault());
- el.addEventListener('mousedown',e=>{if(e.button)return;e.stopPropagation();st(e.clientY);const m=ev=>mv(ev.clientY,ev),u=ev=>{document.removeEventListener('mousemove',m);document.removeEventListener('mouseup',u);en(ev.clientY)};document.addEventListener('mousemove',m);document.addEventListener('mouseup',u)})}
-function daySheet(k){const x=parse(k),n=days(k),WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],H=52;
+ el.addEventListener('mousedown',e=>{if(e.button)return;e.stopPropagation();st(e.clientX,e.clientY);const m=ev=>mv(ev.clientX,ev.clientY,ev),u=()=>{document.removeEventListener('mousemove',m);document.removeEventListener('mouseup',u);en()};document.addEventListener('mousemove',m);document.addEventListener('mouseup',u)})}
+/* Wischen nach links = weiter (1), nach rechts = zurück (-1). Ganz am Bildschirmrand nicht, dort ist die Zurück-Geste des Handys */
+function swipeX(el,cb){let p=null;
+ el.addEventListener('touchstart',e=>{const t=e.touches[0];p=e.touches.length===1&&t.clientX>24&&t.clientX<innerWidth-24?{x:t.clientX,y:t.clientY,t:Date.now()}:null},{passive:true,capture:true});
+ el.addEventListener('touchmove',()=>{if(dragOn)p=null},{passive:true,capture:true});
+ el.addEventListener('touchcancel',()=>{p=null},{capture:true});
+ el.addEventListener('touchend',e=>{const a=p;p=null;if(!a||dragOn||Date.now()-a.t>800)return;const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.8)return;if(e.cancelable)e.preventDefault();cb(dx<0?1:-1)},{capture:true})}
+function daySheet(k){const x=parse(k),n=days(k),WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],H=72;
  const A=(fDayMap[k]||[]).slice(),T=A.filter(f=>!f.bill&&tmM(f.zt)!=null),G=A.filter(f=>!T.includes(f)),nb=A.filter(f=>f.bill).length,nf=A.length-nb,sum=A.filter(f=>f.bill).reduce((a,f)=>a+(+f.bill.amt||0),0);
  /* Zeiten und Spalten bei Überschneidung */
- const E=T.map(f=>{const s=tmM(f.zt),e0=tmM(f.ze);return{f,s,e:e0!=null&&e0>s?e0:Math.min(1440,s+60),c:(S.custom||[]).find(c=>c.id===f.cid)}}).sort((a,b)=>a.s-b.s||b.e-a.e);
+ const E=T.map(f=>{const s=tmM(f.zt),e1=tmM(f.ze),e0=e1===1439?1440:e1;return{f,s,e:e0!=null&&e0>s?e0:Math.min(1440,s+60),c:(S.custom||[]).find(c=>c.id===f.cid)}}).sort((a,b)=>a.s-b.s||b.e-a.e);
  let grp=[],gEnd=-1;const flush=()=>{const cols=[];grp.forEach(ev=>{let i=cols.findIndex(e=>e<=ev.s);if(i<0){i=cols.length;cols.push(0)}cols[i]=ev.e;ev.col=i});grp.forEach(ev=>ev.n=cols.length);grp=[]};
  E.forEach(ev=>{if(ev.s>=gEnd)flush();grp.push(ev);gEnd=Math.max(gEnd,ev.e)});flush();
  const pv=new Date(x);pv.setDate(pv.getDate()-1);const nx=new Date(x);nx.setDate(nx.getDate()+1);
  const nowM=n===0?new Date().getHours()*60+new Date().getMinutes():-1;
- const blk=(ev,i)=>`<div class="tl-ev${ev.c?' mv':''}" data-ti="${i}" style="top:${ev.s/60*H}px;height:${Math.max(22,(ev.e-ev.s)/60*H-2)}px;left:calc(44px + (100% - 48px)*${ev.col}/${ev.n});width:calc((100% - 48px)/${ev.n} - 3px)"><b>${esc(ev.f.t)}</b><span class="tl-tm">${tmS(ev.s)}–${tmS(ev.e===1440?1439:ev.e)}</span>${ev.f.ort&&ev.e-ev.s>=90?`<span>📍 ${esc(ev.f.ort)}</span>`:''}${ev.c?'<i class="tl-rs" aria-label="Ende ziehen"></i>':''}</div>`;
+ const blk=(ev,i)=>`<div class="tl-ev${ev.c?' mv':''}" data-ti="${i}" style="--c:${fCol(ev.f.cat)};top:${ev.s/60*H}px;height:${Math.max(22,(ev.e-ev.s)/60*H-2)}px;left:calc(44px + (100% - 48px)*${ev.col}/${ev.n});width:calc((100% - 48px)/${ev.n} - 3px)"><b>${esc(ev.f.t)}</b><span class="tl-tm">${tmS(ev.s)}–${tmS(ev.e===1440?1439:ev.e)}</span>${ev.f.ort&&ev.e-ev.s>=90?`<span>📍 ${esc(ev.f.ort)}</span>`:''}${ev.c?'<i class="tl-rs" aria-label="Ende ziehen"></i>':''}</div>`;
  sheet(`<style>.tl{position:relative;max-height:52vh;overflow:auto;border-radius:16px;background:var(--card);margin-top:12px;overscroll-behavior:contain}.tl-g{position:relative;height:${24*H}px;cursor:copy}.tl-h{position:absolute;left:0;right:0;border-top:1px solid var(--line);pointer-events:none}.tl-h span{position:absolute;left:6px;top:-8px;font-size:11px;color:var(--mute);background:var(--card);padding:0 2px}.tl-now{position:absolute;left:40px;right:0;border-top:2px solid var(--red);pointer-events:none;z-index:3}.tl-now:before{content:'';position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--red)}
-.tl-ev{position:absolute;box-sizing:border-box;border-radius:10px;padding:3px 8px 6px;background:color-mix(in srgb,var(--head) 16%,var(--card));border-left:4px solid var(--head);overflow:hidden;font-size:13px;line-height:1.25;cursor:pointer;z-index:2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column}.tl-ev b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-ev span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-ev.drag{box-shadow:0 8px 24px #0004;z-index:4;opacity:.95}.tl-rs{position:absolute;left:0;right:0;bottom:0;height:16px;cursor:ns-resize;touch-action:none}.tl-rs:after{content:'';position:absolute;left:50%;bottom:4px;width:28px;height:4px;margin-left:-14px;border-radius:2px;background:var(--head);opacity:.6}</style>
- <div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-dd="${iso(pv)}" aria-label="Vortag" style="min-height:40px;width:40px;padding:0;font-size:22px">‹</button><div class="grow" style="text-align:center"><h2 style="margin:0">${n===0?'Heute':n===1?'Morgen':n===-1?'Gestern':WD[x.getDay()]}</h2><p class="s" style="margin:2px 0 0">${n===0||n===1||n===-1?WD[x.getDay()]+', ':''}${x.getDate()}. ${MONL[x.getMonth()]} ${x.getFullYear()}${A.length?' · '+[nf?nf+(nf===1?' Eintrag':' Einträge'):'',nb?nb+(nb===1?' Rechnung':' Rechnungen')+' '+chf(sum):''].filter(Boolean).join(' · '):''}</p></div><button class="btn ghost" data-dd="${iso(nx)}" aria-label="Nächster Tag" style="min-height:40px;width:40px;padding:0;font-size:22px">›</button></div>
+.tl-ev{position:absolute;box-sizing:border-box;border-radius:10px;padding:3px 8px 6px;background:color-mix(in srgb,var(--c) 18%,var(--card));border-left:4px solid var(--c);overflow:hidden;font-size:13px;line-height:1.25;cursor:pointer;z-index:2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column}.tl-ev b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-ev span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-ev.drag{box-shadow:0 8px 24px #0004;z-index:4;opacity:.95}.tl-rs{position:absolute;left:0;right:0;bottom:0;height:16px;cursor:ns-resize;touch-action:none}.tl-rs:after{content:'';position:absolute;left:50%;bottom:4px;width:28px;height:4px;margin-left:-14px;border-radius:2px;background:var(--c);opacity:.7}
+.tl,.tl-g{touch-action:pan-y}.tl-ev.new{--c:light-dark(#2563eb,#60a5fa);left:44px;right:4px;z-index:5;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,var(--card));touch-action:none;cursor:grab}.tl-ev.new b{color:var(--c)}.tl-ev.new .tl-tm{font-size:13px;font-weight:700;color:inherit}.tl-ev.new .tl-rs{height:20px}
+.tl-w{position:relative}.tl-tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;padding:8px 16px;border-radius:99px;background:light-dark(#10292d,#f1f5f6);color:light-dark(#fff,#10292d);font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px #0004}.tl-tip[hidden]{display:none}</style>
+ <div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-dd="${iso(pv)}" aria-label="Vortag" style="min-height:40px;width:40px;padding:0;font-size:22px">‹</button><div class="grow" style="text-align:center"><h2 style="margin:0">${n===0?'Heute':n===1?'Morgen':n===-1?'Gestern':WD[x.getDay()]}</h2><p class="s" style="margin:2px 0 0">${n===0||n===1||n===-1?WD[x.getDay()]+', ':''}${x.getDate()}. ${MONL[x.getMonth()]} ${x.getFullYear()}${A.length?' · '+[nf?nf+(nf===1?' Eintrag':' Einträge'):'',nb?nb+(nb===1?' Rechnung':' Rechnungen')+' '+chf(sum):''].filter(Boolean).join(' · '):''}</p></div>${n?`<button class="btn ghost" data-dd="${iso(today())}" style="min-height:36px;padding:0 12px;font-size:13px;flex:none">Heute</button>`:''}<button class="btn ghost" data-dd="${iso(nx)}" aria-label="Nächster Tag" style="min-height:40px;width:40px;padding:0;font-size:22px">›</button></div>
  ${G.length?`<p class="mhead" style="margin-top:12px">Ganzer Tag</p><div class="card list">${G.map(f=>f.bill?billRow(f.bill):fristRow(f)).join('')}</div>`:''}
- <div class="tl" id="tl"><div class="tl-g" id="tlg">${Array.from({length:24},(_,h)=>`<div class="tl-h" style="top:${h*H}px">${h?`<span>${String(h).padStart(2,'0')}:00</span>`:''}</div>`).join('')}${nowM>=0?`<div class="tl-now" style="top:${nowM/60*H}px"></div>`:''}${E.map(blk).join('')}</div></div>
- <p class="s" style="margin:8px 4px 0;font-size:12px">Tippe auf eine freie Zeit für einen neuen Termin. Ziehe am Balken unten, um ihn zu verlängern. Halte einen Termin gedrückt, um ihn zu verschieben.</p>
+ <div class="tl-w"><div class="tl-tip" id="tltip" hidden></div><div class="tl" id="tl"><div class="tl-g" id="tlg">${Array.from({length:24},(_,h)=>`<div class="tl-h" style="top:${h*H}px">${h?`<span>${String(h).padStart(2,'0')}:00</span>`:''}</div>`).join('')}${nowM>=0?`<div class="tl-now" style="top:${nowM/60*H}px"></div>`:''}${E.map(blk).join('')}</div></div></div>
+ <p class="s" style="margin:8px 4px 0;font-size:12px">Tippe auf eine freie Zeit, um sie zu wählen. Halte einen Termin gedrückt, um ihn zu verschieben, oder ziehe unten am Balken. Wische für den nächsten Tag.</p>
  <button class="btn w" style="margin-top:12px" id="dd_add">Termin oder Frist eintragen</button><button class="btn ghost w" style="margin-top:8px" id="dd_x">Schliessen</button>`);
  const q=s=>layer.querySelector(s),tl=q('#tl'),tg=q('#tlg');
  tl.scrollTop=daySc!=null?daySc:Math.max(0,((E.length?Math.min(E[0].s,nowM>=0?nowM-60:1e9):nowM>=0?nowM-60:7*60)/60-.3)*H);daySc=null;
  const keep=()=>{daySc=tl.scrollTop};
- q('#dd_add').onclick=()=>addFrist({d:k});q('#dd_x').onclick=close;
- tg.addEventListener('click',e=>{if(e.target!==tg)return;const m=Math.floor((e.clientY-tg.getBoundingClientRect().top)/H*2)*30;addFrist({d:k,zt:tmS(m),ze:tmS(Math.min(1439,m+60))})});
+ const tE=e=>tmS(e===1440?1439:e),tip=q('#tltip'),tipT=(s,e)=>{tip.hidden=false;tip.textContent=tmS(s)+' – '+tE(e)};
+ const put=(el,s,e)=>{el.style.top=s/60*H+'px';el.style.height=Math.max(22,(e-s)/60*H-2)+'px';el.querySelector('.tl-tm').textContent=tmS(s)+'–'+tE(e)};
+ /* g liefert Start und Ende, set übernimmt sie beim Ziehen, done(moved) am Schluss */
+ const drags=(el,hold,g,set,done)=>{let a=0,b=0;const start=()=>{[a,b]=g();el.classList.add('drag');tipT(a,b)},end=mv=>{el.classList.remove('drag');tip.hidden=true;done(mv)},up=(s,e)=>{set(s,e);put(el,s,e);tipT(s,e)};
+  dragY(el.querySelector('.tl-rs'),0,tl,{start,move(dy){up(a,Math.min(1440,Math.max(Math.ceil((a+15)/SNAP)*SNAP,snapM(b+dy/H*60))))},end(mv){el._nc=Date.now();end(mv)}});
+  dragY(el,hold,tl,{start,move(dy){const d=b-a,s=Math.max(0,Math.min(Math.floor((1440-d)/SNAP)*SNAP,snapM(a+dy/H*60)));up(s,s+d)},end})};
+ let nw=null;const openNew=()=>addFrist(nw?{d:k,zt:tmS(nw.s),ze:tE(nw.e)}:{d:k});
+ q('#dd_add').onclick=openNew;q('#dd_x').onclick=close;
+ tg.addEventListener('click',e=>{if(e.target!==tg)return;const h=Math.max(0,Math.min(23,Math.floor((e.clientY-tg.getBoundingClientRect().top)/H)));
+  if(!nw){nw={el:document.createElement('div')};const el=nw.el;el.className='tl-ev new';el.setAttribute('role','button');el.tabIndex=0;el.innerHTML='<b>+ Neuer Termin</b><span class="tl-tm"></span><i class="tl-rs" aria-label="Ende ziehen"></i>';tg.appendChild(el);
+   el.addEventListener('click',e=>{e.stopPropagation();if(el._nc&&Date.now()-el._nc<500)return;openNew()});el.addEventListener('keydown',e=>{if(e.key==='Enter')openNew()});
+   drags(el,0,()=>[nw.s,nw.e],(s,e)=>{nw.s=s;nw.e=e;lab()},()=>{})}
+  nw.s=h*60;nw.e=nw.s+60;put(nw.el,nw.s,nw.e);lab()});
+ const lab=()=>{q('#dd_add').textContent='Termin '+tmS(nw.s)+'–'+tE(nw.e)+' eintragen'};
  layer.querySelectorAll('[data-dd]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=b.dataset.dd;if(d.slice(0,7)!==k.slice(0,7))S.fcm=d.slice(0,7);S.fday=d;save();render();daySheet(d)});
- const put=(el,ev,s,e)=>{el.style.top=s/60*H+'px';el.style.height=Math.max(22,(e-s)/60*H-2)+'px';el.querySelector('.tl-tm').textContent=tmS(s)+'–'+tmS(e===1440?1439:e)};
- const saveEv=(ev,s,e)=>{if(s===ev.s&&e===ev.e)return;ev.c.zt=tmS(s);ev.c.ze=tmS(e===1440?1439:e);keep();save();render();daySheet(k);toast(ev.f.t+': '+ev.c.zt+'–'+ev.c.ze+' Uhr'+(ev.f.ser?' (alle Termine der Serie)':''))};
+ const saveEv=(ev,s,e)=>{if(s===ev.s&&e===ev.e)return;ev.c.zt=tmS(s);ev.c.ze=tE(e);keep();save();render();daySheet(k);toast(ev.f.t+': '+ev.c.zt+'–'+ev.c.ze+' Uhr'+(ev.f.ser?' (alle Termine der Serie)':''))};
  layer.querySelectorAll('.tl-ev').forEach(el=>{const ev=E[+el.dataset.ti];
   el.addEventListener('click',e=>{if(el._nc&&Date.now()-el._nc<500)return;e.stopPropagation();close();if(ev.f.cid)fristView(ev.f.id);else fristEdit(ev.f.id)});
-  if(!ev.c)return;let s=ev.s,en=ev.e;const sn=dy=>Math.round(dy/H*60/15)*15;
-  dragY(el.querySelector('.tl-rs'),0,{start(){el.classList.add('drag')},move(dy){en=Math.max(s+15,Math.min(1440,ev.e+sn(dy)));put(el,ev,s,en)},end(dy,mv){el.classList.remove('drag');el._nc=Date.now();if(mv)saveEv(ev,s,en)}});
-  dragY(el,380,{start(){el.classList.add('drag')},move(dy){const d=ev.e-ev.s;s=Math.max(0,Math.min(1440-d,ev.s+sn(dy)));en=s+d;put(el,ev,s,en)},end(dy,mv){el.classList.remove('drag');if(mv)saveEv(ev,s,en)}})});
+  if(!ev.c)return;let s=ev.s,en=ev.e;drags(el,380,()=>[ev.s,ev.e],(a,b)=>{s=a;en=b},mv=>{if(mv)saveEv(ev,s,en)})});
+ swipeX(q('.sheet'),d=>{const b=layer.querySelectorAll('[data-dd]');b[d>0?b.length-1:0].click()});
  q('.sheet').addEventListener('click',e=>{if(e.target.closest('a')||e.target.closest('[data-dd]')||e.target.closest('.tl'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();daySheet(k);if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
   const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
 function frist(){
@@ -1685,7 +1708,7 @@ const cmv=k=>{const c=S.fcm&&/^\d{4}-\d{2}$/.test(S.fcm)?parse(S.fcm+'-01'):new 
 app.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cm,c=cmv();const n=k?new Date(c.getFullYear(),c.getMonth()+k,1):new Date(t.getFullYear(),t.getMonth(),1);S.fcm=iso(n).slice(0,7);S.fday='';save();render()});
 app.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cy,c=cmv();S.fcm=k?(c.getFullYear()+k)+'-'+String(c.getMonth()+1).padStart(2,'0'):iso(t).slice(0,7);save();render()});
 app.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{S.fcm=b.dataset.ym;S.fview='month';S.fday='';save();render();window.scrollTo(0,0)});
-fDayMap=byD;app.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{S.fday=b.dataset.cd;save();render();daySheet(b.dataset.cd)});
+fDayMap=byD;fCol=ccol;{const ce=app.querySelector('.cal');if(ce)swipeX(ce,d=>{const b=ce.querySelector(`[data-cm="${d}"],[data-cy="${d}"]`);if(b)b.click()})}app.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{S.fday=b.dataset.cd;save();render();daySheet(b.dataset.cd)});
 app.querySelector('#fflt').onclick=()=>{if(S.fshow||(S.ff&&S.ff!=='Alle')){S.fshow=false;S.ff='Alle'}else S.fshow=true;save();render()};
 app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=document.getElementById('m-'+b.dataset.m.replace(/\W/g,''));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else toast('Keine Fristen im '+b.dataset.m)});
 }
@@ -2035,7 +2058,7 @@ app.innerHTML=`<div class="top"><div class="brand">${TBACK}<span class="cross"><
 <div class="sec"><div class="card" style="padding:16px;display:flex;gap:12px;align-items:center"><span class="ic" style="background:var(--head);color:#fff">${IC.Vorsorge}</span><span class="grow"><b>Finanz-Check</b><br><span class="s">Analyse deiner Zahlen und Spartipps, direkt auf dem Handy berechnet</span></span></div><button class="btn w" style="margin-top:10px" id="ana">Finanzanalyse erstellen</button></div>
 <div class="sec"><h2>Sparziele</h2><div class="card list">${(S.goals||[]).map(g=>`<button class="row" data-goal="${g.id}"><span class="grow"><span class="t">${esc(g.name)}</span><br><span class="track" style="display:block;margin:6px 0"><span class="fill" style="display:block;width:${Math.min(100,g.saved/g.target*100).toFixed(0)}%;background:var(--red)"></span></span><span class="s">${chf(g.saved)} von ${chf(g.target)}${g.until?' · bis '+fmtD(g.until):''}</span></span><span class="amt">${Math.round(g.saved/g.target*100)} %</span></button>`).join('')}<button class="row" id="addgoal"><span class="ic">${IC.Vorsorge}</span><span class="grow t">Sparziel hinzufügen</span><span class="chev">›</span></button></div></div>
 <div class="sec"><h2>Alle Buchungen im ${MONL[+m.slice(5)-1]}</h2>${Object.entries(days).map(([d,v])=>`<p class="mhead">${fmtD(d)}</p><div class="card list">${v.map(x=>`<button class="row" ${x.src==='bill'?`data-bill="${x.id.slice(5)}"`:`data-tx="${x.id}"`}><span class="grow"><span class="t">${esc(x.note||catLab(x.cat))}</span><br><span class="s">${esc(catLab(x.cat))}${x.src==='bill'?(x.open?' · Rechnung offen':' · aus Rechnung'):''}</span></span><span class="amt" style="${x.kind==='in'?'color:var(--ok)':''}">${x.kind==='in'?'+':'−'}${amt0(x.amt)}</span></button>`).join('')}</div>`).join('')||'<p class="empty">Keine Buchungen in diesem Monat.</p>'}
-<label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="bib" ${S.billsInBudget!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Rechnungen aus der Ablage automatisch im Budget zählen</label>
+<label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="bib" ${S.billsInBudget!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Rechnungen automatisch im Budget zählen</label>
 <button class="btn ghost w" style="margin-top:12px" id="csv">Monat als CSV exportieren</button></div>`;
 const q=x=>app.querySelector(x);
 q('#ana').onclick=()=>analysisSheet();q('#addgoal').onclick=()=>goalSheet();
@@ -2208,9 +2231,8 @@ function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${uiNeu()?'':TBACK}<span class="cross"></span>Organisierd</div><h1>${uiNeu()?'Mehr':'Einstellungen'}</h1></div>
-${uiCard()}
 ${S.name?'':'<div class="sec" style="padding-bottom:0"><button class="card" id="nmhint" style="width:100%;text-align:left;border:2px solid var(--red);padding:14px 16px;font:inherit;color:inherit;cursor:pointer"><b>Wie heisst du?</b><br><span class="s">Trag deinen Vornamen ein, damit die App dich persönlich anspricht.</span></button></div>'}
-<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design-Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Vorname</dt><dd>${S.name?esc(S.name):'–'}</dd><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="nmedit">${S.name?'Vorname ändern':'Vorname eintragen'}</button><button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
@@ -2240,7 +2262,7 @@ ${fsCan()&&!standalone()?'<button class="row" id="fs_now"><span class="grow t">J
 ${installEvt?'<button class="row" id="inst"><span class="grow"><span class="t">Als App installieren</span><br><span class="s">Eigenes Symbol auf dem Home-Bildschirm, öffnet immer im Vollbild</span></span><span class="chev">›</span></button>':''}
 ${isIOS()&&!standalone()?'<div class="row"><span class="grow"><span class="t">iPhone: echtes Vollbild</span><br><span class="s">In Safari unten auf «Teilen» tippen, dann «Zum Home-Bildschirm». Danach die App über das neue Symbol öffnen.</span></span></div>':''}
 </div></div>`}
-<div class="sec" id="s-design"><h2>Design-Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a,l])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Hell')}"><span style="${l?'box-shadow:inset 0 0 0 1px #d1d1d6':''}"><i style="background:${l?'#f2f2f7':h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
+<div class="sec" id="s-design"><h2>Design</h2>${uiCard()}<h2>Farbe</h2><div class="card"><div class="sw">${THEMES.map(([n,h,a,l])=>`<button data-th="${n}" aria-pressed="${(S.theme||{}).name===n||(!S.theme&&n==='Hell')}"><span style="${l?'box-shadow:inset 0 0 0 1px #d1d1d6':''}"><i style="background:${l?'#f2f2f7':h}"></i><i style="background:${a}"></i></span>${n}</button>`).join('')}</div>
 <label class="pick" for="ph">Eigene Hauptfarbe<input type="color" id="ph" value="${(S.theme||{}).head||'#0d5c63'}"></label><label class="pick" for="pa">Eigene Akzentfarbe<input type="color" id="pa" value="${(S.theme||{}).acc||'#e8553a'}"></label></div></div>
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
 <div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Inhalte liegen nur auf diesem Gerät. Der Server in Zürich kennt nur dein Login.</span></span></div>
@@ -2880,6 +2902,8 @@ let sb=null,USER=null;
 const authMode=()=>{try{return localStorage.getItem('sl-auth-mode')||''}catch(e){return ''}};
 const setAuthMode=v=>{try{v?localStorage.setItem('sl-auth-mode',v):localStorage.removeItem('sl-auth-mode')}catch(e){}};
 async function sbInit(){if(sb||SB_URL.startsWith('__'))return sb;try{await loadJS('lib/supabase.js');sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}return sb}
+const hadUser=()=>{try{return !!localStorage.getItem('sl-last-user')}catch(e){return false}};
+const goLogin=m=>{setAuthMode('');authScreen.want=1;authScreen.m=m;render();window.scrollTo(0,0)};
 function userKey(){return USER?KEY+':'+USER.id:KEY}
 function loadLocal(){let x=null;try{x=stParse(localStorage.getItem(userKey()))}catch(e){}return x&&x.v?x:{v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}}}
 async function afterLogin(user){
@@ -2947,7 +2971,7 @@ layer.querySelector('#npok').onclick=async()=>{const v=layer.querySelector('#np'
 async function accountSection(){
 const el=document.getElementById('s-konto');if(!el)return;
 if(!USER){el.innerHTML=`<h2>Konto</h2><div class="card" style="padding:14px"><p class="s" style="font-size:15px">Du nutzt die App ohne Konto. Deine Daten sind nur auf diesem Gerät.</p><button class="btn w" style="margin-top:12px" id="k_login">Anmelden oder Konto erstellen</button></div>`;
-el.querySelector('#k_login').onclick=()=>{setAuthMode('');authScreen.m='signup';render()};return}
+el.querySelector('#k_login').onclick=()=>goLogin('signup');return}
 let mfa=false;try{const f=await sb.auth.mfa.listFactors();mfa=(f.data.totp||[]).some(x=>x.status==='verified')}catch(e){}
 el.innerHTML=`<h2>Konto</h2><div class="card list"><div class="row"><span class="grow"><span class="t">${esc(USER.email||'')}</span><br><span class="s">Deine Daten liegen nur auf diesem Gerät</span></span><span class="pill g">angemeldet</span></div>
 <button class="row" id="k_mfa"><span class="grow"><span class="t">Zwei-Faktor-Login</span><br><span class="s">${mfa?'Aktiv':'Zusätzlicher Schutz mit Authenticator-App'}</span></span>${mfa?'<span class="pill g">aktiv</span>':'<span class="chev">›</span>'}</button>
@@ -3022,9 +3046,9 @@ if(k==='f'){S.tab='frist';save();render();window.scrollTo(0,0);if(fristen(S.onb,
 S.tab='home';save();render();window.scrollTo(0,0)}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go){pendGo=e.data.go;goPending()}});
 if(NATIVE){const LN=capP('LocalNotifications');if(LN&&LN.addListener)LN.addListener('localNotificationActionPerformed',a=>{const g=a&&a.notification&&a.notification.extra&&a.notification.extra.go;if(g){pendGo=g;goPending()}})}
-/* ---------- Neue Ansicht (Test): Heute, Ordner, Plus, Geld, Mehr. Schalter in den Einstellungen, alte Ansicht bleibt Standard ---------- */
-const uiNeu=()=>{try{return localStorage.getItem('sl-ui')==='neu'}catch(e){return false}};
-(()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){q.has('neu')?localStorage.setItem('sl-ui','neu'):localStorage.removeItem('sl-ui');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
+/* ---------- Neues Design (Standard seit 22.12.2026): Heute, Ordner, Plus, Geld, Mehr. Das bisherige Design ist in den Einstellungen wählbar (sl-ui='alt') ---------- */
+const uiNeu=()=>{try{return localStorage.getItem('sl-ui')!=='alt'}catch(e){return true}};
+(()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){localStorage.setItem('sl-ui',q.has('neu')?'neu':'alt');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
 let SUGRAW=false;
 const autoF=f=>!f.own&&!f.life&&!/^(fd_|fx_)/.test(f.id);
 const sugKey=f=>f.k||f.id;
@@ -3032,12 +3056,12 @@ const sugPend=f=>uiNeu()&&S&&S.sugInit&&autoF(f)&&!(S.sugOk||{})[sugKey(f)];
 function sugList(){if(!S.onb)return [];SUGRAW=true;let L=[];try{L=fristen(S.onb)}finally{SUGRAW=false}const by={},out=[];L.forEach(f=>{if(!autoF(f)||(S.sugOk||{})[sugKey(f)])return;const g=by[f.t];if(g){if(!g.keys.includes(sugKey(f)))g.keys.push(sugKey(f));g.n2=(g.n2||1)+1;return}by[f.t]={...f,keys:[sugKey(f)]};out.push(by[f.t])});return out}
 /* Wer schon die alte Ansicht nutzt: alle bisherigen Fristen gelten als gewählt, damit nichts verschwindet */
 function sugInitOld(){if(S.sugInit||!S.onb)return;S.sugOk={};SUGRAW=true;try{fristen(S.onb,true).forEach(f=>{if(autoF(f))S.sugOk[sugKey(f)]=1})}finally{SUGRAW=false}S.sugInit=1;save()}
-function uiSet(on){try{on?localStorage.setItem('sl-ui','neu'):localStorage.removeItem('sl-ui')}catch(e){}if(on&&S&&S.onb)sugInitOld();S.tab='home';save();render();window.scrollTo(0,0);toast(on?'Neue Ansicht eingeschaltet':'Alte Ansicht eingeschaltet')}
+function uiSet(on){try{localStorage.setItem('sl-ui',on?'neu':'alt')}catch(e){}if(on&&S&&S.onb)sugInitOld();S.tab='home';save();render();window.scrollTo(0,0);toast(on?'Neues Design eingeschaltet':'Bisheriges Design eingeschaltet')}
 const IC_MORE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 const IC_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const TABS_NEU=[['home','Heute',IC.home],['bills','Ordner',IC.folder],['plus','Neu',IC_PLUS],['budget','Geld',IC.wallet],['profil','Mehr',IC_MORE]];
-function uiCard(){return uiNeu()?`<div class="sec" style="padding-bottom:0"><div class="card" style="padding:14px 16px"><b>Neue Ansicht (Test)</b><p class="s" style="margin:4px 0 10px">Du testest den neuen, einfacheren Aufbau. Deine Daten bleiben dieselben.</p><button class="btn ghost w" type="button" data-ui="alt">Zur alten Ansicht wechseln</button></div></div>`
-:`<div class="sec" style="padding-bottom:0"><div class="card" style="padding:14px 16px"><b>Neue Ansicht ausprobieren</b><p class="s" style="margin:4px 0 10px">Einfacherer Aufbau: Heute, Ordner, Plus, Geld. Deine Daten bleiben dieselben, zurück geht jederzeit.</p><button class="btn w" type="button" data-ui="neu">Ausprobieren</button></div></div>`}
+function uiCard(){const n=uiNeu(),o=(k,on,t,x)=>`<button class="row" type="button" data-ui="${k}" aria-pressed="${on}"><span class="grow"><span class="t">${t}</span><br><span class="s">${x}</span></span>${on?'<span class="pill g">aktiv</span>':'<span class="chev">›</span>'}</button>`;
+return `<div class="card list">${o('neu',n,'Neues Design','Heute, Ordner, Plus, Geld, Mehr')}${o('alt',!n,'Bisheriges Design','Start, Ablage, Scannen, Budget, Fristen')}</div><p class="s" style="margin:8px 4px 16px">Deine Daten bleiben dieselben. Du kannst jederzeit wechseln.</p>`}
 /* Einstieg: alle Fragen auf einer Seite */
 function onbNeu(){if(!S.step){onboarding();return}
 tabs.hidden=true;const d=S.draft;
@@ -3081,7 +3105,7 @@ vtipEl.querySelector('.vt-go').onclick=plusSheet;vtipEl.querySelector('.vt-x').o
 function sugSheet(){const L=sugList();
 if(!L.length){close();render();toast('Alle Vorschläge erledigt');return}
 sheet(`<h2>Vorschläge für dich</h2><p class="s" style="margin:6px 0 12px">Passend zu deinen Angaben. Nur was du antippst, kommt in deine Liste.</p>
-${L.map(f=>`<div class="card" style="padding:14px 16px;margin-bottom:10px"><b>${esc(f.t)}</b><br><span class="s">${f.n2?'Nächstes Mal ':''}${fmtD(f.d)} · ${rel(f.d)}${f.n2?' · '+f.n2+' Mal im Jahr':''}</span>
+${L.map(f=>`<div class="card" style="padding:14px 16px;margin-bottom:10px"><b>${esc(f.t)}</b><br><span class="s">${f.n2?'Nächstes Mal ':''}${fmtD(f.d)} · ${rel(f.d)}${f.n2?' · '+f.n2+' Mal im Jahr':''}${f.ex?' · <span class="pill">Beispiel</span>':''}</span>
 ${f.n?`<details style="margin-top:6px"><summary class="s" style="cursor:pointer;color:var(--head)">Was ist das?</summary><p class="s" style="margin:6px 0 0">${esc(f.n)}${f.src?`<br><a href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head)">Quelle: ${esc(f.src.l)}</a>`:''}</p></details>`:''}
 <div class="row-btns" style="margin-top:10px"><button class="btn" type="button" data-sy="${esc(f.keys.join(' '))}">Erinnere mich</button><button class="btn ghost" type="button" data-sn="${esc(f.keys.join(' '))}" data-t="${esc(f.t)}">Brauche ich nicht</button></div></div>`).join('')}
 <button class="btn ghost w" id="sg_x">Später entscheiden</button>`);
@@ -3105,7 +3129,7 @@ ${L.length?G.map(([lab,fn])=>{const X=L.filter(fn);return X.length?`<div class="
 ${more?`<div class="sec"><button class="btn ghost w" type="button" data-hv="kal">${more} weitere im Kalender ansehen</button></div>`:''}`;
 heuteSegWire();const sg=app.querySelector('#h_sug');if(sg)sg.onclick=sugSheet}
 function render(){
-document.documentElement.classList.toggle('neu',uiNeu());if(uiNeu()&&!USER&&!authMode())setAuthMode('guest');
+document.documentElement.classList.toggle('neu',uiNeu());/* Einstieg ohne Konto-Zwang. Wer schon ein Konto auf dem Gerät hatte oder sich anmelden will, sieht die Anmeldung */if(uiNeu()&&!USER&&!authMode()&&!authScreen.want&&!hadUser())setAuthMode('guest');
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){uiNeu()?onbNeu():onboarding();return}
 if(uiNeu()&&!S.sugInit)sugInitOld();
@@ -3164,7 +3188,7 @@ tabs.addEventListener('mousedown',e=>{if(lpTouch)return;lpFired=false;if(e.targe
 tabs.addEventListener('contextmenu',e=>{if(!e.target.closest('[data-tab="scan"]'))return;e.preventDefault();if(lpTouch)return;lpGo()});
 tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(b.dataset.tab==='plus'){plusSheet();return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
-const ui=e.target.closest('[data-ui]');if(ui){uiSet(ui.dataset.ui==='neu');return}
+const ui=e.target.closest('[data-ui]');if(ui){const n=ui.dataset.ui==='neu';if(n!==uiNeu())uiSet(n);return}
 const hz=e.target.closest('[data-hero]');if(hz){heroSheet(hz.dataset.hero);return}const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristView(fe.dataset.fe);return}
 const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}

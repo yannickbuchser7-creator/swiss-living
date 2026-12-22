@@ -8,7 +8,12 @@ await p.route('https://*.supabase.co/**',r=>r.abort());
 await p.goto(URL_);
 await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sl-auth-mode','guest');localStorage.setItem('swissliving-proto-v1',JSON.stringify({v:1,onb:{kanton:'Zürich',wohnen:'Miete',auto:true,familie:'Paar'},bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{},name:'Test'}))});
 await p.reload();await p.waitForTimeout(800);
-const T=await p.$$eval("#tabs [data-tab]",x=>x.map(e=>e.dataset.tab).filter(t=>t!=="scan"));if(T.length<3)errs.push("Tabs fehlen");for(const t of T){await p.click(`#tabs [data-tab="${t}"]`);await p.waitForTimeout(400)}
+// Beide Designs durchklicken: neu (Standard) und bisher (Einstellungen)
+for(const ui of ['','alt']){
+await p.evaluate(u=>{u?localStorage.setItem('sl-ui',u):localStorage.removeItem('sl-ui')},ui);await p.reload();await p.waitForTimeout(800);
+const T=await p.$$eval("#tabs [data-tab]",x=>x.map(e=>e.dataset.tab).filter(t=>t!=="scan"&&t!=="plus"));if(T.length<3)errs.push("Tabs fehlen");
+if(T.includes('profil')!==!ui)errs.push('Falsches Design bei sl-ui='+(ui||'leer'));
+for(const t of T){await p.click(`#tabs [data-tab="${t}"]`);await p.waitForTimeout(400)}}
 await p.evaluate(()=>{localStorage.removeItem('sl-auth-mode')});await p.reload();await p.waitForTimeout(800);
 const auth=await p.$('#af');if(!auth)errs.push('Login-Seite fehlt');
 const p2=await b.newPage();p2.on('pageerror',e=>errs.push('JS rechtliches: '+e.message));await p2.goto(URL_+'rechtliches.html');
