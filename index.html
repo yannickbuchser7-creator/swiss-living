@@ -230,6 +230,8 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .prog i.on{background:var(--red)}
 .sel{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;font-weight:600}
 #s-mehr>summary::-webkit-details-marker{display:none}
+#savebad{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:560px;margin:0 auto;z-index:60;background:var(--card);color:var(--ink);border:2px solid #c62828;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#savebad p{margin:6px 0 0;font-size:15px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:20;max-width:90%;text-align:center}
 .search{margin:12px 16px 0;display:block}
 .search input{width:100%;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
@@ -391,6 +393,12 @@ const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','D
 const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const fmtD=s=>{const d=parse(s);return `${d.getDate()}. ${MON[d.getMonth()]}${d.getMonth()===4?'':'.'} ${d.getFullYear()}`};
 const chf=n=>'CHF '+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
+/* Währung einer Rechnung: gespeichert (ccy) oder aus dem QR-Code. Nur drei Grossbuchstaben zulassen, der Wert kommt aus fremden Rechnungen. */
+const okCcy=c=>/^[A-Z]{3}$/.test(c||'')?c:'CHF';
+const bCcy=b=>okCcy(b.ccy||(b.qrRaw&&b.qrRaw.split(/\r?\n/)[19]));
+const bAmt=b=>chf(b.amt).replace('CHF',bCcy(b));
+/* Summe je Währung, z. B. «CHF 388.35 + EUR 199.95». Umgerechnet wird nichts, die App kennt keinen Kurs. */
+const bSum=L=>{const s={};L.forEach(b=>{const c=bCcy(b);s[c]=(s[c]||0)+(+b.amt||0)});const k=Object.keys(s).sort((a,b)=>a==='CHF'?-1:b==='CHF'?1:a<b?-1:1);return k.length?k.map(c=>chf(s[c]).replace('CHF',c)).join(' + '):chf(0)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rel=s=>{const n=days(s);if(n===0)return'heute';if(n===1)return'morgen';if(n===-1)return'gestern';return n>0?`in ${n} Tagen`:`vor ${-n} Tagen`};
 
@@ -465,7 +473,8 @@ const nextFrom=f=>{const t=today();let x=f(t.getFullYear());if(parse(x)<t)x=f(t.
 const REPS=[['','Einmalig'],['d','Täglich'],['wd','Werktags (Mo–Fr)'],['w','Jede Woche'],['2w','Alle 2 Wochen'],['m','Jeden Monat'],['y','Jedes Jahr']];
 const repLab=c=>{const x=parse(c.d),W=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];const l=c.rep==='w'?'jeden '+W[x.getDay()]:c.rep==='2w'?'alle 2 Wochen am '+W[x.getDay()]:c.rep==='m'?'jeden Monat am '+x.getDate()+'.':c.rep==='d'?'täglich':c.rep==='wd'?'werktags':c.rep==='y'?'jährlich':'';return l+(c.until?' bis '+fmtD(c.until):'')};
 function serOcc(c,all,ser){const st=parse(c.d),T=today(),from=new Date(T.getFullYear(),T.getMonth(),T.getDate()),to=new Date(T.getFullYear(),T.getMonth()+(ser?14:13),T.getDate()),end=c.until?parse(c.until):null,sk=c.skip||[],out=[];
- for(let i=0,k=0;k<800&&out.length<500;k++){let d;if(c.rep==='m'){const y=st.getFullYear(),mo=st.getMonth()+k,last=new Date(y,mo+1,0).getDate();d=new Date(y,mo,Math.min(st.getDate(),last))}else d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+k*(c.rep==='w'?7:c.rep==='2w'?14:1));
+ /* bei alten Serien nicht beim ersten Termin beginnen, sonst enden sie nach rund 800 Tagen */const k0=Math.max(0,c.rep==='m'?(from.getFullYear()-st.getFullYear())*12+from.getMonth()-st.getMonth()-1:Math.floor((from-st)/MS/(c.rep==='w'?7:c.rep==='2w'?14:1))-1);
+ for(let k=k0;k<k0+800&&out.length<500;k++){let d;if(c.rep==='m'){const y=st.getFullYear(),mo=st.getMonth()+k,last=new Date(y,mo+1,0).getDate();d=new Date(y,mo,Math.min(st.getDate(),last))}else d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+k*(c.rep==='w'?7:c.rep==='2w'?14:1));
   if(end&&d>end||d>to)break;if(c.rep==='wd'&&(d.getDay()===0||d.getDay()===6))continue;const s1=iso(d);if(sk.includes(s1)||d<from)continue;
   const id=c.id+'_'+s1;if(ser){out.push(s1);continue}if(S.done[id]){if(all)out.push(s1);continue}out.push(s1);break}
  return out}
@@ -534,15 +543,21 @@ async function thGC(){try{const used=new Set();for(let i=0;i<localStorage.length
 let S;
 try{S=stParse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.v)S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};
-let saveWarned=0;
-const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(userKey(),stJSON(S))}catch(e){if(!saveWarned){saveWarned=1;setTimeout(()=>toast('Speichern fehlgeschlagen: Der Speicher ist voll. Mach eine Sicherung und lösche alte Belege.'),50)}}if(S.push&&S.push.on)schedPush()};
+let saveBad=0;
+const save=()=>{S.savedAt=Date.now();let ok=true;try{localStorage.setItem(userKey(),stJSON(S))}catch(e){ok=false}saveState(ok);if(S.push&&S.push.on)schedPush();return ok};
+/* Speicher voll: gut sichtbarer Hinweis, der bleibt, bis das Speichern wieder klappt. Erfolgsmeldungen werden solange ersetzt (siehe toast). */
+function saveState(ok){let el=document.getElementById('savebad');if(ok){if(saveBad){saveBad=0;if(el)el.remove();setTimeout(()=>toast('Jetzt ist alles gespeichert'),0)}return}
+saveBad=Date.now();if(el)return;el=document.createElement('div');el.id='savebad';el.setAttribute('role','alert');
+el.innerHTML='<b>Nicht gespeichert: Der Speicher ist voll</b><p>Deine letzten Änderungen gehen verloren, wenn du die App jetzt schliesst. Mach eine Sicherung oder lösche alte Rechnungen und Dokumente.</p><div class="row-btns"><button class="btn alt" type="button" id="sb_try">Nochmals versuchen</button><button class="btn" type="button" id="sb_bk">Sicherung machen</button></div>';
+document.body.append(el);el.querySelector('#sb_try').onclick=()=>{if(!save())toast('Der Speicher ist immer noch voll')};el.querySelector('#sb_bk').onclick=()=>backupExport()}
+addEventListener('beforeunload',e=>{if(saveBad)e.preventDefault()});
 applyTheme();
 const app=document.getElementById('app'),tabs=document.getElementById('tabs'),layer=document.getElementById('layer');
 
-function toast(m,undo){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;if(undo){const u=document.createElement('button');u.type='button';u.textContent='Rückgängig';u.style.cssText='margin-left:12px;background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;padding:4px;cursor:pointer';u.onclick=()=>{t.remove();undo()};t.append(u)}document.body.append(t);setTimeout(()=>t.remove(),undo?5000:2400)}
+function toast(m,undo){if(saveBad&&Date.now()-saveBad<1500&&!/voll/.test(m)){m='Nicht gespeichert, der Speicher ist voll';undo=null}document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;if(undo){const u=document.createElement('button');u.type='button';u.textContent='Rückgängig';u.style.cssText='margin-left:12px;background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;padding:4px;cursor:pointer';u.onclick=()=>{t.remove();undo()};t.append(u)}document.body.append(t);setTimeout(()=>t.remove(),undo?5000:2400)}
 
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
-const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
+const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${bAmt(b)}<br><span class="pill ${c}">${l}</span></span></button>`};
 const mapsUrl=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a+(/\b(schweiz|suisse|svizzera|switzerland)\b/i.test(a)?'':', Schweiz'));
 const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?'<span class="pz"> · <span class="pill">angepasst</span></span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?'<span class="pz"> · <span class="pill g">geprüft</span></span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span>${f.next?'':`<button class="chk" role="checkbox" aria-checked="${d}" aria-label="${f.sav?'Als gespart buchen':'Erledigt'}" data-done="${esc(f.id)}">${d?IC.check:''}</button>`}</div>`};
 
@@ -623,7 +638,7 @@ const files=S.files||[];
 const mB=b=>!q||(b.who+' '+(b.what||'')+' '+b.cat).toLowerCase().includes(q);
 const mD=d=>!q||(d.title+' '+d.type+' '+d.cat+' '+(d.note||'')).toLowerCase().includes(q);
 let body='',sub='';
-if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.due?-1:1),P=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));sub=`${L.length} offen · ${chf(L.reduce((s,b)=>s+b.amt,0))}`;
+if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.due?-1:1),P=S.bills.filter(b=>b.paid&&mB(b)).sort((a,b)=>(b.paid<a.paid?-1:1));sub=`${L.length} offen · ${bSum(L)}`;
 const g={};P.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
 body=`<div class="row-btns" style="margin:0 0 12px"><button class="btn" id="nb_scan">Rechnung scannen</button><button class="btn alt" id="nb_man">Von Hand erfassen</button></div><p class="mhead" style="margin-top:0">Offen</p><div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>${P.length?`<h2 style="margin:26px 4px 4px">Bezahlt</h2>`+Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join(''):''}`}
 else if(f==='docs'){const V=docsView(q,mD);sub=V.sub;body=V.body}
@@ -645,17 +660,18 @@ const qi=app.querySelector('#q');qi.oninput=()=>{S.q=qi.value;const p=qi.selecti
 
 function openBill(id){
 const b=S.bills.find(x=>x.id===id);if(!b)return;const [l,c]=status(b);
-const sameWho=S.bills.filter(x=>x.who===b.who&&x.id!==b.id&&x.paid);
+const sameWho=S.bills.filter(x=>x.who===b.who&&x.id!==b.id&&x.paid&&bCcy(x)===bCcy(b));
 const prev=sameWho.length?sameWho[0]:null;
 const dev=prev&&Math.abs(prev.amt-b.amt)/prev.amt>0.05;
 sheet(`<div style="display:flex;gap:12px;align-items:center"><span class="ic">${IC[b.cat]||IC.bill}</span><div class="grow"><h2>${esc(b.who)}</h2><p class="s">${esc(b.what||'')}</p></div></div>
-<p style="font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.02em;font-weight:800;font-size:40px;margin:16px 0 4px">${chf(b.amt)}</p><span class="pill ${c}">${l}</span>${b.rec?' <span class="pill">wiederkehrend</span>':''}${b.tax?' <span class="pill">Steuer-Ordner</span>':''}
+<p style="font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.02em;font-weight:800;font-size:40px;margin:16px 0 4px">${bAmt(b)}</p><span class="pill ${c}">${l}</span>${b.rec?' <span class="pill">wiederkehrend</span>':''}${b.tax?' <span class="pill">Steuer-Ordner</span>':''}
 ${b.paid?'':'<button class="btn w" style="margin-top:14px;min-height:56px;font-size:17px" id="paynow">Jetzt bezahlen: Daten kopieren</button>'}
 ${b.mahnung?'<div class="warnbox">Das ist eine Mahnung. Bitte möglichst rasch bezahlen, damit keine weiteren Gebühren anfallen.</div>':''}
-${dev?`<div class="warnbox">Betrag weicht vom letzten Mal ab (${chf(prev.amt)}).</div>`:''}
+${dev?`<div class="warnbox">Betrag weicht vom letzten Mal ab (${bAmt(prev)}).</div>`:''}
 <div class="card" style="margin-top:14px"><dl class="kv"><dt>Fällig</dt><dd>${fmtD(b.due)} (${rel(b.due)})</dd>${b.paid?`<dt>Bezahlt</dt><dd>${fmtD(b.paid)}${b.via?' mit '+b.via:''}</dd>`:''}<dt>Zuständig</dt><dd>${esc((mem().find(m=>m.id===(b.who2||'me'))||mem()[0]).name)}</dd><dt>Kategorie</dt><dd>${b.cat}</dd><dt>IBAN</dt><dd>${esc(b.iban||'–')}</dd><dt>Referenz</dt><dd>${esc(b.ref||'–')}</dd></dl>${b.paid?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px">${[['IBAN',b.iban],['Referenz',b.ref],['Betrag',b.amt.toFixed(2)]].filter(x=>x[1]).map(([l,v])=>`<button class="btn alt" style="min-height:40px;padding:0 12px;font-size:14px" data-copy="${esc(v)}">${l} kopieren</button>`).join('')}</div>`}</div>
 ${b.paid?'':`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow"><span class="t">Erinnerung</span><br><span class="s">Mitteilung auf diesem Gerät</span></span><select class="sel" id="rem" style="width:auto;min-height:44px" aria-label="Erinnerung">${['3 Tage vorher','1 Tag vorher','Am Fälligkeitstag','Keine'].map(x=>`<option ${b.rem===x?'selected':''}>${x}</option>`).join('')}</select></div></div>`}
 ${mem().length>1&&!b.paid?`<div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Wer bezahlt?</span><select class="sel" id="asg" style="width:auto;min-height:44px" aria-label="Zuständig">${mem().filter(m=>m.role==='Verwalten').map(m=>`<option value="${m.id}" ${(b.who2||'me')===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>`:''}
+${bCcy(b)!=='CHF'?`<div class="card" style="margin-top:12px"><div class="field" style="border-bottom:0"><label for="bchf">Betrag in CHF fürs Budget</label><input id="bchf" inputmode="decimal" value="${b.chf>0?b.chf.toFixed(2):''}" placeholder="0.00"></div></div><p class="note" style="padding:6px 4px 0">Die Rechnung ist in ${bCcy(b)}. Im Budget zählt sie erst, wenn du hier einträgst, was dir die Bank in Franken belastet.</p>`:''}
 ${b.paid?proofCard(b):''}
 <div class="row-btns"><button class="btn alt" id="pdf">Beleg ansehen</button><button class="btn alt" id="tax">${b.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
 ${b.paid?'':'<button class="btn w" style="margin-top:12px" id="pay_e">Bezahlt</button>'}
@@ -663,6 +679,7 @@ ${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als 
 ${b.paid?'':'<p class="note" style="padding:10px 4px 0">Die App überweist kein Geld. Kopiere IBAN, Referenz und Betrag oder scanne die Rechnung direkt in TWINT bzw. im E-Banking und hake sie danach hier ab.</p>'}`);
 layer.querySelectorAll('[data-copy]').forEach(c=>c.onclick=()=>{navigator.clipboard?.writeText(c.dataset.copy.replace(/ /g,'')).then(()=>toast('Kopiert, im E-Banking einfügen'),()=>toast('Kopieren nicht möglich'))});
 const ag=layer.querySelector('#asg');if(ag)ag.onchange=()=>{b.who2=ag.value;save();toast('Zuständig: '+ag.selectedOptions[0].textContent)};
+const bc=layer.querySelector('#bchf');if(bc)bc.onchange=()=>{const v=parseFloat(bc.value.replace(/[^0-9.,]/g,'').replace(',','.'));if(v>0)b.chf=v;else delete b.chf;const ok=save();render();if(ok)toast(v>0?'Zählt im Budget mit '+chf(v):'Zählt nicht im Budget')};
 const r=layer.querySelector('#rem');if(r)r.onchange=()=>{b.rem=r.value;save();toast('Erinnerung: '+r.value)};
 layer.querySelector('#tax').onclick=()=>{b.tax=!b.tax;save();close();render();openBill(id)};
 const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefined:iso(today());b.via=undefined;save();close();render();toast(b.paid?'Als bezahlt markiert und archiviert':'Wieder offen')};
@@ -670,7 +687,7 @@ const pn=layer.querySelector('#paynow');if(pn)pn.onclick=()=>payBill(b);
 bindProof(b,()=>openBill(id));
 const markPaid=v=>{b.paid=iso(today());b.via=v;save();render();askProof(b)};
 const pe=layer.querySelector('#pay_e');if(pe)pe.onclick=()=>markPaid();
-layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${chf(b.amt)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);(b.proofs||[]).forEach(p=>idbDel(p.key));S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
+layer.querySelector('#rmb').onclick=()=>sheet(`<h2>Rechnung löschen?</h2><p style="margin:12px 0 18px">${esc(b.who)}, ${bAmt(b)}. Das kann nicht rückgängig gemacht werden.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=()=>{close();openBill(id)},layer.querySelector('#yes').onclick=()=>{if(b.fileKey)idbDel(b.fileKey);(b.proofs||[]).forEach(p=>idbDel(p.key));S.bills=S.bills.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')});
 layer.querySelector('#pdf').onclick=()=>{if(b.fileKey||b.asset){showFile(b);return}if(b.asset||b.thumb){const u=b.asset?'/_blob/'+encodeURIComponent(b.asset):b.thumb;sheet(`<h2 style="margin-bottom:12px">Beleg</h2>${b.assetType==='pdf'?`<a class="btn w" href="${u}" target="_blank" rel="noopener">PDF öffnen</a>`:`<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px;border:1px solid var(--line)">`}<button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)};return}sheet(`<h2 style="margin-bottom:12px">Beleg</h2><div class="invoice"><b style="font-size:15px">${esc(b.who)}</b><br>Musterstrasse 1, 4303 Kaiseraugst<br><br><b>Rechnung</b><br>${esc(b.what)}<br>Datum: ${fmtD(plus(days(b.due)-30))}<br><br><div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px"><span>Total</span><b>${chf(b.amt)}</b></div>
 <div class="slip"><div class="qrc"></div><div style="font-size:12px"><b>Konto / Zahlbar an</b><br>${b.iban}<br>${esc(b.who)}<br><b>Referenz</b><br>${b.ref}<br><b>Betrag</b><br>${chf(b.amt)}</div></div></div><p class="note" style="padding:10px 4px 0">Beispielrechnung, kein echter Beleg.</p><button class="btn alt w" style="margin-top:12px" id="bk">Zurück</button>`);layer.querySelector('#bk').onclick=()=>{close();openBill(id)}};
 }
@@ -715,8 +732,8 @@ layer.querySelector('#prf').onchange=async e=>{const n=await addProofs(b,[...e.t
 }
 async function payBill(b){
 const iban=(b.iban||'').replace(/\s/g,''),ref=(b.ref||'').replace(/\s/g,''),amt=b.amt.toFixed(2);
-const F=[['Empfänger',b.who,b.who],['IBAN',b.iban,iban],['Betrag CHF',chf(b.amt).replace('CHF ',''),amt],['Referenz',b.ref,ref],['Mitteilung',b.msg||'',b.msg||'']].filter(x=>x[2]);
-const all=[`Empfänger: ${b.who}`,iban&&`IBAN: ${iban}`,`Betrag: CHF ${amt}`,ref&&`Referenz: ${ref}`,b.msg&&`Mitteilung: ${b.msg}`].filter(Boolean).join('\n');
+const F=[['Empfänger',b.who,b.who],['IBAN',b.iban,iban],['Betrag '+bCcy(b),chf(b.amt).replace('CHF ',''),amt],['Referenz',b.ref,ref],['Mitteilung',b.msg||'',b.msg||'']].filter(x=>x[2]);
+const all=[`Empfänger: ${b.who}`,iban&&`IBAN: ${iban}`,`Betrag: ${bCcy(b)} ${amt}`,ref&&`Referenz: ${ref}`,b.msg&&`Mitteilung: ${b.msg}`].filter(Boolean).join('\n');
 const canFile=!!(b.qrRaw||b.fileKey),bank=S.bankUrl||'';
 sheet(`<h2>Jetzt bezahlen</h2><p class="s" style="margin:6px 0 14px">Wähle den schnellsten Weg. Die App selbst überweist kein Geld, die Zahlung bestätigst du in deiner Bank- oder TWINT-App.</p>
 <div class="card list">
@@ -765,7 +782,7 @@ const DCATS=['Wohnen','Versicherung','Gesundheit','Arbeit','Steuern','Vorsorge',
 const FLAB=['Läuft ab am','Kündigen bis','Garantie bis','Frist bis','Termin am'];
 /* Belege im Gerätespeicher (IndexedDB) */
 const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('swissliving',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
-const idbDo=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('files',mode);const st=tx.objectStore('files');const rq=fn(st);tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=()=>no(tx.error)})};
+const idbDo=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('files',mode);const st=tx.objectStore('files');const rq=fn(st);tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=tx.onabort=()=>no(tx.error||new Error('Speichern nicht möglich'))})};
 const idbPut=(k,v)=>idbDo('readwrite',s=>s.put(v,k));
 const idbGet=k=>idbDo('readonly',s=>s.get(k));
 const idbDel=k=>idbDo('readwrite',s=>s.delete(k)).catch(()=>{});
@@ -931,7 +948,7 @@ const title=v('d_title')||v('d_type');let cat=v('d_cat');if(cat==='__new')cat='S
 const rec={title,type:v('d_type'),cat,date:v('d_date'),fristLabel:v('d_fl'),frist:v('d_fr'),note:v('d_note'),tax:q('#d_tax').checked};
 S.files=S.files||[];
 if(ed){const d=S.files.find(x=>x.id===ed);Object.assign(d,rec)}else S.files.push({id:'d'+Date.now(),...rec,fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null});
-S.folder=cat;S.presetCat=null;SC=null;S.tab='bills';S.bf='docs';save();render();window.scrollTo(0,0);toast('Dokument gespeichert')};
+const noFile=SC.fileErr;S.folder=cat;S.presetCat=null;SC=null;S.tab='bills';S.bf='docs';save();render();window.scrollTo(0,0);toast(noFile?'Dokument gespeichert, aber ohne Datei: Der Speicher ist voll':'Dokument gespeichert')};
 }
 
 /* ---------- Texterkennung und Dokumenterkennung (auf dem Gerät) ---------- */
@@ -1139,7 +1156,7 @@ const R={fields:{},src:{}},step=o.step||(()=>{});
 const cs=await fileToCanvases(f);step(0,'ok');
 let qr=null;try{await loadJS(LIB.qr);const t=findQR(cs);qr=t&&parseSPC(t);if(qr)R.qrRaw=t}catch(e){}
 step(1,qr?'ok':'none');
-if(qr){const F=R.fields,S_=R.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])S_[k]='qr';if(qr.msg)S_.what='qr'}
+if(qr){const F=R.fields,S_=R.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;F.ccy=okCcy(qr.ccy);if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])S_[k]='qr';if(qr.msg)S_.what='qr'}
 step(2,'run');
 const blob=await smallJpeg(cs[0]);R.blob=blob;
 if(o.pages)R.pages=cs.length>1?await Promise.all(cs.map(c=>smallJpeg(c))):[blob];
@@ -1155,10 +1172,10 @@ step(2,A?'ok':'none');
 step(3,'run');
 const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
 R.fileKey='f'+Date.now()+Math.random().toString(36).slice(2,6);R.fileType=isPdf?'pdf':'img';
-try{await idbPut(R.fileKey,isPdf?f:blob)}catch(e){R.fileKey=null}
+try{await idbPut(R.fileKey,isPdf?f:blob)}catch(e){R.fileKey=null;R.fileErr=1}
 try{R.thumb=region(cs[0],0,0,cs[0].width,cs[0].height,320).toDataURL('image/jpeg',.7)}catch(e){}
 R.isBill=!!(qr||(A&&A.type==='Rechnung'&&A.score>=3));
-step(3,'ok');
+step(3,R.fileErr?'none':'ok');if(R.fileErr)toast('Der Beleg konnte nicht abgelegt werden, der Speicher ist voll');
 return R;
 }
 async function runScan(f,so={}){
@@ -1224,13 +1241,13 @@ async function mbPump(){if(!MB||MB.busy)return;MB.busy=true;const M=MB;let it;
 while(MB===M&&(it=M.items.find(x=>x.st==='wait'))){it.st='run';it.p=0;mbUpd(it);
 try{const R=await scanCore(it.file,{pages:true,scanner:it.scanner,ocr:p=>{it.p=p;const e=document.getElementById('mbp_'+it.id);if(e)e.textContent=p+' %'}});
 if(MB!==M||!M.items.includes(it)){if(R.fileKey)idbDel(R.fileKey);continue}
-const A=R.ana,F=R.fields;Object.assign(it,{st:'ok',thumb:R.thumb,fileKey:R.fileKey,fileType:R.fileType,pages:R.pages,qrRaw:R.qrRaw||null,ana:A,
-type:R.isBill?'Rechnung':(A?A.type:'Brief & Sonstiges'),who:F.who||(A&&A.issuer)||'',amt:F.amt||(A&&A.amt?A.amt.toFixed(2):''),due:F.due||(A&&A.due)||'',iban:F.iban||(A&&A.iban)||'',ref:F.ref||'',what:F.what||'',billCat:CATS.includes(F.cat)?F.cat:A&&CATS.includes(A.cat)?A.cat:'Abgaben',tax:!!(F.tax||(A&&A.tax)),mahnung:!!(F.mahnung||(A&&A.mahnung))});
+const A=R.ana,F=R.fields;Object.assign(it,{st:'ok',thumb:R.thumb,fileKey:R.fileKey,fileErr:R.fileErr,fileType:R.fileType,pages:R.pages,qrRaw:R.qrRaw||null,ana:A,
+type:R.isBill?'Rechnung':(A?A.type:'Brief & Sonstiges'),who:F.who||(A&&A.issuer)||'',amt:F.amt||(A&&A.amt?A.amt.toFixed(2):''),due:F.due||(A&&A.due)||'',iban:F.iban||(A&&A.iban)||'',ref:F.ref||'',ccy:okCcy(F.ccy),what:F.what||'',billCat:CATS.includes(F.cat)?F.cat:A&&CATS.includes(A.cat)?A.cat:'Abgaben',tax:!!(F.tax||(A&&A.tax)),mahnung:!!(F.mahnung||(A&&A.mahnung))});
 it.title=A?[A.issuer,A.type==='Brief & Sonstiges'?'':A.type].filter(Boolean).join(' – '):'';
 }catch(e){it.st='err';it.err=e.message||String(e)}
 delete it.file;mbUpd(it)}
 if(MB===M)M.busy=false;}
-function mbLabel(it){if(it.st!=='ok')return '';if(it.type==='Rechnung')return [it.qrRaw?'QR-Rechnung erkannt':'Rechnung',it.who,it.amt?'CHF '+it.amt:''].filter(Boolean).join(' · ');return [it.type,it.ana&&it.ana.issuer].filter(Boolean).join(' · ')}
+function mbLabel(it){if(it.st!=='ok')return '';if(it.type==='Rechnung')return [it.qrRaw?'QR-Rechnung erkannt':'Rechnung',it.who,it.amt?okCcy(it.ccy)+' '+it.amt:''].filter(Boolean).join(' · ');return [it.type,it.ana&&it.ana.issuer].filter(Boolean).join(' · ')}
 function mbCard(it,i){
 const prev=i>0,join=prev&&it.join,head=join?mbHead(i):null;
 const th=it.thumb?`<img src="${it.thumb}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none;border:1px solid var(--line)">`:`<span class="ic" style="width:56px;height:56px;flex:none">${IC.scan}</span>`;
@@ -1242,7 +1259,7 @@ return `<div class="card" id="mb_${it.id}" data-mb="${it.id}" style="margin-top:
 ${prev?`<label style="display:flex;gap:10px;align-items:center;padding:10px 2px 0;font-weight:600;font-size:15px"><input type="checkbox" data-f="join" ${join?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Gehört zum Dokument davor</label>`:''}
 ${!join&&it.st==='ok'?`<select class="sel" data-f="type" aria-label="Was ist das?" style="margin-top:10px">${[...new Set([...allTypes(),it.type])].map(t=>`<option ${t===it.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
 ${it.type==='Rechnung'?`<div class="card" style="margin-top:10px;box-shadow:none"><div class="field"><label>Von${missing('who')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="who" value="${esc(it.who||'')}" autocomplete="off"></div>
-<div style="display:grid;grid-template-columns:1fr 1fr"><div class="field" style="border-bottom:0"><label>CHF${missing('amt')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="amt" inputmode="decimal" value="${esc(it.amt||'')}"></div><div class="field" style="border-bottom:0"><label>Fällig${missing('due')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="due" type="date" value="${esc(it.due||'')}"></div></div></div>`:''}`:''}
+<div style="display:grid;grid-template-columns:1fr 1fr"><div class="field" style="border-bottom:0"><label>${okCcy(it.ccy)}${missing('amt')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="amt" inputmode="decimal" value="${esc(it.amt||'')}"></div><div class="field" style="border-bottom:0"><label>Fällig${missing('due')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="due" type="date" value="${esc(it.due||'')}"></div></div></div>`:''}`:''}
 </div>`}
 function mbHead(i){const L=MB.items;while(i>0&&L[i].join)i--;return i}
 function mbGroups(){const G=[];MB.items.forEach((it,i)=>{if(i>0&&it.join&&G.length)G[G.length-1].push(it);else G.push([it])});return G}
@@ -1285,10 +1302,10 @@ let nb=0,nd=0;const t0=Date.now();
 for(const [gi,g] of G.entries()){const h=g[0];let fileKey=h.fileKey,fileType=h.fileType,thumb=h.thumb;
 if(g.length>1){try{const m=await mbMerge(g.flatMap(x=>x.pages||[]));fileKey='f'+Date.now()+'m'+gi;await idbPut(fileKey,m.blob);fileType='img';thumb=m.thumb;g.forEach(x=>x.fileKey&&idbDel(x.fileKey))}catch(e){toast('Zusammenfügen nicht möglich: '+(e.message||e));btn.disabled=false;return}}
 const qrRaw=(g.find(x=>x.qrRaw)||{}).qrRaw||null;
-if(h.type==='Rechnung'){S.bills.push({id:'n'+t0+'_'+gi,who:h.who.trim(),what:h.what||'',cat:h.billCat,amt:parseFloat(String(h.amt).replace(/[^0-9.,]/g,'').replace(',','.')),due:h.due,iban:h.iban||'',ref:h.ref||'',tax:h.tax,mahnung:h.mahnung,rem:S.defRem||'3 Tage vorher',fileKey,fileType,thumb,qrRaw,msg:(qrRaw&&parseSPC(qrRaw)||{}).msg||'',real:true});nb++}
+if(h.type==='Rechnung'){S.bills.push({id:'n'+t0+'_'+gi,who:h.who.trim(),what:h.what||'',cat:h.billCat,amt:parseFloat(String(h.amt).replace(/[^0-9.,]/g,'').replace(',','.')),ccy:okCcy(h.ccy),due:h.due,iban:h.iban||'',ref:h.ref||'',tax:h.tax,mahnung:h.mahnung,rem:S.defRem||'3 Tage vorher',fileKey,fileType,thumb,qrRaw,msg:(qrRaw&&parseSPC(qrRaw)||{}).msg||'',real:true});nb++}
 else{const A=h.ana||{};S.files=S.files||[];S.files.push({id:'d'+t0+'_'+gi,title:h.title||h.type,type:h.type,cat:mbFolder(h.type),date:A.docDate||iso(today()),fristLabel:A.fristLabel||'',frist:A.frist||'',note:g.length>1?g.length+' Seiten':'',tax:h.tax,fileKey,fileType,thumb});nd++}}
-mbErrDrop();MB=null;S.tab='bills';S.bf=nd&&!nb?'docs':'offen';S.folder=null;save();render();window.scrollTo(0,0);
-toast([nb?nb+(nb===1?' Rechnung':' Rechnungen'):'',nd?nd+(nd===1?' Dokument':' Dokumente'):''].filter(Boolean).join(' und ')+' gespeichert')}
+const noFile=G.some(g=>!g[0].fileKey&&g.length===1);mbErrDrop();MB=null;S.tab='bills';S.bf=nd&&!nb?'docs':'offen';S.folder=null;save();render();window.scrollTo(0,0);
+toast([nb?nb+(nb===1?' Rechnung':' Rechnungen'):'',nd?nd+(nd===1?' Dokument':' Dokumente'):''].filter(Boolean).join(' und ')+' gespeichert'+(noFile?', aber nicht alle Dateien: Der Speicher ist voll':''))}
 function mbErrDrop(){MB.items.filter(x=>x.st==='err'&&x.fileKey).forEach(x=>idbDel(x.fileKey))}
 function scan(){
 if(!SC&&MB){mbView();return}
@@ -1327,7 +1344,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">$
 ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field${W_.who?' unsure':''}"><label for="c_who">Rechnungssteller ${tag('who')}</label><input id="c_who" value="${esc(F.who||'')}" autocomplete="off"></div>
-<div class="field${W_.amt?' unsure':''}"><label for="c_amt">Betrag CHF ${tag('amt')}</label><input id="c_amt" inputmode="decimal" value="${esc(F.amt||'')}"></div>
+<div class="field${W_.amt?' unsure':''}"><label for="c_amt">Betrag ${tag('amt')}</label><div style="display:flex;gap:8px;align-items:center"><select id="c_ccy" aria-label="Währung" style="width:auto;flex:none">${[...new Set(['CHF','EUR',bCcy({ccy:F.ccy,qrRaw:SC.qrRaw})])].map(c=>`<option ${c===bCcy({ccy:F.ccy,qrRaw:SC.qrRaw})?'selected':''}>${c}</option>`).join('')}</select><input id="c_amt" inputmode="decimal" value="${esc(F.amt||'')}" style="flex:1;min-width:0"></div></div>
 <div class="field${W_.due?' unsure':''}"><label for="c_due">Fällig am ${tag('due')}</label><input id="c_due" type="date" value="${esc(F.due||'')}"></div>
 <div class="field"><label for="c_what">Art ${tag('what')}</label><input id="c_what" value="${esc(F.what||'')}"></div>
 <div class="field"><label for="c_cat">Kategorie ${tag('cat')}</label><select id="c_cat">${CATS.map(c=>`<option ${c===(F.cat||'Wohnen')?'selected':''}>${c}</option>`).join('')}</select></div>
@@ -1342,9 +1359,9 @@ app.querySelector('#again').onclick=()=>{if(SC.fromDoc){SC=null;render();return}
 app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
 const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
 if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
-S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,qrRaw:SC.qrRaw||null,msg:(SC.qrRaw&&parseSPC(SC.qrRaw)||{}).msg||'',real:true});
+S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,ccy:okCcy(v('c_ccy')),due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,qrRaw:SC.qrRaw||null,msg:(SC.qrRaw&&parseSPC(SC.qrRaw)||{}).msg||'',real:true});
 if(SC.fromDoc)S.files=(S.files||[]).filter(x=>x.id!==SC.fromDoc);
-SC=null;S.tab='bills';S.bf='offen';save();render();toast('Rechnung gespeichert')};
+const noFile=SC.fileErr;SC=null;S.tab='bills';S.bf='offen';save();render();toast(noFile?'Rechnung gespeichert, aber ohne Beleg: Der Speicher ist voll':'Rechnung gespeichert')};
 }
 
 /* ---------- Fristen ---------- */
@@ -1638,7 +1655,7 @@ function swipeX(el,cb){let p=null;
  el.addEventListener('touchcancel',()=>{p=null},{capture:true});
  el.addEventListener('touchend',e=>{const a=p;p=null;if(!a||dragOn||Date.now()-a.t>800)return;const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.8)return;if(e.cancelable)e.preventDefault();cb(dx<0?1:-1)},{capture:true})}
 function daySheet(k){const x=parse(k),n=days(k),WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],H=72;
- const A=(fDayMap[k]||[]).slice(),T=A.filter(f=>!f.bill&&tmM(f.zt)!=null),G=A.filter(f=>!T.includes(f)),nb=A.filter(f=>f.bill).length,nf=A.length-nb,sum=A.filter(f=>f.bill).reduce((a,f)=>a+(+f.bill.amt||0),0);
+ const A=(fDayMap[k]||[]).slice(),T=A.filter(f=>!f.bill&&tmM(f.zt)!=null),G=A.filter(f=>!T.includes(f)),nb=A.filter(f=>f.bill).length,nf=A.length-nb,sum=bSum(A.filter(f=>f.bill).map(f=>f.bill));
  /* Zeiten und Spalten bei Überschneidung */
  const E=T.map(f=>{const s=tmM(f.zt),e1=tmM(f.ze),e0=e1===1439?1440:e1;return{f,s,e:e0!=null&&e0>s?e0:Math.min(1440,s+60),c:(S.custom||[]).find(c=>c.id===f.cid)}}).sort((a,b)=>a.s-b.s||b.e-a.e);
  let grp=[],gEnd=-1;const flush=()=>{const cols=[];grp.forEach(ev=>{let i=cols.findIndex(e=>e<=ev.s);if(i<0){i=cols.length;cols.push(0)}cols[i]=ev.e;ev.col=i});grp.forEach(ev=>ev.n=cols.length);grp=[]};
@@ -1650,7 +1667,7 @@ function daySheet(k){const x=parse(k),n=days(k),WD=['Sonntag','Montag','Dienstag
 .tl-ev{position:absolute;box-sizing:border-box;border-radius:10px;padding:3px 8px 6px;background:color-mix(in srgb,var(--c) 18%,var(--card));border-left:4px solid var(--c);overflow:hidden;font-size:13px;line-height:1.25;cursor:pointer;z-index:2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column}.tl-ev b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-ev span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-ev.drag{box-shadow:0 8px 24px #0004;z-index:4;opacity:.95}.tl-rs{position:absolute;left:0;right:0;bottom:0;height:16px;cursor:ns-resize;touch-action:none}.tl-rs:after{content:'';position:absolute;left:50%;bottom:4px;width:28px;height:4px;margin-left:-14px;border-radius:2px;background:var(--c);opacity:.7}
 .tl,.tl-g{touch-action:pan-y}.tl-ev.new{--c:light-dark(#2563eb,#60a5fa);left:44px;right:4px;z-index:5;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,var(--card));touch-action:none;cursor:grab}.tl-ev.new b{color:var(--c)}.tl-ev.new .tl-tm{font-size:13px;font-weight:700;color:inherit}.tl-ev.new .tl-rs{height:20px}
 .tl-w{position:relative}.tl-tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;padding:8px 16px;border-radius:99px;background:light-dark(#10292d,#f1f5f6);color:light-dark(#fff,#10292d);font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px #0004}.tl-tip[hidden]{display:none}</style>
- <div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-dd="${iso(pv)}" aria-label="Vortag" style="min-height:40px;width:40px;padding:0;font-size:22px">‹</button><div class="grow" style="text-align:center"><h2 style="margin:0">${n===0?'Heute':n===1?'Morgen':n===-1?'Gestern':WD[x.getDay()]}</h2><p class="s" style="margin:2px 0 0">${n===0||n===1||n===-1?WD[x.getDay()]+', ':''}${x.getDate()}. ${MONL[x.getMonth()]} ${x.getFullYear()}${A.length?' · '+[nf?nf+(nf===1?' Eintrag':' Einträge'):'',nb?nb+(nb===1?' Rechnung':' Rechnungen')+' '+chf(sum):''].filter(Boolean).join(' · '):''}</p></div>${n?`<button class="btn ghost" data-dd="${iso(today())}" style="min-height:36px;padding:0 12px;font-size:13px;flex:none">Heute</button>`:''}<button class="btn ghost" data-dd="${iso(nx)}" aria-label="Nächster Tag" style="min-height:40px;width:40px;padding:0;font-size:22px">›</button></div>
+ <div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-dd="${iso(pv)}" aria-label="Vortag" style="min-height:40px;width:40px;padding:0;font-size:22px">‹</button><div class="grow" style="text-align:center"><h2 style="margin:0">${n===0?'Heute':n===1?'Morgen':n===-1?'Gestern':WD[x.getDay()]}</h2><p class="s" style="margin:2px 0 0">${n===0||n===1||n===-1?WD[x.getDay()]+', ':''}${x.getDate()}. ${MONL[x.getMonth()]} ${x.getFullYear()}${A.length?' · '+[nf?nf+(nf===1?' Eintrag':' Einträge'):'',nb?nb+(nb===1?' Rechnung':' Rechnungen')+' '+sum:''].filter(Boolean).join(' · '):''}</p></div>${n?`<button class="btn ghost" data-dd="${iso(today())}" style="min-height:36px;padding:0 12px;font-size:13px;flex:none">Heute</button>`:''}<button class="btn ghost" data-dd="${iso(nx)}" aria-label="Nächster Tag" style="min-height:40px;width:40px;padding:0;font-size:22px">›</button></div>
  ${G.length?`<p class="mhead" style="margin-top:12px">Ganzer Tag</p><div class="card list">${G.map(f=>f.bill?billRow(f.bill):fristRow(f)).join('')}</div>`:''}
  <div class="tl-w"><div class="tl-tip" id="tltip" hidden></div><div class="tl" id="tl"><div class="tl-g" id="tlg">${Array.from({length:24},(_,h)=>`<div class="tl-h" style="top:${h*H}px">${h?`<span>${String(h).padStart(2,'0')}:00</span>`:''}</div>`).join('')}${nowM>=0?`<div class="tl-now" style="top:${nowM/60*H}px"></div>`:''}${E.map(blk).join('')}</div></div></div>
  <p class="s" style="margin:8px 4px 0;font-size:12px">Tippe auf eine freie Zeit, um sie zu wählen. Halte einen Termin gedrückt, um ihn zu verschieben, oder ziehe unten am Balken. Wische für den nächsten Tag.</p>
@@ -1788,7 +1805,7 @@ const L=(S.tx||[]).filter(t=>occurs(t,m)).map(t=>({...t,day:t.rep&&t.rep!=='none
 L.filter(x=>x.m13&&x.kind==='in').forEach(x=>{const mo=+m.slice(5),st=+(x.m13m||12),r=x.m13r||'y',k={y:12,h:6,q:3,m:1}[r]||12;if(((mo-st)%k+k)%k===0)L.push({...x,amt:Math.round(x.amt*k/12*100)/100,cat:'13. Monatslohn',note:'13. Monatslohn'+(r==='y'?'':' (Anteil)')})});
 /* hat dieser Monat echte Beträge aus dem Bankauszug, zählen eigene wiederkehrende Einträge derselben Kategorie nicht doppelt */
 {const bk=new Set(L.filter(x=>String(x.id).startsWith('bk')).map(x=>x.kind+'|'+x.cat));if(bk.size)for(let i=L.length-1;i>=0;i--){const x=L[i];if(!String(x.id).startsWith('bk')&&x.rep&&x.rep!=='none'&&bk.has(x.kind+'|'+x.cat))L.splice(i,1)}}
-if(S.billsInBudget!==false)S.bills.filter(b=>ym(b.paid||b.due)===m).forEach(b=>L.push({id:'bill_'+b.id,kind:'out',amt:b.amt,cat:billBudgetCat(b),day:b.paid||b.due,note:b.who,src:'bill',open:!b.paid}));
+if(S.billsInBudget!==false)S.bills.filter(b=>ym(b.paid||b.due)===m&&(bCcy(b)==='CHF'||b.chf>0)).forEach(b=>L.push({id:'bill_'+b.id,kind:'out',amt:bCcy(b)==='CHF'?b.amt:b.chf,cat:billBudgetCat(b),day:b.paid||b.due,note:b.who,src:'bill',open:!b.paid}));
 return L.sort((a,b)=>a.day<b.day?1:-1);
 }
 const sumK=(L,k)=>L.filter(x=>x.kind===k).reduce((s,x)=>s+x.amt,0);
@@ -2386,8 +2403,29 @@ ph.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eige
 pa.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',acc:pa.value,light:0};applyTheme();save()};
 ph.onchange=pa.onchange=()=>render();
 q('#nmedit').onclick=()=>nameSheet();app.querySelectorAll('input[name=asr]').forEach(r=>r.onchange=()=>{S.asr=r.value==='vosk'?'vosk':'';WFAIL=0;save();toast(r.value==='vosk'?'Schnelle Erkennung eingestellt':'Genaue Erkennung eingestellt');if(r.value!=='vosk')whisperW().catch(()=>{})});{const vc=q('#vfix_clr');if(vc)vc.onclick=()=>{S.vfix={};save();render();toast('Gelernte Wörter vergessen')}}q('#pers_add').onclick=()=>persSheet();{const vb=q('#pers_vcf'),vf=q('#pers_vf');if(vb)vb.onclick=()=>vf.click();if(vf)vf.onchange=async()=>{const f=vf.files[0];vf.value='';if(!f)return;let L=[];try{L=vcfParse(await f.text())}catch(e){}if(!L.length){toast('Keine Kontakte in der Datei gefunden');return}vcfPick(L)}}{const pc=q('#pers_ct');if(pc)pc.onclick=async()=>{const n=await pickContacts(true);if(n){render();toast(n+(n===1?' Person':' Personen')+' übernommen')}}}app.querySelectorAll('[data-pers]').forEach(b=>b.onclick=()=>persSheet((S.people||[]).find(x=>x.id===b.dataset.pers)));const nh=q('#nmhint');if(nh)nh.onclick=()=>nameSheet();q('#edit').onclick=()=>{S.draft={...o};S.step=1;S.onb=null;save();render()};
-q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Belege und Einstellungen auf diesem Gerät werden gelöscht. Exportiere vorher eine Sicherung, wenn du sie behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=()=>{try{localStorage.removeItem(userKey())}catch(e){}S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};applyTheme();close();render()});
+q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Dokumente, Belege, Erinnerungen und Einstellungen auf diesem Gerät werden gelöscht${USER?', auch was du ohne Konto erfasst hast':''}. Dropbox wird getrennt, Sicherungen in deiner Dropbox bleiben.${otherStates().length?' Daten anderer Konten auf diesem Gerät bleiben.':''} Exportiere vorher eine Sicherung, wenn du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{busyDel();const ok=await wipeDevice();close();render();toast(ok?'Alle Daten gelöscht':'Nicht alles konnte gelöscht werden. Bitte nochmals versuchen.')});
 }
+
+/* ---------- Alles auf diesem Gerät löschen ---------- */
+const busyDel=()=>layer.querySelectorAll('.row-btns button').forEach(b=>{b.disabled=true;if(b.id==='yes')b.textContent='Wird gelöscht …'});
+/* gespeicherte Daten anderer Konten auf diesem Gerät */
+function otherStates(){const L=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(KEY+':')&&k!==userKey())L.push(k)}return L}
+async function pushWipe(){clearTimeout(pushT);try{
+if(NATIVE){const LN=capP('LocalNotifications'),p=LN&&await LN.getPending();if(p&&p.notifications&&p.notifications.length)await LN.cancel({notifications:p.notifications.map(n=>({id:n.id}))});return}
+const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(),sub=reg&&reg.pushManager&&await reg.pushManager.getSubscription();if(!sub)return;
+const c=await sbInit();if(c)await Promise.race([c.rpc('push_unsub',{p_endpoint:sub.endpoint}),new Promise(r=>setTimeout(r,4000))]);await sub.unsubscribe()}catch(e){}}
+/* Android: Kopien, die beim Teilen oder Sichern im Zwischenspeicher entstanden sind */
+async function cacheWipe(){if(!NATIVE)return;const FS=capP('Filesystem');if(!FS)return;try{await FS.rmdir({path:'geteilt',directory:'CACHE',recursive:true})}catch(e){}
+try{const r=await FS.readdir({path:'',directory:'CACHE'});for(const f of r.files||[])if(f.type==='file')await FS.deleteFile({path:f.name,directory:'CACHE'}).catch(()=>{})}catch(e){}}
+/* Löscht alles vom aktuellen Konto (oder der Nutzung ohne Konto): Zustand, Belege, Nachweise, Vorschaubilder, Erinnerungen, Dropbox-Zugang. Gibt true zurück, wenn wirklich nichts mehr da ist. */
+async function wipeDevice(){const keep=otherStates(),t=dbxTok(),sk=dbxSK(),gone=[userKey(),KEY,sk,sk+'-pw','sl-dbx-guest','sl-dbx-guest-pw','sl-guest-taken','sl-new-name'];
+S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};SC=null;MB=null;BANK=null;TH.clear();THOK.clear();THP.length=0;
+if(t&&t.at)fetch('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{Authorization:'Bearer '+t.at}}).catch(()=>{});
+await pushWipe();gone.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});if(saveBad)saveState(true);
+const used=new Set();let sure=true;keep.forEach(k=>{try{const x=localStorage.getItem(k)||'';fileKeys(JSON.parse(x)).forEach(f=>used.add(f));for(const m of x.matchAll(/"(?:thumb|_th)":"th:([0-9a-z]+)"/g))used.add('th_'+m[1])}catch(e){sure=false}});
+let ok=sure;try{if(sure){if(!used.size)await idbDo('readwrite',s=>s.clear());else for(const k of await idbDo('readonly',s=>s.getAllKeys()))if(!used.has(k))await idbDel(k);
+ok=(await idbDo('readonly',s=>s.getAllKeys())).every(k=>used.has(k))}}catch(e){ok=false}
+await cacheWipe();applyTheme();return ok&&gone.every(k=>localStorage.getItem(k)===null)}
 
 /* ---------- Sicherung mit Dateien ---------- */
 function fileKeys(D){const K=new Set();(D.bills||[]).forEach(b=>{if(b.fileKey)K.add(b.fileKey);(b.proofs||[]).forEach(p=>K.add(p.key))});(D.files||[]).forEach(d=>{if(d.fileKey)K.add(d.fileKey)});return[...K]}
@@ -2902,7 +2940,7 @@ const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
 const ev=[];
 const add=(uid,d,title,desc,loc,zt,ze)=>ev.push(['BEGIN:VEVENT','UID:'+uid+'@swissliving','DTSTAMP:'+stamp,...(zt?['DTSTART:'+ymd(d)+'T'+zt.replace(':','')+'00',ze&&ze>zt?'DTEND:'+ymd(d)+'T'+ze.replace(':','')+'00':'DURATION:PT1H']:['DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+next(d)]),'SUMMARY:'+e(title),'DESCRIPTION:'+e(desc),...(loc?['LOCATION:'+e(loc)]:[]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(title),'TRIGGER:'+off,'END:VALARM','END:VEVENT'].join('\r\n'));
 if(sel.f)fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0).forEach(f=>add('f-'+f.id+'-'+f.d,f.d,f.t,(f.n||'')+(f.wer?'\nMit: '+f.wer:''),f.ort,f.zt,f.ze));
-if(sel.b)S.bills.filter(b=>!b.paid).forEach(b=>add('b-'+b.id,b.due,'Rechnung fällig: '+b.who+' '+chf(b.amt),(b.what||'')+(b.iban?'\nIBAN '+b.iban:'')+(b.ref?'\nReferenz '+b.ref:'')));
+if(sel.b)S.bills.filter(b=>!b.paid).forEach(b=>add('b-'+b.id,b.due,'Rechnung fällig: '+b.who+' '+bAmt(b),(b.what||'')+(b.iban?'\nIBAN '+b.iban:'')+(b.ref?'\nReferenz '+b.ref:'')));
 if(!ev.length){toast('Keine Termine zum Exportieren');return}
 const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Organisierd//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Organisierd',...ev,'END:VCALENDAR'].join('\r\n');
 dl(new Blob([txt],{type:'text/calendar'}),'organisierd-termine.ics');toast(ev.length+' Termine exportiert');
@@ -2927,15 +2965,21 @@ if(isIOS()&&!standalone())return 'Auf dem iPhone: Zuerst im Safari «Teilen › 
 if(!pushSupported())return 'Dieser Browser unterstützt keine Push-Mitteilungen.';
 return 'Mitteilungen vor Fristen und Rechnungen, auch wenn die App geschlossen ist. Gratis.'}
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
-function pushPlan(){const P=[],now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
+function pushPlan(max=280){let P=[];const now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
-S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:chf(b.amt)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:chf(b.amt)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
+S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:bAmt(b)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:bAmt(b)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
 /* Sparziele: jede Monatsrate der nächsten 12 Monate, damit die Erinnerung auch kommt, wenn die App lange zu bleibt */
 if(S.onb)(S.goals||[]).filter(g=>g.rem!==0).forEach(g=>goalPlan(g).slice(0,12).forEach(x=>{const id='gr_'+g.id+'_'+x.m;if(x.due>0&&!(S.fdel||{})[id])P.push({at:at8(x.d,0),title:'Heute '+gcf(x.due)+' für '+g.name+' zurücklegen',body:'Ziel: '+gcf(g.target)+' bis '+fmtD(g.until)+'. Tippe, um den Betrag als gespart zu buchen.',go:'f:'+id})}));
-if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]&&!f.sav).forEach(f=>{/* genaue Uhrzeit: z. B. 14:00 mit «30 Min. vorher» → Mitteilung um 13:30 */if(f.zt&&/^\d{1,2}:\d{2}$/.test(f.zt)){const m=f.remM==null?30:+f.remM;if(m>=0){const x=parse(f.d),[hh,mm]=f.zt.split(':').map(Number);x.setHours(hh,mm,0,0);const at=x.getTime()-m*6e4;P.push({at,title:(m===0?'Jetzt: ':m<60?'In '+m+' Min.: ':'In '+(m/60)+' Std.: ')+f.t,body:f.zt+' Uhr'+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:'')+(f.n&&!/^Eigene Frist/.test(f.n)?' · '+f.n:''),go:'f:'+f.id})}}
- (f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)+(f.zt?', '+f.zt+' Uhr':'')+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:''),go:'f:'+f.id}))});
+const addF=f=>{/* genaue Uhrzeit: z. B. 14:00 mit «30 Min. vorher» → Mitteilung um 13:30 */if(f.zt&&/^\d{1,2}:\d{2}$/.test(f.zt)){const m=f.remM==null?30:+f.remM;if(m>=0){const x=parse(f.d),[hh,mm]=f.zt.split(':').map(Number);x.setHours(hh,mm,0,0);const at=x.getTime()-m*6e4;P.push({at,title:(m===0?'Jetzt: ':m<60?'In '+m+' Min.: ':'In '+(m/60)+' Std.: ')+f.t,body:f.zt+' Uhr'+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:'')+(f.n&&!/^Eigene Frist/.test(f.n)?' · '+f.n:''),go:'f:'+f.id})}}
+ (f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)+(f.zt?', '+f.zt+' Uhr':'')+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:''),go:'f:'+f.id}))};
+const F0=S.onb?fristen(S.onb).filter(f=>!S.done[f.id]&&!f.sav):[];F0.forEach(addF);
 if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
-return P.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at).slice(0,280)}
+const fit=L=>L.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at),out=fit(P).slice(0,max);
+/* Serien: auch die weiteren Termine im Voraus planen, damit die Erinnerung kommt, wenn die App länger zu bleibt. Alles andere hat Vorrang, der Rest der Plätze wird auf die Serien verteilt. */
+if(S.onb&&out.length<max){const have=new Set(F0.map(f=>f.id)),by={};fristen(S.onb,false,true).forEach(f=>{if(f.ser&&f.cid&&!f.sav&&!S.done[f.id]&&!have.has(f.id))(by[f.cid]=by[f.cid]||[]).push(f)});
+const Q=Object.values(by).map(L=>{P=[];L.forEach(addF);return fit(P)});let room=max-out.length;const part=Math.floor(room/Math.max(1,Q.length)),rest=[];
+Q.forEach(L=>{out.push(...L.slice(0,part));room-=Math.min(part,L.length);rest.push(...L.slice(part))});out.push(...fit(rest).slice(0,room))}
+return out.sort((a,b)=>a.at-b.at)}
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),4000)}
 /* Echte App: Erinnerungen plant das Handy selbst (kein Server, funktioniert offline) */
 /* Android 12+: «Wecker und Erinnerungen» erlaubt pünktliche Mitteilungen auf die Minute. Ohne diese Erlaubnis kommen sie etwas ungenau (Android bündelt sie). */
@@ -2943,7 +2987,7 @@ let NATEX=null;async function natExact(){const LN=capP('LocalNotifications');if(
 async function natExactAsk(){const LN=capP('LocalNotifications');if(!LN||!LN.changeExactNotificationSetting)return true;try{const r=await LN.changeExactNotificationSetting();NATEX=r.exact_alarm==='granted'}catch(e){}if(NATEX)await natSync(true);return NATEX}
 async function natSync(force){const LN=capP('LocalNotifications');if(!LN)return false;
 try{const pm=await LN.checkPermissions();if(pm.display!=='granted')return false;
-const P=pushPlan().slice(0,200),h=P.map(x=>x.at+'|'+x.title+'|'+x.body+'|'+(x.go||'')).join('\n');
+const P=pushPlan(200),h=P.map(x=>x.at+'|'+x.title+'|'+x.body+'|'+(x.go||'')).join('\n');
 if(!force&&S.push.hash===h)return true;
 const pend=await LN.getPending();if(pend&&pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
 const ex=await natExact();if(P.length)await LN.schedule({notifications:P.map((x,i)=>({id:i+1,title:x.title,body:x.body,isExactNotification:ex,schedule:{at:new Date(x.at),allowWhileIdle:true},extra:{go:x.go||'h'},smallIcon:'ic_stat_organisierd'}))});
@@ -2974,7 +3018,7 @@ const due=S.bills.filter(b=>!b.paid&&lead[b.rem||'3 Tage vorher']>=0&&days(b.due
 const fr=fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0&&(f.rem==null?days(f.d)<=7:f.rem>=0&&days(f.d)<=f.rem));
 if(!due.length&&!fr.length)return;
 S.lastNotif=key;save();
-const body=[...due.map(b=>`${b.who}: ${chf(b.amt)} ${days(b.due)<0?'überfällig':'fällig '+rel(b.due)}`),...fr.map(f=>`${f.t} ${rel(f.d)}`)].slice(0,4).join('\n');
+const body=[...due.map(b=>`${b.who}: ${bAmt(b)} ${days(b.due)<0?'überfällig':'fällig '+rel(b.due)}`),...fr.map(f=>`${f.t} ${rel(f.d)}`)].slice(0,4).join('\n');
 const title=due.length?`${due.length} Rechnung${due.length>1?'en':''} fällig`:'Fristen diese Woche';
 try{const reg=await navigator.serviceWorker?.getRegistration();const go=due.length===1&&!fr.length?'b:'+due[0].id:!due.length&&fr.length===1?'f:'+fr[0].id:'h';if(reg)reg.showNotification(title,{body,icon:'icon-192.png',tag:'sl-'+key,data:{go}});else new Notification(title,{body,icon:'icon-192.png'})}catch(e){}
 }
@@ -2984,7 +3028,7 @@ const SB_URL='https://mpvakzsztrbrbthglyop.supabase.co',SB_KEY='sb_publishable_D
 let sb=null,USER=null;
 const authMode=()=>{try{return localStorage.getItem('sl-auth-mode')||''}catch(e){return ''}};
 const setAuthMode=v=>{try{v?localStorage.setItem('sl-auth-mode',v):localStorage.removeItem('sl-auth-mode')}catch(e){}};
-async function sbInit(){if(sb||SB_URL.startsWith('__'))return sb;try{await loadJS('lib/supabase.js');sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}return sb}
+async function sbInit(){if(sb||SB_URL.startsWith('__'))return sb;try{await loadJS('lib/supabase.js');sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},/* Server gestört oder pausiert: wie «kein Internet» behandeln, damit die Anmeldung erhalten bleibt */global:{fetch:(u,o)=>fetch(u,o).then(r=>{if(r.status>=500&&/grant_type=refresh_token/.test(String(u&&u.url||u)))throw new TypeError('Server nicht erreichbar');return r})}})}catch(e){sb=null}return sb}
 const hadUser=()=>{try{return !!localStorage.getItem('sl-last-user')}catch(e){return false}};
 const goLogin=m=>{setAuthMode('');authScreen.want=1;authScreen.m=m;render();window.scrollTo(0,0)};
 function userKey(){return USER?KEY+':'+USER.id:KEY}
@@ -2996,12 +3040,19 @@ if(!local.onb){let guest=null;try{guest=stParse(localStorage.getItem(KEY))}catch
 {let nn='';try{nn=localStorage.getItem('sl-new-name')||'';localStorage.removeItem('sl-new-name')}catch(e){}if(nn&&!local.name)local.name=nn[0].toUpperCase()+nn.slice(1)}
 S=local;save();applyTheme();render();
 }
+/* Gespeicherte Anmeldung auf diesem Gerät. Ohne Internet lässt sie sich nicht erneuern, die eigenen Daten sollen sich trotzdem öffnen. */
+const SB_TOK='sb-'+SB_URL.split('/')[2].split('.')[0]+'-auth-token';
+function keptLogin(){try{const s=JSON.parse(localStorage.getItem(SB_TOK)||'null');if(!s||!s.user||!s.user.id||!s.refresh_token||s.user.id!==localStorage.getItem('sl-last-user'))return null;
+/* Zwei-Faktor aktiv, aber Code noch nicht eingegeben: nicht öffnen */if((s.user.factors||[]).some(f=>f.status==='verified')&&JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aal!=='aal2')return null;
+return {user:s.user,old:!(s.expires_at*1000>Date.now()+9e4)}}catch(e){return null}}
+const openKept=u=>{USER=u;S=loadLocal();applyTheme();render()};
 async function bootAuth(){
+{const k=authMode()==='account'&&keptLogin();if(k&&(k.old||!navigator.onLine))openKept(k.user)}
 const c=await sbInit();
-if(!c){let last='';try{last=localStorage.getItem('sl-last-user')||''}catch(e){}if(authMode()==='account'&&last){USER={id:last,email:''};S=loadLocal();applyTheme();render()}else if(!authMode()){render()}return}
+if(!c){if(USER)return;let last='';try{last=localStorage.getItem('sl-last-user')||''}catch(e){}if(authMode()==='account'&&last){USER={id:last,email:''};S=loadLocal();applyTheme();render()}else if(!authMode()){render()}return}
 const {data}=await c.auth.getSession();
-if(data.session){const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel().catch(()=>({data:{}}));if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){mfaPrompt();return}await afterLogin(data.session.user)}
-else if(authMode()==='account'){setAuthMode('');render()}
+if(data.session){const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel().catch(()=>({data:{}}));if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){USER=null;mfaPrompt();return}if(USER&&USER.id===data.session.user.id)USER=data.session.user;else await afterLogin(data.session.user)}
+else if(authMode()==='account'){const k=keptLogin();if(!k){USER=null;S=loadLocal();setAuthMode('');applyTheme();render()}else if(!USER)openKept(k.user)}
 c.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){USER=null;S=loadLocal();applyTheme();render()}if(ev==='PASSWORD_RECOVERY')newPwSheet()});
 }
 function authScreen(){
@@ -3051,6 +3102,8 @@ layer.querySelector('#mok').onclick=async()=>{const {error}=await sb.auth.mfa.ch
 }
 function newPwSheet(){sheet(`<h2>Neues Passwort</h2><div class="card" style="margin-top:14px"><div class="field"><label for="np">Neues Passwort (mind. 10 Zeichen)</label><input id="np" type="password" autocomplete="new-password"></div></div><button class="btn w" style="margin-top:12px" id="npok">Speichern</button>`);
 layer.querySelector('#npok').onclick=async()=>{const v=layer.querySelector('#np').value;if(v.length<10){toast('Mindestens 10 Zeichen');return}const {error}=await sb.auth.updateUser({password:v});if(error){toast(error.message);return}close();toast('Passwort geändert')}}
+/* Abmelden klappt auch ohne Internet */
+async function signOutHere(){try{if(sb)await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(SB_TOK)}catch(e){}setAuthMode('');USER=null}
 async function accountSection(){
 const el=document.getElementById('s-konto');if(!el)return;
 if(!USER){el.innerHTML=`<h2>Konto</h2><div class="card" style="padding:14px"><p class="s" style="font-size:15px">Du nutzt die App ohne Konto. Deine Daten sind nur auf diesem Gerät.</p><button class="btn w" style="margin-top:12px" id="k_login">Anmelden oder Konto erstellen</button></div>`;
@@ -3064,10 +3117,9 @@ el.innerHTML=`<h2>Konto</h2><div class="card list"><div class="row"><span class=
 const q=x=>el.querySelector(x);
 if(!mfa)q('#k_mfa').onclick=()=>mfaSetup();
 q('#k_pw').onclick=()=>newPwSheet();
-q('#k_out').onclick=async()=>{await sb.auth.signOut();setAuthMode('');USER=null;S=loadLocal();render()};
-q('#k_del').onclick=()=>sheet(`<h2>Konto löschen?</h2><p style="margin:12px 0 18px">Dein Konto wird endgültig gelöscht, ebenso alle Rechnungen, Dokumente und Budgetdaten dieses Kontos auf diesem Gerät. Das kann nicht rückgängig gemacht werden. Exportiere vorher eine Sicherung, falls du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Endgültig löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{try{if(S.push&&S.push.on)await pushDisable()}catch(e){}try{localStorage.removeItem('sl-dbx-'+USER.id);localStorage.removeItem('sl-dbx-'+USER.id+'-pw')}catch(e){}const {error}=await sb.rpc('delete_my_account');if(error){toast('Löschen fehlgeschlagen: '+error.message);return}
-const files=[...(S.files||[]),...S.bills].map(x=>x.fileKey).filter(Boolean);files.forEach(k=>idbDel(k));try{localStorage.removeItem(userKey())}catch(e){}
-close();await sb.auth.signOut().catch(()=>{});setAuthMode('');USER=null;S=loadLocal();render();toast('Konto gelöscht')});
+q('#k_out').onclick=async()=>{await signOutHere();S=loadLocal();render()};
+q('#k_del').onclick=()=>sheet(`<h2>Konto löschen?</h2><p style="margin:12px 0 18px">Dein Konto wird endgültig gelöscht, ebenso alle Rechnungen, Dokumente und Budgetdaten auf diesem Gerät, auch was du ohne Konto erfasst hast. Das kann nicht rückgängig gemacht werden. Exportiere vorher eine Sicherung, falls du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Endgültig löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{busyDel();const {error}=await sb.rpc('delete_my_account');if(error){close();toast('Löschen fehlgeschlagen: '+(navigator.onLine?error.message:'Dafür braucht es Internet'));return}
+const ok=await wipeDevice();close();await signOutHere();try{localStorage.removeItem('sl-last-user')}catch(e){}S=loadLocal();render();toast(ok?'Konto gelöscht':'Konto gelöscht, aber nicht alle Dateien auf dem Gerät. Bitte in den Einstellungen «Alle Daten löschen» wählen.')});
 }
 
 /* ---------- Rahmen ---------- */
