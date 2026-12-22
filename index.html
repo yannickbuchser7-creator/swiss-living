@@ -154,10 +154,13 @@ details.bgd>summary{list-style:none;display:flex;align-items:center;gap:12px;pad
 .chk[aria-checked=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 .chk svg{width:16px;height:16px}
 .sheet-bg{position:fixed;inset:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px))}
-.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92%;overflow:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px))}
+/* Griff oben: bleibt beim Scrollen sichtbar, nach unten ziehen schliesst das Fenster */
+.grab{position:sticky;top:0;z-index:6;flex:none;height:30px;margin:0 -16px;background:var(--bg);border-radius:22px 22px 0 0;touch-action:none;cursor:grab}
+.grab:after{content:'';position:absolute;left:50%;top:10px;width:52px;height:5px;margin-left:-26px;border-radius:3px;background:var(--mute);opacity:.55}
+.grab:active:after,.pulling .grab:after{opacity:1}
 .pk-bg{position:fixed;inset:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center;animation:pkf .15s ease-out}
-.pk{background:var(--bg);width:100%;max-width:480px;max-height:78%;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));animation:pku .2s ease-out}
+.pk{background:var(--bg);width:100%;max-width:480px;max-height:78%;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));animation:pku .2s ease-out}
 .pk-h{font-size:18px;margin:0 4px 10px}.pk-f{margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
 .pk-l{overflow:auto;background:var(--card);border-radius:16px;border:1px solid var(--line);overscroll-behavior:contain}
 .pk-o{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:12px 16px;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
@@ -341,7 +344,7 @@ function ctPick(L,multi,qs){ctpClose([]);return new Promise(res=>{const P=S.peop
  const row=(c,i)=>{const sub=[c.tel,c.mail,c.adr].filter(Boolean).join(' · ');const txt=`<span style="flex:1;min-width:0"><span style="display:block">${esc(c.name)}${has(c.name)?' <span class="pill">schon da</span>':''}</span>${sub?`<span class="s" style="display:block;font-weight:400;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span>`:''}</span>`;
   return multi?`<label class="pk-o" data-ci="${i}" style="justify-content:flex-start"><input type="checkbox" data-cc="${i}" style="width:22px;height:22px;flex:none">${txt}</label>`:`<button type="button" class="pk-o" data-ci="${i}">${txt}</button>`};
  el.innerHTML=`<div class="pk" role="dialog" aria-modal="true" aria-label="Kontakte" style="max-height:88%"><div class="grab"></div><h2 class="pk-h">${multi?'Kontakte auswählen':'Kontakt auswählen'}</h2><input class="pk-f" type="search" placeholder="Suchen …" aria-label="Kontakte suchen" autocomplete="off"><div class="pk-l">${L.map(row).join('')}</div>${multi?'<button class="btn w" style="margin-top:12px;flex:none" id="ctp_ok" disabled>Keine ausgewählt</button>':''}<button class="btn ghost w" style="margin-top:6px;flex:none" id="ctp_x">Abbrechen</button></div>`;
- document.body.append(el);CTP={el,res};navSync();
+ document.body.append(el);CTP={el,res};el.firstChild._v0=formSig(el.firstChild);navSync();
  const cb=[...el.querySelectorAll('[data-cc]')],ok=el.querySelector('#ctp_ok'),upd=()=>{const n=cb.filter(x=>x.checked).length;ok.textContent=n?n+(n===1?' Person übernehmen':' Personen übernehmen'):'Keine ausgewählt';ok.disabled=!n};
  if(multi){cb.forEach(x=>x.onchange=upd);ok.onclick=()=>{ctpClose(cb.filter(x=>x.checked).map(x=>L[+x.dataset.cc]));navSync()}}
  el.onclick=e=>{if(e.target===el){ctpClose([]);navSync();return}if(!multi){const b=e.target.closest('button[data-ci]');if(b){ctpClose([L[+b.dataset.ci]]);navSync()}}};
@@ -2735,7 +2738,7 @@ q('#vo_scan').onclick=()=>{stop(false);close();S.tab='scan';save();render();wind
 const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg')stop(false)});
 plzLoad();if(typ)ta.focus();else if(OK&&useW()){if(WH&&!auto)setTimeout(listen,120);else if(!WH&&!auto)listen()}else if(OK&&VOSK)setTimeout(listen,120);else if(OK)voskModel().catch(()=>{})}
 function addFrist(c){c=c||{};const ed=!!c.id;
-sheet(`<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.voice?'<p class="s" style="margin:6px 0 0;font-size:15px">Das habe ich verstanden. Korrigiere, was nicht passt, und tippe auf «Eintragen».</p>':''}${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
+sheet(`${c.voice?'<i hidden data-dirty></i>':''}<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.voice?'<p class="s" style="margin:6px 0 0;font-size:15px">Das habe ich verstanden. Korrigiere, was nicht passt, und tippe auf «Eintragen».</p>':''}${c.tpl?'<button class="btn ghost" style="min-height:36px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
 <div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo" autocomplete="off"><div id="a_ts" class="card list" style="display:none;margin-top:6px;max-height:232px;overflow:auto"></div></div>
 <div class="field"><label for="a_d">Datum</label><input type="date" id="a_d" value="${c.d||''}"></div>
 <div style="display:flex;gap:0"><div class="field" style="flex:1;min-width:0"><label for="a_z">Uhrzeit (optional)</label><input type="time" id="a_z" value="${c.zt||''}"></div><div class="field" id="a_zew" style="flex:1;min-width:0;display:${c.zt?'block':'none'}"><label for="a_ze">bis (optional)</label><input type="time" id="a_ze" value="${c.ze||''}"></div></div>
@@ -3002,7 +3005,31 @@ function upd(){if(!vv)return;R.setProperty('--vvh',vv.height+'px');R.setProperty
 function show(el){clearTimeout(show.t);show.t=setTimeout(()=>{const r=el.getBoundingClientRect(),h=vv?vv.height:innerHeight;if(r.top<70||r.bottom>h-90)el.scrollIntoView({block:'center',behavior:'smooth'})},250)}
 if(vv){vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);upd()}
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)&&!/^(checkbox|radio|file|button|submit)$/.test(t.type))show(t)})})();
-function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${h}</div></div>`;layer.querySelector('#bg').onclick=e=>{if(e.target.id==='bg')close()};navSync()}
+function sheet(h){layer.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${h}</div></div>`;layer.querySelector('#bg').onclick=e=>{if(e.target.id==='bg')close()};const p=layer.querySelector('.sheet');setTimeout(()=>{p._v0=formSig(p)},0);navSync()}
+/* Fenster schliessen: am Griff (oder am Titel, wenn ganz oben) nach unten ziehen. Schliesst über denselben Weg wie ein Tipp auf den dunklen Bereich.
+   Wurde etwas eingegeben, federt das Fenster beim ersten Mal zurück, damit nichts aus Versehen verloren geht. */
+const formSig=p=>[...p.querySelectorAll('input:not([type=search]):not([type=file]),textarea,select')].map(i=>/^(checkbox|radio)$/.test(i.type)?+i.checked:i.value).join('\u0001');
+const formDirty=p=>!p._warn&&(!!p.querySelector('[data-dirty]')||p._v0!=null&&p._v0!==formSig(p));
+(function(){let D=null,noClick=0;
+const st=(t,x,y)=>{D=null;if(!t.closest)return;const p=t.closest('.sheet,.pk'),bg=p&&p.parentElement;if(!p||p._out)return;const g=!!t.closest('.grab');
+ if(!g&&(p.scrollTop>0||y-p.getBoundingClientRect().top>76||t.closest('input,textarea,select,.tl,.pk-l')))return;D={p,bg,x,y,on:false,dy:0,ly:y,lt:Date.now(),v:0}};
+const mv=(x,y,e)=>{if(!D)return;const dx=x-D.x,dy=y-D.y;
+ if(!D.on){if(Math.abs(dx)<4&&Math.abs(dy)<4)return;if(dy<=0||Math.abs(dx)>dy||dragOn){D=null;return}D.on=true;D.p.classList.add('pulling');D.p.style.transition=D.bg.style.transition='none'}
+ if(e.cancelable)e.preventDefault();const n=Date.now();if(n>D.lt){D.v=.6*(y-D.ly)/(n-D.lt)+.4*D.v;D.ly=y;D.lt=n}
+ D.dy=Math.max(0,dy);D.p.style.transform=`translateY(${D.dy}px)`;D.bg.style.backgroundColor=`rgba(0,0,0,${(.45*Math.max(0,1-D.dy/D.p.offsetHeight)).toFixed(3)})`};
+const en=ok=>{const d=D;D=null;if(!d||!d.on)return;const{p,bg}=d;noClick=Date.now();p.classList.remove('pulling');p.style.transition='transform .2s ease-out';bg.style.transition='background-color .2s';
+ const v=Date.now()-d.lt>120?0:d.v;let go=ok&&v>-.2&&(d.dy>Math.min(120,p.offsetHeight*.35)||d.dy>30&&v>.3);
+ if(go&&formDirty(p)){go=false;p._warn=1;toast('Noch nicht gespeichert. Nochmals ziehen, um zu verwerfen.')}
+ if(!go){p.style.transform='';bg.style.backgroundColor='';return}
+ p._out=true;p.style.transform='translateY(100%)';bg.style.backgroundColor='rgba(0,0,0,0)';
+ setTimeout(()=>{if(!bg.isConnected)return;const a=document.activeElement;if(a&&bg.contains(a))a.blur();noClick=0;bg.click()},190)};
+document.addEventListener('touchstart',e=>{if(e.touches.length>1){en(false);return}const t=e.touches[0];st(e.target,t.clientX,t.clientY)},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(D)mv(e.touches[0].clientX,e.touches[0].clientY,e)},{passive:false,capture:true});
+document.addEventListener('touchend',()=>en(true),true);document.addEventListener('touchcancel',()=>en(false),true);
+/* Maus am Computer: nur am Griff */
+document.addEventListener('mousedown',e=>{if(e.button||!e.target.closest||!e.target.closest('.grab'))return;e.preventDefault();st(e.target,e.clientX,e.clientY);
+ const m=ev=>mv(ev.clientX,ev.clientY,ev),u=()=>{document.removeEventListener('mousemove',m);document.removeEventListener('mouseup',u);en(true)};document.addEventListener('mousemove',m);document.addEventListener('mouseup',u)});
+document.addEventListener('click',e=>{if(noClick&&Date.now()-noClick<150&&e.isTrusted){e.preventDefault();e.stopPropagation()}noClick=0},true)})();
 function close(){if(typeof dicStop==='function')dicStop();layer.innerHTML='';if(typeof navSync==='function')navSync()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
