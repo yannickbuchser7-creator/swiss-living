@@ -417,6 +417,7 @@ Telekom:P+'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>
 Energie:P+'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
 Steuern:P+'<path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6"/></svg>',
 Abgaben:P+'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg>',
+Sparen:P+'<path d="M12 21c5-3 8-6 8-10a4 4 0 00-8-2 4 4 0 00-8 2c0 4 3 7 8 10z"/></svg>',
 Vorsorge:P+'<path d="M12 21c5-3 8-6 8-10a4 4 0 00-8-2 4 4 0 00-8 2c0 4 3 7 8 10z"/></svg>',
 Krankenkasse:P+'<path d="M12 6v12M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>',
 Ausweise:P+'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg>',
@@ -484,7 +485,7 @@ const D=S.docs||{};
 [['id','Identitätskarte läuft ab'],['pass','Pass läuft ab'],['bew','Aufenthaltsbewilligung läuft ab']].forEach(([k,t])=>{if(D[k])L.push({id:'fd_'+k+D[k],cat:'Ausweise',t,d:D[k],n:'Erneuerung früh genug bei Gemeinde oder Passbüro beantragen.'})});
 (S.files||[]).filter(x=>x.frist).forEach(x=>L.push({id:'fx_'+x.id+x.frist,cat:'Dokumente',t:(x.fristLabel||'Frist')+': '+x.title,d:x.frist,n:x.type+(x.note?' · '+x.note:'')}));
 (S.custom||[]).forEach(c=>{if(c.rep&&c.rep!=='y'){serOcc(c,all,ser).forEach(d=>L.push({id:c.id+'_'+d,cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+' · '+repLab(c),own:true,ser:1,rem:c.rem,remM:c.remM,ort:c.ort,zt:c.zt,ze:c.ze,wer:c.wer}));return}let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true,rem:c.rem,remM:c.remM,ort:c.ort,zt:c.zt,ze:c.ze,wer:c.wer})});
-L.push(...lifeFristen());
+L.push(...lifeFristen(),...goalFristen(all,ser));
 if(o.wohnen==='Miete'){
 [['fref',3,2],['fref6',6,1],['fref9',9,1],['fref12',12,1]].forEach(([id,m,d])=>L.push({id,cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(m,d),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich (März, Juni, September, Dezember). Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true}));
 }
@@ -542,7 +543,7 @@ function toast(m,undo){document.querySelectorAll('.toast').forEach(x=>x.remove()
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${chf(b.amt)}<br><span class="pill ${c}">${l}</span></span></button>`};
 const mapsUrl=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a+(/\b(schweiz|suisse|svizzera|switzerland)\b/i.test(a)?'':', Schweiz'));
-const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?'<span class="pz"> · <span class="pill">angepasst</span></span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?'<span class="pz"> · <span class="pill g">geprüft</span></span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span><button class="chk" role="checkbox" aria-checked="${d}" aria-label="Erledigt" data-done="${f.id}">${d?IC.check:''}</button></div>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?'<span class="pz"> · <span class="pill">angepasst</span></span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?'<span class="pz"> · <span class="pill g">geprüft</span></span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span>${f.next?'':`<button class="chk" role="checkbox" aria-checked="${d}" aria-label="${f.sav?'Als gespart buchen':'Erledigt'}" data-done="${esc(f.id)}">${d?IC.check:''}</button>`}</div>`};
 
 /* ---------- Onboarding ---------- */
 const OQ=[
@@ -604,7 +605,7 @@ function heroSheet(k){const open=S.bills.filter(b=>!b.paid),F=fristen(S.onb).fil
  ${k==='over'?(B.length?`<div class="card list">${B.map(billRow).join('')}</div>`:''):(()=>{/* nach Tagen gruppiert: Wochen- bzw. 30-Tage-Ansicht */const G={};B.forEach(b=>(G[b.due]=G[b.due]||[]).push(billRow(b)));FF.forEach(f=>(G[f.d]=G[f.d]||[]).push(fristRow(f)));
   const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];return Object.keys(G).sort().map(d=>{const x=parse(d),n=days(d);return `<h3 class="s" style="margin:14px 4px 6px;font-weight:700${n===0?';color:var(--red)':''}">${n===0?'Heute':n===1?'Morgen':WD[x.getDay()]}, ${x.getDate()}. ${MONL[x.getMonth()]}</h3><div class="card list">${G[d].join('')}</div>`}).join('')})()}
  ${!B.length&&!FF.length?`<p class="empty">${k==='over'?'Nichts überfällig. 👍':'Nichts geplant.'}</p>`:''}`);
- layer.querySelector('.sheet').addEventListener('click',e=>{if(e.target.closest('a'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();heroSheet(k);if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
+ layer.querySelector('.sheet').addEventListener('click',e=>{if(e.target.closest('a'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;setDone(id,!S.done[id]);save();render();heroSheet(k);if(S.done[id])toast(doneMsg(id),()=>{setDone(id,false);save();render()});return}
   const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
 /* Erinnerung an Sicherung: Daten liegen nur auf diesem Gerät */
 function bkDue(){if(!S.onb)return false;
@@ -1676,7 +1677,7 @@ function daySheet(k){const x=parse(k),n=days(k),WD=['Sonntag','Montag','Dienstag
   el.addEventListener('click',e=>{if(el._nc&&Date.now()-el._nc<500)return;e.stopPropagation();close();if(ev.f.cid)fristView(ev.f.id);else fristEdit(ev.f.id)});
   if(!ev.c)return;let s=ev.s,en=ev.e;drags(el,380,()=>[ev.s,ev.e],(a,b)=>{s=a;en=b},mv=>{if(mv)saveEv(ev,s,en)})});
  swipeX(q('.sheet'),d=>{const b=layer.querySelectorAll('[data-dd]');b[d>0?b.length-1:0].click()});
- q('.sheet').addEventListener('click',e=>{if(e.target.closest('a')||e.target.closest('[data-dd]')||e.target.closest('.tl'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();daySheet(k);if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
+ q('.sheet').addEventListener('click',e=>{if(e.target.closest('a')||e.target.closest('[data-dd]')||e.target.closest('.tl'))return;const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;setDone(id,!S.done[id]);save();render();daySheet(k);if(S.done[id])toast(doneMsg(id),()=>{setDone(id,false);save();render()});return}
   const b=e.target.closest('[data-bill]');if(b){close();openBill(b.dataset.bill);return}const fe=e.target.closest('[data-fe]');if(fe){close();fristView(fe.dataset.fe)}})}
 /* Kalender auf den Monat eines Datums stellen (z. B. nach dem Eintragen) */
 const fGo=d=>{const t=iso(today());S.fcm=(d<t?t:d).slice(0,7);S.fday=''};
@@ -1814,8 +1815,8 @@ cats.forEach(c=>{const b=+B[c]||0,s=spent[c]||0;
  if(b){mon.push({c,v:b,b,s});fix+=b;if(s>b){ext.push({c,v:s-b,over:1});more+=s-b}return}
  if(s){ext.push({c,v:s});more+=s}});
 mon.sort((a,b)=>corder(a.c)-corder(b.c));yr.sort((a,b)=>corder(a.c)-corder(b.c));ext.sort((a,b)=>b.v-a.v);
-const plan=fix+yrm;
-return{L,inc,mon,yr,ext,more,fix,yrm,plan,rest:inc-plan-more}}
+const goals=goalBudget(m,B,Y,spent,real),gsum=goals.reduce((a,o)=>a+o.v,0),plan=fix+yrm+gsum;
+return{L,goals,gsum,inc,mon,yr,ext,more,fix,yrm,plan,rest:inc-plan-more}}
 let BMORE=false;
 const amt0=v=>chf(v).replace('CHF ','');
 function budget(){
@@ -1831,10 +1832,11 @@ const tot=(l,v)=>`<div class="brow" style="border-top:1px solid var(--line)"><di
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div>${BSEG()}
 <div style="display:flex;align-items:center;gap:8px"><button class="mbtn" id="mprev" aria-label="Vormonat">‹</button><h1 class="grow" style="text-align:center;font-size:clamp(26px,7vw,34px)">${mLabel(m)}</h1><button class="mbtn" id="mnext" aria-label="Nächster Monat">›</button></div>
 <div class="bbig"><span>Ende Monat übrig</span><b class="${neg?'neg':R.rest>0?'pos':''}">${neg?'− ':''}${amt0(Math.abs(R.rest))}</b><span>${!R.inc&&!R.plan?'Trag ein, was reinkommt und was du planst.':neg?'Du gibst '+amt0(-R.rest)+' mehr aus, als reinkommt.':!R.inc?'Trag noch ein, was reinkommt (z. B. Lohn).':'Einnahmen minus Kosten.'}</span></div>
-<div class="hero" style="margin-top:8px"><div><b style="font-size:19px">${amt0(R.inc)}</b><span>Einnahmen${ins.some(x=>x.cat==='13. Monatslohn')?' inkl. 13. Lohn':''}</span></div><div><b style="font-size:19px">${amt0(R.plan)}</b><span>Fixkosten</span></div><div><b style="font-size:19px">${amt0(R.more)}</b><span>Zusätzliche Ausgaben</span></div></div></div>
+<div class="hero" style="margin-top:8px"><div><b style="font-size:19px">${amt0(R.inc)}</b><span>Einnahmen${ins.some(x=>x.cat==='13. Monatslohn')?' inkl. 13. Lohn':''}</span></div><div><b style="font-size:19px">${amt0(R.plan)}</b><span>Fixkosten${R.gsum?' inkl. Sparen':''}</span></div><div><b style="font-size:19px">${amt0(R.more)}</b><span>Zusätzliche Ausgaben</span></div></div></div>
 ${empty?`<div class="sec"><div class="card" style="padding:18px"><h3>Budget einrichten</h3><p class="s" style="margin:6px 0 14px;font-size:15px">Trag deinen Lohn ein und was du pro Monat oder pro Jahr für Miete, Versicherungen, Einkäufe und so weiter brauchst.</p><button class="btn w" id="setup">Budget einrichten</button></div></div>`:''}
 
 <div class="sec"><div class="row-btns" style="margin-top:0"><button class="btn" id="addout">− Ausgabe</button><button class="btn alt" id="addin">+ Einnahme</button></div></div>
+${goalCard(m,R)}
 ${(()=>{const c={};ins.filter(x=>x.rep==='m'&&x.cat!=='13. Monatslohn').forEach(x=>c[x.cat]=(c[x.cat]||0)+1);const d=Object.keys(c).filter(k=>c[k]>1);return d.length?`<div class="sec"><div class="card" role="note" style="padding:14px"><b>${esc(d.join(', '))} ist mehrfach monatlich eingetragen.</b><br><span class="s">Er zählt darum mehrmals pro Monat. Öffne «Einnahmen» und lösche den doppelten Eintrag.</span></div></div>`:''})()}${ins.length?`<div class="sec"><h2>Einnahmen</h2><div class="card" style="padding:4px 0"><button class="brow bgrp" data-bg="__in" aria-expanded="${open.includes('__in')}" style="width:100%"><div class="bl"><span class="ic sm" style="background:var(--ok);color:#fff">+</span><b class="grow">${ins.length===1?esc(ins[0].note||ins[0].cat):ins.length+' Einträge'}</b><b class="amt" style="color:var(--ok)">${amt0(R.inc)}</b><span class="chev" style="transform:rotate(${open.includes('__in')?90:0}deg)">›</span></div></button>${open.includes('__in')?`<div class="list" style="padding:0 6px 8px">${ins.map(itemRow).join('')}</div>`:''}</div></div>`:''}
 ${(()=>{const bl=R.L.filter(x=>x.src==='bill');return bl.length?`<div class="sec"><h2>Rechnungen im ${MONL[+m.slice(5)-1]}</h2><div class="card list">${bl.map(x=>itemRow({...x,note:x.note+(x.open?' · offen':' · bezahlt')})).join('')}</div><p class="note">Zählen automatisch als Ausgaben. Abschalten unter «Auswertung».</p></div>`:''})()}${R.mon.length?`<div class="sec"><h2>Monatliche Kosten</h2><div class="card" style="padding:4px 0">${R.mon.map(o=>cRow(o.c,o.v,o.s?(o.s>o.b?'diesen Monat '+amt0(o.s)+', also '+amt0(o.s-o.b)+' mehr':'diesen Monat erfasst: '+amt0(o.s)):(budgetFor(m).Y[o.c]==='q'?amt0(o.b*3)+' pro Quartal, aufgeteilt auf 3 Monate':''))).join('')}${tot('Total pro Monat',R.fix)}</div></div>`:''}
 <div class="sec"><h2>Zusätzliche Ausgaben</h2><div class="card" style="padding:4px 0">${R.ext.length?R.ext.map(o=>cRow(o.c,o.v,o.over?'mehr als eingeplant':'nicht eingeplant')).join('')+tot('Total diesen Monat',R.more):'<p class="s" style="margin:12px 14px">Nichts Zusätzliches in diesem Monat. Tippe auf «− Ausgabe», wenn etwas dazukommt, oder scanne eine Rechnung.</p>'}</div></div>
@@ -1842,7 +1844,7 @@ ${R.yr.length?`<div class="sec"><h2>Jährliche Kosten</h2><div class="card" styl
 <div class="sec">${S.bankUndo?`<div class="card" style="padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center"><span class="grow s" style="font-size:14px">${S.bankUndo.n} ${S.bankUndo.k==='m'?(S.bankUndo.n===1?'Betrag':'Beträge'):(S.bankUndo.n===1?'Richtwert':'Richtwerte')} aus dem Bankauszug vom ${fmtD(S.bankUndo.d)}</span><button class="btn ghost" id="bkundo" style="min-height:38px;padding:0 12px;font-size:14px;flex:none">Rückgängig</button></div>`:''}<button class="btn alt w" id="bank" style="margin-bottom:10px">🏦 Bankauszug auswerten</button><button class="btn ghost w" id="editb">Budget bearbeiten</button>${(()=>{const f=budgetFor(m).from;return f?`<p class="s" style="text-align:center;margin:6px 0 0">${f===m?'Budget ab diesem Monat geändert, gilt auch für die folgenden Monate.':'Budget gilt seit '+esc(mLabel(f))+'.'}</p>`:''})()}
 <button class="row" id="more" style="justify-content:center;background:none;border:0;margin-top:6px"><span class="s" style="font-size:15px">Auswertung und Sparziele ›</span></button></div>`;
 const q=x=>app.querySelector(x);
-bsegWire();q('#mprev').onclick=()=>{S.bm=mAdd(m,-1);save();render()};q('#mnext').onclick=()=>{S.bm=mAdd(m,1);save();render()};
+bsegWire();goalWire();q('#mprev').onclick=()=>{S.bm=mAdd(m,-1);save();render()};q('#mnext').onclick=()=>{S.bm=mAdd(m,1);save();render()};
 q('#addout').onclick=()=>txSheet({kind:'out'});q('#addin').onclick=()=>txSheet({kind:'in'});
 q('#editb').onclick=()=>budgetSheet();q('#bank').onclick=bankStart;const bu=q('#bkundo');if(bu)bu.onclick=()=>sheet(`<h2>Bankauszug rückgängig machen?</h2><p style="margin:12px 0 18px">Was aus dem Bankauszug übernommen wurde, wird entfernt. Was vorher im Budget stand, kommt zurück.</p><div class="row-btns"><button class="btn ghost" id="bu_no">Abbrechen</button><button class="btn" id="bu_ok">Rückgängig</button></div>`)||(layer.querySelector('#bu_no').onclick=close,layer.querySelector('#bu_ok').onclick=()=>{close();bankUndo()});const su=q('#setup');if(su)su.onclick=()=>budgetSheet();
 q('#more').onclick=()=>{BMORE=true;render();window.scrollTo(0,0)};
@@ -2040,12 +2042,12 @@ const m=curM(),yr=m.slice(0,4),now=iso(today()).slice(0,7);
 const M=Array.from({length:12},(_,i)=>yr+'-'+String(i+1).padStart(2,'0')).map(mm=>{const R=budCalc(mm);return{m:mm,i:R.inc,o:R.plan+R.more,r:R.rest,R}});
 const yi=M.reduce((a,x)=>a+x.i,0),yo=M.reduce((a,x)=>a+x.o,0),yf=M.reduce((a,x)=>a+x.R.plan,0),ye=M.reduce((a,x)=>a+x.R.more,0),rest=yi-yo,neg=rest<0;
 const mx=Math.max(1,...M.map(x=>Math.max(x.i,x.o))),top=M.reduce((a,x)=>x.o>a.o?x:a,M[0]);
-const G={};M.forEach(x=>{const add=(c,v)=>{if(!v)return;const g=catGroup(c),k=g.g;(G[k]=G[k]||{g,v:0}).v+=v};x.R.mon.forEach(o=>add(o.c,o.v));x.R.yr.forEach(o=>add(o.c,o.y/12));x.R.ext.forEach(o=>add(o.c,o.v))});
+const G={};M.forEach(x=>{const add=(c,v)=>{if(!v)return;const g=catGroup(c),k=g.g;(G[k]=G[k]||{g,v:0}).v+=v};x.R.mon.forEach(o=>add(o.c,o.v));x.R.yr.forEach(o=>add(o.c,o.y/12));x.R.ext.forEach(o=>add(o.c,o.v));x.R.goals.forEach(o=>add('Sparkonto',o.v))});
 const GL=Object.values(G).sort((a,b)=>b.v-a.v),gt=Math.max(1,GL.reduce((a,x)=>a+x.v,0));
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div>${BSEG()}
 <div style="display:flex;align-items:center;gap:8px"><button class="mbtn" id="yprev" aria-label="Vorjahr">‹</button><h1 class="grow" style="text-align:center;font-size:clamp(26px,7vw,34px)">Jahr ${yr}</h1><button class="mbtn" id="ynext" aria-label="Nächstes Jahr">›</button></div>
 <div class="bbig"><span>Im Jahr übrig</span><b class="${neg?'neg':rest>0?'pos':''}">${neg?'− ':''}${amt0(Math.abs(rest))}</b><span>${!yi&&!yo?'Trag im Monat ein, was reinkommt und was du planst.':neg?'Übers Jahr gibst du '+amt0(-rest)+' mehr aus, als reinkommt.':'Das sind etwa '+amt0(rest/12)+' pro Monat.'}</span></div>
-<div class="hero" style="margin-top:8px"><div><b style="font-size:19px">${amt0(yi)}</b><span>Einnahmen</span></div><div><b style="font-size:19px">${amt0(yf)}</b><span>Fixkosten</span></div><div><b style="font-size:19px">${amt0(ye)}</b><span>Zusätzliche Ausgaben</span></div></div></div>
+<div class="hero" style="margin-top:8px"><div><b style="font-size:19px">${amt0(yi)}</b><span>Einnahmen</span></div><div><b style="font-size:19px">${amt0(yf)}</b><span>Fixkosten${M.some(x=>x.R.gsum)?' inkl. Sparen':''}</span></div><div><b style="font-size:19px">${amt0(ye)}</b><span>Zusätzliche Ausgaben</span></div></div></div>
 <div class="sec"><h2>Monat für Monat</h2><div class="card" style="padding:14px"><div class="ybars" style="height:120px">${M.map(x=>`<button data-bym="${x.m}" class="${x.m===now?'on':''}" aria-label="${mLabel(x.m)}: Einnahmen ${amt0(x.i)}, Ausgaben ${amt0(x.o)}"><span><i style="height:${(x.i/mx*86).toFixed(0)}px;background:var(--ok)"></i><i style="height:${(x.o/mx*86).toFixed(0)}px;background:light-dark(#e8553a,#ff8a65)"></i></span><small>${MON[+x.m.slice(5)-1].slice(0,1)}</small></button>`).join('')}</div>
 <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:10px"><span><span class="dot" style="background:var(--ok)"></span> Einnahmen</span><span><span class="dot" style="background:light-dark(#e8553a,#ff8a65)"></span> Ausgaben</span></div>
 ${top.o?`<p class="s" style="margin-top:8px">Am teuersten: <b>${MONL[+top.m.slice(5)-1]}</b> mit ${amt0(top.o)}. Tippe auf einen Monat für die Details.</p>`:''}</div></div>
@@ -2066,13 +2068,12 @@ const yi=months.reduce((s,x)=>s+x.i,0),yo=months.reduce((s,x)=>s+x.o,0);
 const days={};L.forEach(x=>{(days[x.day]=days[x.day]||[]).push(x)});
 app.innerHTML=`<div class="top"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>Auswertung</h1><p style="margin-top:8px;opacity:.92">${mLabel(m)}</p></div>
 <div class="sec"><div class="card" style="padding:16px;display:flex;gap:12px;align-items:center"><span class="ic" style="background:var(--head);color:#fff">${IC.Vorsorge}</span><span class="grow"><b>Finanz-Check</b><br><span class="s">Analyse deiner Zahlen und Spartipps, direkt auf dem Handy berechnet</span></span></div><button class="btn w" style="margin-top:10px" id="ana">Finanzanalyse erstellen</button></div>
-<div class="sec"><h2>Sparziele</h2><div class="card list">${(S.goals||[]).map(g=>`<button class="row" data-goal="${g.id}"><span class="grow"><span class="t">${esc(g.name)}</span><br><span class="track" style="display:block;margin:6px 0"><span class="fill" style="display:block;width:${Math.min(100,g.saved/g.target*100).toFixed(0)}%;background:var(--red)"></span></span><span class="s">${chf(g.saved)} von ${chf(g.target)}${g.until?' · bis '+fmtD(g.until):''}</span></span><span class="amt">${Math.round(g.saved/g.target*100)} %</span></button>`).join('')}<button class="row" id="addgoal"><span class="ic">${IC.Vorsorge}</span><span class="grow t">Sparziel hinzufügen</span><span class="chev">›</span></button></div></div>
+${goalCard(m,budCalc(m))}
 <div class="sec"><h2>Alle Buchungen im ${MONL[+m.slice(5)-1]}</h2>${Object.entries(days).map(([d,v])=>`<p class="mhead">${fmtD(d)}</p><div class="card list">${v.map(x=>`<button class="row" ${x.src==='bill'?`data-bill="${x.id.slice(5)}"`:`data-tx="${x.id}"`}><span class="grow"><span class="t">${esc(x.note||catLab(x.cat))}</span><br><span class="s">${esc(catLab(x.cat))}${x.src==='bill'?(x.open?' · Rechnung offen':' · aus Rechnung'):''}</span></span><span class="amt" style="${x.kind==='in'?'color:var(--ok)':''}">${x.kind==='in'?'+':'−'}${amt0(x.amt)}</span></button>`).join('')}</div>`).join('')||'<p class="empty">Keine Buchungen in diesem Monat.</p>'}
 <label style="display:flex;gap:10px;align-items:center;padding:14px 4px 0;font-size:15px"><input type="checkbox" id="bib" ${S.billsInBudget!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Rechnungen automatisch im Budget zählen</label>
 <button class="btn ghost w" style="margin-top:12px" id="csv">Monat als CSV exportieren</button></div>`;
 const q=x=>app.querySelector(x);
-q('#ana').onclick=()=>analysisSheet();q('#addgoal').onclick=()=>goalSheet();
-app.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>goalSheet(b.dataset.goal));
+q('#ana').onclick=()=>analysisSheet();goalWire();
 app.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{S.bm=b.dataset.ym;save();render()});
 app.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>txSheet((S.tx||[]).find(t=>t.id===b.dataset.tx)));
 q('#bib').onchange=e=>{S.billsInBudget=e.target.checked;save();render()};
@@ -2218,22 +2219,87 @@ if(l>0){S.tx.push({id:'t'+Date.now(),kind:'in',amt:l,cat:'Lohn',note:'Nettolohn'
 if(layer.querySelector('#s_13').checked){const t=S.tx[S.tx.length-1];t.m13=1;t.m13m=+layer.querySelector('#s_13m').value||12;t.m13r=layer.querySelector('#s_13r').value||'y'}}}
 save();close();render();toast(first?'Budget gespeichert':'Budget gespeichert, gilt ab '+mLabel(bm))};
 }
+/* ---------- Sparziele als Sparplan ----------
+   g: {id,name,target,saved,until, day (Tag im Monat), from (erster Monat), rem (0 = keine Monatserinnerung), bud ('' automatisch, 'c:Kategorie' schon enthalten, 'x' immer zusätzlich, 'no' nicht einplanen), log:[{d,m,v,a}]}
+   Ältere Ziele haben nur die ersten fünf Felder. Verpasst man einen Monat, verteilt sich der Rest auf die übrigen Monate. */
+const gcf=v=>chf(v).replace(/\.00$/,''),gr2=v=>Math.round(v*100)/100,gM=()=>iso(today()).slice(0,7);
+const gPay=()=>{const t=(S.tx||[]).find(t=>t.kind==='in'&&t.cat==='Lohn'&&t.rep==='m');return t?+t.date.slice(8):25};
+const gDay=g=>Math.min(28,Math.max(1,+(g&&g.day)||gPay()));
+/* was in einem Monat netto eingezahlt wurde */
+const gNet=(g,m)=>Math.max(0,gr2((g.log||[]).filter(x=>x.m===m).reduce((a,x)=>a+x.v,0)));
+const gDone=(g,m)=>!!S.done['gr_'+g.id+'_'+m];
+/* Raten ab diesem Monat: amt = geplanter Betrag, due = davon noch offen */
+function goalPlan(g){const L=[],cur=gM();if(!g.until||g.until<iso(today()))return L;
+const um=g.until.slice(0,7),D=String(gDay(g)).padStart(2,'0');
+for(let m=g.from&&g.from>cur?g.from:cur;m<=um&&L.length<600;m=mAdd(m,1))if(m+'-'+D<=g.until)L.push({m,d:m+'-'+D});
+if(!L.length)L.push({m:um,d:g.until});
+const now=L[0].m===cur,paid=now?gNet(g,cur):0,dn=now&&gDone(g,cur),R=Math.max(0,gr2(g.target-g.saved+paid)),a=Math.min(R,Math.ceil(R/L.length));
+L[0].amt=dn?paid:a;L[0].due=dn?0:Math.max(0,gr2(a-paid));
+let left=Math.max(0,gr2(R-(dn?paid:Math.max(a,paid))));const rate=Math.ceil(left/Math.max(1,L.length-1));
+L.slice(1).forEach(x=>{x.amt=x.due=Math.min(rate,left);left=gr2(left-x.amt)});
+return L}
+/* Kalendereinträge: Zieldatum und Monatsraten (ser = alle Raten für die Kalenderansicht, sonst nur die nächste) */
+function goalFristen(all,ser){const L=[],cur=gM();(S.goals||[]).forEach(g=>{if(!g.until)return;const left=gr2(g.target-g.saved),ok=left<=0;
+if(!ok||days(g.until)>=0)L.push({id:'gz_'+g.id+'_'+g.until,goal:g.id,cat:'Sparen',t:g.name+': Ziel '+gcf(g.target),d:g.until,n:ok?'Sparziel erreicht':'Sparziel · '+gcf(g.saved)+' gespart, '+gcf(left)+' fehlen noch',rem:ok||g.rem===0?-1:null});
+if(g.rem===0)return;
+for(const x of goalPlan(g).slice(0,14)){const id='gr_'+g.id+'_'+x.m,dn=gDone(g,x.m);if(dn&&!all||!dn&&!(x.due>0))continue;
+L.push({id,goal:g.id,sav:1,next:x.m!==cur,cat:'Sparen',t:gcf(dn?x.amt:x.due)+' für '+g.name+' zurücklegen',d:x.d,n:'Sparziel · '+gcf(g.target)+' bis '+fmtD(g.until),rem:0});
+if(!dn&&!ser)break}});return L}
+/* Häkchen setzen oder wegnehmen. Bei einer Sparrate wird der Betrag beim Ziel gebucht bzw. zurückgenommen */
+function setDone(id,v){const r=/^gr_(.+)_(\d{4}-\d{2})$/.exec(id),g=r&&(S.goals||[]).find(x=>x.id===r[1]);
+if(!g){S.done[id]=v;return}
+if(!!S.done[id]===!!v)return;
+if(v){const x=goalPlan(g).find(x=>x.m===r[2]);if(!x||x.m!==gM()||!(x.due>0))return;(g.log=g.log||[]).push({d:iso(today()),m:x.m,v:x.due,a:1});g.saved=gr2(g.saved+x.due);S.done[id]=true}
+else{const A=(g.log||[]).filter(x=>x.a&&x.m===r[2]);g.log=(g.log||[]).filter(x=>!A.includes(x));g.saved=Math.max(0,gr2(g.saved-A.reduce((a,x)=>a+x.v,0)));delete S.done[id]}}
+function doneMsg(id){const r=/^gr_(.+)_(\d{4}-\d{2})$/.exec(id),g=r&&(S.goals||[]).find(x=>x.id===r[1]);if(!g)return 'Erledigt';
+const x=(g.log||[]).filter(x=>x.a&&x.m===r[2]).pop();return g.saved>=g.target?'Ziel erreicht: '+g.name:gcf(x?x.v:0)+' als gespart gebucht'}
+/* Sparbetrag im Budget eines Monats. Vergangene Monate: was wirklich eingezahlt wurde. Laufender Monat: Plan oder Einzahlung, je nachdem was höher ist, nie beides.
+   Steht schon ein passender Posten im Budget (z. B. Sparkonto), zählt nur, was darüber hinausgeht. */
+const gCats=g=>g.bud==='x'?[]:(g.bud||'').startsWith('c:')?[g.bud.slice(2)]:['Sparkonto','Notgroschen',...(/\b3a\b/i.test(g.name)?['Säule 3a']:[]),...(/ferien|reise|urlaub/i.test(g.name)?['Ferien & Reisen']:[])];
+function goalBudget(m,B,Y,spent,real){const cur=gM(),A=[],pool={};
+(S.goals||[]).forEach(g=>{if(g.bud==='no')return;let v=gNet(g,m);if(m>=cur){const x=goalPlan(g).find(x=>x.m===m);if(x)v=Math.max(v,x.amt)}if(v>0)A.push({g,p:v,v,inc:[]})});
+const has=c=>{if(!(c in pool)){const b=+B[c]||0,s=spent[c]||0,sv=catGroup(c).g==='Sparen & Vorsorge';pool[c]=real[c]?(sv?s:Math.min(b,s)):sv&&!(b&&Y[c]&&Y[c]!=='q')?Math.max(b,s):b}return pool[c]};
+[...A].sort((a,b)=>(b.g.bud||'').startsWith('c:')-(a.g.bud||'').startsWith('c:')).forEach(o=>gCats(o.g).forEach(c=>{const t=Math.min(o.v,has(c));if(t>0){pool[c]=gr2(pool[c]-t);o.v=gr2(o.v-t);o.inc.push(c)}}));
+return A}
+/* Karte auf der Seite «Geld» und in der Auswertung */
+function goalCard(m,R){const G=S.goals||[],cur=gM(),mn=MONL[+cur.slice(5)-1],inc=[...new Set(R.goals.flatMap(o=>o.inc))].map(c=>'«'+esc(catLab(c))+'»').join(' und ');
+return `<div class="sec"><h2>Sparziele</h2><div class="card list">${G.map(g=>{const pc=Math.round(g.saved/g.target*100),x=goalPlan(g)[0],dn=gDone(g,cur),ok=g.saved>=g.target,open=x&&x.m===cur&&x.due>0;
+const st=ok?'Ziel erreicht 🎉':!g.until?'Ohne Datum, darum kein Monatsbetrag':!x?'Datum ist vorbei, '+gcf(gr2(g.target-g.saved))+' fehlen noch':open?mn+': '+gcf(x.due)+' zurücklegen':x.m===cur?mn+': erledigt':'Ab '+fmtD(x.d)+': '+gcf(x.amt)+' pro Monat';
+return `<div class="row"><span class="grow" data-goal="${esc(g.id)}" role="button" tabindex="0" style="cursor:pointer"><span style="display:flex;justify-content:space-between;gap:10px"><span class="t">${esc(g.name)}</span><b>${pc} %</b></span><span class="track" style="display:block;margin:6px 0"><span class="fill" style="display:block;width:${Math.min(100,pc)}%;background:var(--ok)"></span></span><span class="s">${gcf(g.saved)} von ${gcf(g.target)}${g.until?' · bis '+fmtD(g.until):''}<br>${st}</span></span>${open||dn?`<button class="chk" role="checkbox" aria-checked="${dn}" aria-label="${open?gcf(x.due)+' als gespart buchen':'Buchung zurücknehmen'}" data-done="gr_${esc(g.id)}_${cur}">${dn?IC.check:''}</button>`:''}</div>`}).join('')}<button class="row" data-goal=""><span class="ic">${IC.Sparen}</span><span class="grow t">Sparziel hinzufügen</span><span class="chev">›</span></button></div>
+${R.goals.length?`<p class="note">Im Budget für ${mLabel(m)} ${R.gsum?'eingeplant: '+gcf(R.gsum)+'.':'nicht zusätzlich eingeplant.'}${inc?' Was schon in '+inc+' steht, zählt nicht doppelt.':''}</p>`:''}</div>`}
+function goalWire(){app.querySelectorAll('[data-goal]').forEach(b=>{b.onclick=()=>goalSheet(b.dataset.goal);if(b.tagName!=='BUTTON')b.onkeydown=e=>{if(e.key==='Enter')goalSheet(b.dataset.goal)}})}
 function goalSheet(id){
-const g=id?(S.goals||[]).find(x=>x.id===id):null;
+const g=id?(S.goals||[]).find(x=>x.id===id):null,cur=gM(),x0=g&&goalPlan(g)[0],due=x0&&x0.m===cur?x0.due:0;
+const B=budgetFor(cur).B,bud=g&&g.bud||'',bc=[...new Set([...Object.keys(B).filter(c=>+B[c]>0&&(catGroup(c).g==='Sparen & Vorsorge'||c==='Ferien & Reisen')),...(bud.startsWith('c:')?[bud.slice(2)]:[])])];
 sheet(`<h2>${g?esc(g.name):'Neues Sparziel'}</h2>
-${g?`<div class="card" style="margin-top:14px;padding:14px"><span class="s">Bisher gespart</span><p style="font-size:30px;font-weight:800;margin:2px 0">${chf(g.saved)}</p><span class="s">von ${chf(g.target)}${g.until?` · noch ${Math.max(0,Math.ceil((parse(g.until)-today())/MS/30.4))} Monate, also etwa ${chf(Math.max(0,(g.target-g.saved)/Math.max(1,Math.ceil((parse(g.until)-today())/MS/30.4))))} pro Monat`:''}</span></div>
-<div class="card" style="margin-top:12px"><div class="field"><label for="g_add">Betrag einzahlen oder abheben (−)</label><input id="g_add" inputmode="decimal" placeholder="z. B. 200"></div></div>
-<button class="btn w" style="margin-top:12px" id="g_put">Buchen</button>`:''}
+${g?`<div class="card" style="margin-top:14px;padding:14px"><span class="s">Bisher gespart</span><p style="font-size:30px;font-weight:800;margin:2px 0">${gcf(g.saved)}</p><span class="s">von ${gcf(g.target)}${g.saved>=g.target?' · Ziel erreicht 🎉':g.until?' · noch '+gcf(gr2(g.target-g.saved))+' bis '+fmtD(g.until):''}</span></div>
+${due>0?`<button class="btn w" style="margin-top:12px" id="g_due">${gcf(due)} als gespart buchen</button>`:''}
+<div class="card" style="margin-top:12px"><div class="field"><label for="g_add">Anderen Betrag einzahlen oder abheben (−)</label><input id="g_add" inputmode="text" placeholder="z. B. 200"></div></div>
+<button class="btn ${due>0?'alt ':''}w" style="margin-top:12px" id="g_put">Buchen</button>
+<p class="s" style="margin:8px 4px 0">Die App bewegt kein Geld. Überweise den Betrag selbst, zum Beispiel auf dein Sparkonto.</p>`:''}
 <p class="mhead">${g?'Ziel ändern':''}</p><div class="card">
 <div class="field"><label for="g_name">Name</label><input id="g_name" value="${g?esc(g.name):''}" placeholder="z. B. Ferien Sardinien, Notgroschen"></div>
 <div class="field"><label for="g_t">Zielbetrag CHF</label><input id="g_t" inputmode="decimal" value="${g?g.target:''}"></div>
 <div class="field"><label for="g_u">Bis wann (optional)</label><input id="g_u" type="date" value="${g&&g.until||''}"></div></div>
+<p class="note" id="g_pv" aria-live="polite" style="margin:10px 4px"></p>
+<div id="g_pl"><div class="card"><label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="g_r" ${g&&g.rem===0?'':'checked'} style="width:22px;height:22px;flex:none;accent-color:var(--red)"> Jeden Monat ans Sparen erinnern</label>
+<div class="field"><label for="g_d">An welchem Tag im Monat?</label><select class="sel" id="g_d">${Array.from({length:28},(_,i)=>`<option value="${i+1}" ${gDay(g)===i+1?'selected':''}>${i+1}.</option>`).join('')}</select></div>
+<div class="field"><label for="g_b">Im Budget</label><select class="sel" id="g_b">${[['','Automatisch einplanen'],...bc.map(c=>['c:'+c,'Schon enthalten in «'+catLab(c)+'»']),['x','Immer zusätzlich einplanen'],['no','Nicht einplanen']].map(([k,l])=>`<option value="${esc(k)}" ${k===bud?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
+<p class="s" style="margin:8px 4px 0">«Automatisch» zählt nichts doppelt: Hast du im Budget schon einen Betrag für Sparkonto oder Notgroschen, kommt nur dazu, was darüber hinausgeht.</p></div>
 <button class="btn ${g?'alt':''} w" style="margin-top:12px" id="g_ok">Speichern</button>${g?'<button class="btn ghost w" style="margin-top:10px" id="g_del">Sparziel löschen</button>':''}`);
-const q=x=>layer.querySelector(x);
-q('#g_ok').onclick=()=>{const n=q('#g_name').value.trim(),t=parseFloat(q('#g_t').value.replace(/[^0-9.,]/g,'').replace(',','.'));if(!n||!(t>0)){toast('Bitte Name und Zielbetrag eingeben');return}
-S.goals=S.goals||[];if(g)Object.assign(g,{name:n,target:t,until:q('#g_u').value});else S.goals.push({id:'g'+Date.now(),name:n,target:t,saved:0,until:q('#g_u').value});save();close();render();toast('Gespeichert')};
-const p=q('#g_put');if(p)p.onclick=()=>{const v=parseFloat(q('#g_add').value.replace(/[^0-9.,-]/g,'').replace(',','.'));if(!v){toast('Bitte Betrag eingeben');return}g.saved=Math.max(0,Math.round((g.saved+v)*100)/100);save();close();render();toast(g.saved>=g.target?'Ziel erreicht!':'Gebucht')};
-const d=q('#g_del');if(d)d.onclick=()=>{S.goals=S.goals.filter(x=>x.id!==id);save();close();render();toast('Gelöscht')};
+const q=x=>layer.querySelector(x),num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/[^0-9.,-]/g,'').replace(',','.'));
+/* Entwurf aus dem Formular. Der erste Monat wird nur neu bestimmt, wenn sich Datum oder Tag ändern */
+const draft=()=>{const n={...(g||{id:'g'+Date.now(),saved:0}),name:q('#g_name').value.trim(),target:num(q('#g_t').value),until:q('#g_u').value,rem:q('#g_r').checked?1:0,bud:q('#g_b').value,day:+q('#g_d').value};
+if(!g||n.until!==(g.until||'')||n.day!==gDay(g))n.from=today().getDate()>n.day&&!(g&&gNet(g,cur))?mAdd(cur,1):cur;return n};
+const pv=()=>{const n=draft(),P=n.target>0?goalPlan(n).filter(x=>x.amt>0):[],past=n.until&&n.until<iso(today());q('#g_pl').hidden=!n.until;
+q('#g_pv').textContent=past?'Dieses Datum ist schon vorbei.':!n.until?'Mit einem Datum rechnet die App aus, wie viel du pro Monat zurücklegen musst. Das Ziel steht dann im Kalender und du wirst erinnert.':P.length?(P.length===1?'Einmal '+gcf(P[0].amt)+' am '+fmtD(P[0].d):gcf(P[0].amt)+' pro Monat, '+P.length+'-mal ab '+fmtD(P[0].d))+'. Verpasst du einen Monat, verteilt sich der Rest auf die übrigen.':''};
+['#g_t','#g_u','#g_d'].forEach(k=>q(k).addEventListener('input',pv));pv();
+q('#g_ok').onclick=()=>{const n=draft();if(!n.name||!(n.target>0)){toast('Bitte Name und Zielbetrag eingeben');return}
+if(n.until&&n.until<iso(today())&&!(g&&g.until===n.until)){toast('Das Datum liegt in der Vergangenheit');return}
+S.goals=S.goals||[];if(g)Object.assign(g,n);else S.goals.push(n);save();close();render();toast(n.until&&!g?'Gespeichert, steht jetzt auch im Kalender':'Gespeichert')};
+const du=q('#g_due');if(du)du.onclick=()=>{const k='gr_'+g.id+'_'+cur;setDone(k,true);save();close();render();toast(doneMsg(k),()=>{setDone(k,false);save();render()})};
+const p=q('#g_put');if(p)p.onclick=()=>{const v=num(q('#g_add').value);if(!v){toast('Bitte Betrag eingeben');return}const nv=Math.max(0,gr2(g.saved+v)),dv=gr2(nv-g.saved);(g.log=g.log||[]).push({d:iso(today()),m:cur,v:dv});g.saved=nv;save();close();render();toast(g.saved>=g.target?'Ziel erreicht!':'Gebucht')};
+const d=q('#g_del');if(d)d.onclick=()=>{const i=S.goals.indexOf(g);S.goals.splice(i,1);save();close();render();toast('Gelöscht',()=>{S.goals.splice(i,0,g);save();render()})};
 }
 
 /* ---------- Einstellungen ---------- */
@@ -2780,7 +2846,8 @@ const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!=
 /* Anzeige eines eigenen Termins: alles auf einen Blick, Ort und Adresse der Person führen zu Google Maps */
 const personOf=n=>{n=String(n||'').trim().toLowerCase();if(!n)return null;const P=S.people||[];return P.find(p=>p.name.toLowerCase()===n)||P.find(p=>p.name.toLowerCase().split(' ')[0]===n.split(' ')[0])||null};
 const mapA=a=>`<a href="${mapsUrl(a)}" target="_blank" rel="noopener" style="color:var(--head);text-decoration:underline" aria-label="${esc(a)} in Google Maps öffnen">📍 ${esc(a)}</a>`;
-function fristView(id){const f=fristen(S.onb,1).find(x=>x.id===id);if(!f)return;const c=(S.custom||[]).find(x=>x.id===f.cid);if(!c){fristEdit(id);return}
+function fristView(id){const go=(S.goals||[]).find(g=>id==='gz_'+g.id+'_'+g.until||id.startsWith('gr_'+g.id+'_'));if(go){goalSheet(go.id);return}
+const f=fristen(S.onb,1).find(x=>x.id===id);if(!f)return;const c=(S.custom||[]).find(x=>x.id===f.cid);if(!c){fristEdit(id);return}
 const d=!!S.done[f.id],p=personOf(f.wer),rem=f.rem==null?'7 und 1 Tag vorher':f.rem<0?'keine':f.rem===0?'am Tag selbst':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher';
 const L=(k,v)=>`<div class="fv-r" style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="s" style="min-width:86px">${k}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${v}</span></div>`;
 const pc=f.wer?`<div class="card" style="margin-top:12px;padding:14px"><div style="display:flex;align-items:center;gap:12px"><span class="ic" style="font-size:20px">👤</span><div style="flex:1;min-width:0"><b>${esc(p?p.name:f.wer)}</b>${p?'':'<br><span class="s">Nicht unter «Meine Personen» gespeichert</span>'}</div>${p?`<button class="btn alt" id="fv_p" style="padding:8px 12px">Kontakt</button>`:''}</div>
@@ -2816,7 +2883,7 @@ if(!L.length){close();render();return}
 sheet(`<h2>Erledigt</h2><p class="s" style="margin:6px 0 12px">Erledigte Fristen erinnern dich nicht mehr. Zurückholen macht sie wieder aktiv.</p><div class="card list">${L.map(f=>`<div class="row"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}</span></span><button class="btn alt" data-undo="${esc(f.id)}" style="min-height:40px;padding:0 12px;font-size:14px">Zurückholen</button><button class="btn ghost del" data-fdel="${esc(f.id)}" aria-label="Löschen" style="min-height:40px;width:40px;padding:0">${TRASH}</button></div>`).join('')}</div>
 <button class="btn ghost del w" style="margin-top:14px" id="fd_all">${TRASH}Alle löschen</button><button class="btn alt w" style="margin-top:10px" id="fd_x">Fertig</button>`);
 const q=x=>layer.querySelector(x);
-layer.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{delete S.done[b.dataset.undo];save();render();toast('Zurückgeholt, Erinnerung wieder aktiv');doneSheet()});
+layer.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{setDone(b.dataset.undo,false);save();render();toast('Zurückgeholt, Erinnerung wieder aktiv');doneSheet()});
 layer.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{fristDelete(L.find(f=>f.id===b.dataset.fdel));save();render();toast('Gelöscht');doneSheet()});
 q('#fd_x').onclick=()=>{close();render()};
 q('#fd_all').onclick=()=>{sheet(`<h2>Alle erledigten Fristen löschen?</h2><p style="margin:12px 0 18px">${L.length} ${L.length===1?'Frist wird':'Fristen werden'} gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Alle löschen</button></div>`);layer.querySelector('#no').onclick=doneSheet;layer.querySelector('#yes').onclick=()=>{L.forEach(fristDelete);save();close();render();toast('Alle gelöscht')}};
@@ -2860,7 +2927,9 @@ const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+
 function pushPlan(){const P=[],now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
 S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:chf(b.amt)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:chf(b.amt)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
-if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]).forEach(f=>{/* genaue Uhrzeit: z. B. 14:00 mit «30 Min. vorher» → Mitteilung um 13:30 */if(f.zt&&/^\d{1,2}:\d{2}$/.test(f.zt)){const m=f.remM==null?30:+f.remM;if(m>=0){const x=parse(f.d),[hh,mm]=f.zt.split(':').map(Number);x.setHours(hh,mm,0,0);const at=x.getTime()-m*6e4;P.push({at,title:(m===0?'Jetzt: ':m<60?'In '+m+' Min.: ':'In '+(m/60)+' Std.: ')+f.t,body:f.zt+' Uhr'+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:'')+(f.n&&!/^Eigene Frist/.test(f.n)?' · '+f.n:''),go:'f:'+f.id})}}
+/* Sparziele: jede Monatsrate der nächsten 12 Monate, damit die Erinnerung auch kommt, wenn die App lange zu bleibt */
+if(S.onb)(S.goals||[]).filter(g=>g.rem!==0).forEach(g=>goalPlan(g).slice(0,12).forEach(x=>{const id='gr_'+g.id+'_'+x.m;if(x.due>0&&!(S.fdel||{})[id])P.push({at:at8(x.d,0),title:'Heute '+gcf(x.due)+' für '+g.name+' zurücklegen',body:'Ziel: '+gcf(g.target)+' bis '+fmtD(g.until)+'. Tippe, um den Betrag als gespart zu buchen.',go:'f:'+id})}));
+if(S.onb)fristen(S.onb).filter(f=>!S.done[f.id]&&!f.sav).forEach(f=>{/* genaue Uhrzeit: z. B. 14:00 mit «30 Min. vorher» → Mitteilung um 13:30 */if(f.zt&&/^\d{1,2}:\d{2}$/.test(f.zt)){const m=f.remM==null?30:+f.remM;if(m>=0){const x=parse(f.d),[hh,mm]=f.zt.split(':').map(Number);x.setHours(hh,mm,0,0);const at=x.getTime()-m*6e4;P.push({at,title:(m===0?'Jetzt: ':m<60?'In '+m+' Min.: ':'In '+(m/60)+' Std.: ')+f.t,body:f.zt+' Uhr'+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:'')+(f.n&&!/^Eigene Frist/.test(f.n)?' · '+f.n:''),go:'f:'+f.id})}}
  (f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)+(f.zt?', '+f.zt+' Uhr':'')+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:''),go:'f:'+f.id}))});
 if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
 return P.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at).slice(0,280)}
@@ -3085,7 +3154,7 @@ if(NATIVE){const LN=capP('LocalNotifications');if(LN&&LN.addListener)LN.addListe
 const uiNeu=()=>{try{return localStorage.getItem('sl-ui')!=='alt'}catch(e){return true}};
 (()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){localStorage.setItem('sl-ui',q.has('neu')?'neu':'alt');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
 let SUGRAW=false;
-const autoF=f=>!f.own&&!f.life&&!/^(fd_|fx_)/.test(f.id);
+const autoF=f=>!f.own&&!f.life&&!f.goal&&!/^(fd_|fx_)/.test(f.id);
 const sugKey=f=>f.k||f.id;
 const sugPend=f=>uiNeu()&&S&&S.sugInit&&autoF(f)&&!(S.sugOk||{})[sugKey(f)];
 function sugList(){if(!S.onb)return [];SUGRAW=true;let L=[];try{L=fristen(S.onb)}finally{SUGRAW=false}const by={},out=[];L.forEach(f=>{if(!autoF(f)||(S.sugOk||{})[sugKey(f)])return;const g=by[f.t];if(g){if(!g.keys.includes(sugKey(f)))g.keys.push(sugKey(f));g.n2=(g.n2||1)+1;return}by[f.t]={...f,keys:[sugKey(f)]};out.push(by[f.t])});return out}
@@ -3228,7 +3297,7 @@ app.addEventListener('click',e=>{
 const ui=e.target.closest('[data-ui]');if(ui){const n=ui.dataset.ui==='neu';if(n!==uiNeu())uiSet(n);return}
 const hz=e.target.closest('[data-hero]');if(hz){heroSheet(hz.dataset.hero);return}const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
 const fe=e.target.closest('[data-fe]');if(fe&&!e.target.closest('a')){fristView(fe.dataset.fe);return}
-const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;S.done[id]=!S.done[id];save();render();if(S.done[id])toast('Erledigt',()=>{S.done[id]=false;save();render()});return}
+const d=e.target.closest('[data-done]');if(d){e.stopPropagation();const id=d.dataset.done;setDone(id,!S.done[id]);save();render();if(S.done[id])toast(doneMsg(id),()=>{setDone(id,false);save();render()});return}
 const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===py.dataset.pay);if(bb)payBill(bb);return}
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
