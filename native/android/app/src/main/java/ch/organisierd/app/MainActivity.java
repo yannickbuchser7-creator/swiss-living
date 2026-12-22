@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(OrgTextPlugin.class);
         registerPlugin(OrgSharePlugin.class);
+        registerPlugin(OrgContactsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (getBridge() != null) getBridge().setWebViewClient(new OrgWebViewClient(getBridge()));
