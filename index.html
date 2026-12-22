@@ -38,6 +38,9 @@ p{margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
+/* Antippen: kein farbiges Rechteck vom Browser, dafür eine dezente eigene Rückmeldung. Der Rahmen oben (Tastatur) bleibt. */
+html{-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active,.btn:active,summary:active,[data-fe]:active,[data-bill]:active,[data-doc]:active{opacity:.65}
 #app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 @media(min-width:520px){#app{box-shadow:0 0 0 1px var(--line)}}
 .top{background:var(--head);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 30px;border-radius:0 0 28px 28px}
@@ -84,6 +87,7 @@ nav.tabs button[aria-current=page]{color:var(--red)}
 nav.tabs .scan{color:#fff;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 nav.tabs .scan span:first-child{position:relative;color:#fff;width:56px;height:56px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
 nav.tabs .scan span:last-child{color:var(--mute)}
+nav.tabs .scan:active{opacity:1}nav.tabs .scan span:first-child{transition:transform .12s}nav.tabs .scan:active span:first-child{transform:scale(.9)}
 html.neu .gear,html.neu [data-fv=list]{display:none}
 html.neu [data-fe] .pz{display:none}
 .mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
