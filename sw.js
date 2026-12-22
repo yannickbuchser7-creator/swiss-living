@@ -1,4 +1,4 @@
-const C='sl-v144';
+const C='sl-v145';
 // Grosse Bibliotheken liegen in einem eigenen Speicher, der bei Updates bleibt.
 // Nur erhöhen, wenn sich eine Datei in lib/ oder fonts/ ändert.
 const LIB='sl-lib-1';
@@ -18,6 +18,8 @@ self.addEventListener('activate',e=>{e.waitUntil((async()=>{
  for(const k of await caches.keys()){if(k===C||k===LIB)continue;
   if(k.startsWith('sl-v')){const oc=await caches.open(k);for(const r of await oc.keys()){if(isLib(new URL(r.url))&&!(await lc.match(r))){const x=await oc.match(r);if(x)await lc.put(r,x)}}}
   await caches.delete(k)}
+ /* altes Sprachmodell (rund 100 MB) vom Gerät entfernen */
+ for(const r of await lc.keys())if(/\/lib\/whisper\//.test(r.url))await lc.delete(r);
  await self.clients.claim()})())});
 /* Seiten mit COOP/COEP ausliefern: damit darf die Spracherkennung mehrere Prozessorkerne nutzen (schneller) */
 const coi=r=>{if(!r||r.status===0||r.type==='opaque')return r;const h=new Headers(r.headers);h.set('Cross-Origin-Opener-Policy','same-origin');h.set('Cross-Origin-Embedder-Policy','require-corp');return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h})};
