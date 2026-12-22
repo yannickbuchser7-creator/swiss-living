@@ -300,6 +300,8 @@ input,select,textarea{scroll-margin-bottom:90px}
 @keyframes vobreath{50%{box-shadow:0 14px 44px -6px var(--red)}}
 @keyframes vobar{0%,100%{height:6px}50%{height:32px}}
 @media (prefers-reduced-motion:reduce){.vo *{animation:none!important}}
+.lk{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px 20px calc(20px + env(safe-area-inset-bottom,0px));overflow:auto;text-align:center}.lk h2{margin-top:10px}.lk-d{display:flex;gap:14px;margin:18px 0 6px}.lk-d i{width:14px;height:14px;border-radius:50%;border:2px solid var(--mute)}.lk-d i.on{background:var(--red);border-color:var(--red)}.lk-m{min-height:22px;font-size:15px;color:light-dark(#c62828,#ff8a80)}
+.lk-k{display:grid;grid-template-columns:repeat(3,72px);gap:12px 18px;margin:8px 0 12px}.lk-k button{height:72px;border:0;border-radius:50%;background:var(--chip);color:var(--ink);font:inherit;font-size:28px;font-weight:600;cursor:pointer}.lk-k button.z{background:none;font-size:20px}.lk-k button:disabled{opacity:.35}@media(max-height:640px){.lk-k{grid-template-columns:repeat(3,58px);gap:8px 16px}.lk-k button{height:58px}}
 </style>
 </head>
 <body>
@@ -394,6 +396,15 @@ const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','Sep
 const fmtD=s=>{const d=parse(s);return `${d.getDate()}. ${MON[d.getMonth()]}${d.getMonth()===4?'':'.'} ${d.getFullYear()}`};
 const chf=n=>'CHF '+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
 /* Währung einer Rechnung: gespeichert (ccy) oder aus dem QR-Code. Nur drei Grossbuchstaben zulassen, der Wert kommt aus fremden Rechnungen. */
+/* Betrag aus einer Eingabe: 1'234.50, 1.234,50, 1,234.50, 1 234.50, 85.-. Unklares (1.234, drei Nachkommastellen) gibt NaN statt einer falschen Zahl */
+function money(v){let s=String(v??'').replace(/[\s'’ʼ´`\u00a0\u202f]/g,'').replace(/[−–—]/g,'-').replace(/^(-?)(?:chf|eur|sfr\.?|fr\.?|€)/i,'$1').replace(/(?:chf|eur|sfr|fr\.?|€)$/i,'');
+const neg=s[0]==='-';s=s.replace(/^[-+]/,'').replace(/[.,]-+$/,'');if(!/^(?:\d[\d.,]*|[.,]\d+)$/.test(s))return NaN;
+const [,i,sep,d]=s.match(/^(.*?)(?:([.,])(\d{0,2}))?$/);
+if(/[.,]/.test(i)&&(!/^\d{1,3}(?:(?:\.\d{3})+|(?:,\d{3})+)$/.test(i)||(sep?i.includes(sep):i.length<8)))return NaN;
+const n=+(i.replace(/[.,]/g,'')||0)+(d?+('0.'+d):0);return neg?-n:n}
+const MONEY_MAX=1e7;
+/* '' = in Ordnung, sonst der Grund auf Deutsch */
+function moneyErr(v){if(!String(v??'').trim())return 'Bitte einen Betrag eingeben';const n=money(v);if(isNaN(n))return 'Betrag nicht eindeutig. Bitte so eingeben: 1234.50';if(n<0)return 'Der Betrag darf nicht negativ sein';if(n===0)return 'Der Betrag muss grösser als 0 sein';if(n>MONEY_MAX)return 'Der Betrag ist zu hoch';return ''}
 const okCcy=c=>/^[A-Z]{3}$/.test(c||'')?c:'CHF';
 const bCcy=b=>okCcy(b.ccy||(b.qrRaw&&b.qrRaw.split(/\r?\n/)[19]));
 const bAmt=b=>chf(b.amt).replace('CHF',bCcy(b));
@@ -540,11 +551,50 @@ function thResolve(){if(!THP.length)return thBusy;const L=THP.splice(0);thBusy=(
 /* nicht mehr gebrauchte Vorschaubilder entfernen (z. B. nach dem Löschen einer Rechnung) */
 async function thGC(){try{const used=new Set();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(KEY))continue;const t=localStorage.getItem(k)||'';for(const m of t.matchAll(/"(?:thumb|_th)":"th:([0-9a-z]+)"/g))used.add(m[1])}
  const keys=await idbDo('readonly',s=>s.getAllKeys());const del=(keys||[]).filter(k=>typeof k==='string'&&k.startsWith('th_')&&!used.has(k.slice(3)));for(const k of del){await idbDel(k);THOK.delete(k.slice(3))}}catch(e){}}
-let S;
-try{S=stParse(localStorage.getItem(KEY))}catch(e){S=null}
-if(!S||!S.v)S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};
+const newState=()=>({v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}});
+/* Zustand aus Speicher oder Sicherung prüfen: falsche Teile entfernen, damit eine beschädigte Datei die App nicht unbrauchbar macht. n = Anzahl entfernter Einträge */
+function stFix(x){let n=0;const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),day=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(parse(d)),idOk=i=>typeof i==='string'&&/^[\w .:+-]{1,80}$/.test(i),col=c=>typeof c==='string'&&/^#[0-9a-f]{3,8}$/i.test(c),num=a=>typeof a==='number'&&isFinite(a),str=(o,...K)=>K.every(k=>o[k]==null||typeof o[k]==='string');
+if(!obj(x)||typeof x.v!=='number')return null;const base=newState();
+const L=(k,ok)=>{if(x[k]==null)return;if(!Array.isArray(x[k])){delete x[k];n++;return}const g=x[k].filter(e=>obj(e)&&ok(e));n+=x[k].length-g.length;if(g.length!==x[k].length)x[k]=g};
+const file=e=>(e.fileKey==null||idOk(e.fileKey))&&(e.thumb==null||typeof e.thumb==='string'&&/^(data:image\/|th:)/.test(e.thumb));
+L('bills',b=>idOk(b.id)&&num(b.amt)&&day(b.due)&&typeof b.who==='string'&&(!b.paid||day(b.paid))&&str(b,'what','cat','iban','ref','rem','qrRaw','msg','via')&&file(b)&&(b.proofs==null||Array.isArray(b.proofs)&&b.proofs.every(p=>obj(p)&&idOk(p.key))));
+L('files',d=>idOk(d.id)&&typeof d.title==='string'&&(!d.frist||day(d.frist))&&(!d.date||day(d.date))&&str(d,'type','cat','note','fristLabel')&&file(d));
+L('custom',c=>idOk(c.id)&&typeof c.t==='string'&&day(c.d)&&(!c.until||day(c.until))&&str(c,'cat','n','rep','ort','zt','ze','wer')&&(c.skip==null||Array.isArray(c.skip)));
+L('tx',e=>idOk(e.id)&&num(e.amt)&&day(e.date)&&str(e,'kind','cat','note'));
+L('goals',g=>idOk(g.id)&&typeof g.name==='string'&&num(g.target)&&(!g.until||day(g.until)));L('people',p=>idOk(p.id)&&typeof p.name==='string'&&str(p,'tel','mail','adr'));L('members',m=>idOk(m.id)&&typeof m.name==='string'&&!!m.name);
+L('folders',f=>typeof f.name==='string'&&col(f.color)&&str(f,'icon'));
+for(const k of ['ctypes','ccats','places'])if(x[k]!=null&&!(Array.isArray(x[k])&&x[k].every(e=>typeof e==='string'))){delete x[k];n++}
+for(const k of ['done','draft','fov','fhide','fnote','fdel','budget','byear','vfix','docs','sugOk','bankRules','bhide','bhideC','push'])if(x[k]!=null&&typeof x[k]!=='object'){delete x[k];n++}
+if(Array.isArray(x.done))delete x.done;if(x.theme!=null&&!(obj(x.theme)&&(!x.theme.head||col(x.theme.head))&&(!x.theme.acc||col(x.theme.acc)))){delete x.theme;n++}
+if(x.members&&!x.members.length)delete x.members;if(x.onb!=null&&!(obj(x.onb)&&KANTONE.includes(x.onb.kanton))){x.onb=null;n++}
+if(x.scan0!=null&&!obj(x.scan0))delete x.scan0;for(const k in base)if(x[k]==null)x[k]=base[k];
+stFix.n=n;return x}
+/* Stand, der zuletzt gelesen oder geschrieben wurde. Weicht der Speicher davon ab, hat ein anderes Fenster gespeichert: dann beide Stände zusammenführen statt überschreiben. */
+let BASE={k:'',t:null};
+function readState(k){let r=null,x=null;try{r=localStorage.getItem(k);x=stParse(r)}catch(e){}BASE={k,t:r};return (x&&stFix(x))||newState()}
+const jsn=x=>JSON.stringify(x)??'',isIds=a=>Array.isArray(a)&&a.every(e=>e&&typeof e==='object'&&e.id),isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+function merge3(b,m,o){const jm=jsn(m),jo=jsn(o),jb=jsn(b);if(jm===jo||jo===jb)return m;if(jm===jb)return o;
+if(isIds(m)&&isIds(o)){const B=new Map((isIds(b)?b:[]).map(e=>[e.id,e])),O=new Map(o.map(e=>[e.id,e])),M=new Set(m.map(e=>e.id)),out=[];
+for(const e of m){const f=O.get(e.id),g=B.get(e.id);if(f)out.push(merge3(g,e,f));else if(!g||jsn(g)!==jsn(e))out.push(e)}
+for(const f of o)if(!M.has(f.id)){const g=B.get(f.id);if(!g||jsn(g)!==jsn(f))out.push(f)}return out}
+if(isObj(m)&&isObj(o)){const c=isObj(b)?b:{},r={};for(const k of new Set([...Object.keys(m),...Object.keys(o)])){const v=merge3(c[k],m[k],o[k]);if(v!==undefined)r[k]=v}return r}
+return m}
+const UIKEYS=['tab','bf','ff','folder','tf','step','draft','scan0','savedAt'];
+/* Stand des anderen Fensters übernehmen. Unveränderte Einträge bleiben dieselben Objekte, damit offene Ansichten weiterarbeiten. */
+function mergeIn(cur){const old=x=>{try{return JSON.parse(x)||{}}catch(e){return {}}},B=old(BASE.t),O=old(cur),M=JSON.parse(stJSON(S)),r=merge3(B,M,O);
+for(const k of UIKEYS){if(M[k]===undefined)delete r[k];else r[k]=M[k]}
+for(const k of new Set([...Object.keys(S),...Object.keys(r)])){if(!(k in r)){delete S[k];continue}if(r[k]===M[k])continue;
+if(isIds(r[k])&&isIds(S[k])){const own=new Map(S[k].map((e,i)=>[M[k][i],e])),byId=new Map(S[k].map(e=>[e.id,e]));
+S[k]=r[k].map(e=>{if(own.has(e))return own.get(e);const x=stParse(jsn(e)),s=byId.get(e.id);if(!s)return x;for(const q in s)delete s[q];Object.assign(s,x);if(s._th)THP.push(s);return s})}
+else S[k]=stParse(jsn(r[k]))}}
+function syncIn(){const k=userKey();if(BASE.k!==k||!S)return;let cur=null;try{cur=localStorage.getItem(k)}catch(e){return}if(cur===BASE.t)return;
+if(cur===null){S=readState(k);applyTheme();close();render();return}
+mergeIn(cur);BASE.t=cur;applyTheme();const a=document.activeElement;if(!layer.innerHTML&&S.tab!=='scan'&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))render()}
+addEventListener('storage',e=>{if(e.key===null||e.key===userKey())syncIn()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncIn()});
+let S=readState(KEY);
 let saveBad=0;
-const save=()=>{S.savedAt=Date.now();let ok=true;try{localStorage.setItem(userKey(),stJSON(S))}catch(e){ok=false}saveState(ok);if(S.push&&S.push.on)schedPush();return ok};
+const save=()=>{S.savedAt=Date.now();let ok=true;const k=userKey();try{const cur=localStorage.getItem(k);if(BASE.k===k&&cur!==BASE.t){if(cur!==null)mergeIn(cur);else if(BASE.t!==null){/* in einem anderen Fenster gelöscht: nicht wiederherstellen */S=readState(k);applyTheme();setTimeout(()=>{close();render();toast('Die Daten wurden in einem anderen Fenster gelöscht')},0);return false}}
+const j=stJSON(S);localStorage.setItem(k,j);BASE={k,t:j}}catch(e){ok=false}saveState(ok);if(S.push&&S.push.on)schedPush();return ok};
 /* Speicher voll: gut sichtbarer Hinweis, der bleibt, bis das Speichern wieder klappt. Erfolgsmeldungen werden solange ersetzt (siehe toast). */
 function saveState(ok){let el=document.getElementById('savebad');if(ok){if(saveBad){saveBad=0;if(el)el.remove();setTimeout(()=>toast('Jetzt ist alles gespeichert'),0)}return}
 saveBad=Date.now();if(el)return;el=document.createElement('div');el.id='savebad';el.setAttribute('role','alert');
@@ -679,7 +729,7 @@ ${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als 
 ${b.paid?'':'<p class="note" style="padding:10px 4px 0">Die App überweist kein Geld. Kopiere IBAN, Referenz und Betrag oder scanne die Rechnung direkt in TWINT bzw. im E-Banking und hake sie danach hier ab.</p>'}`);
 layer.querySelectorAll('[data-copy]').forEach(c=>c.onclick=()=>{navigator.clipboard?.writeText(c.dataset.copy.replace(/ /g,'')).then(()=>toast('Kopiert, im E-Banking einfügen'),()=>toast('Kopieren nicht möglich'))});
 const ag=layer.querySelector('#asg');if(ag)ag.onchange=()=>{b.who2=ag.value;save();toast('Zuständig: '+ag.selectedOptions[0].textContent)};
-const bc=layer.querySelector('#bchf');if(bc)bc.onchange=()=>{const v=parseFloat(bc.value.replace(/[^0-9.,]/g,'').replace(',','.'));if(v>0)b.chf=v;else delete b.chf;const ok=save();render();if(ok)toast(v>0?'Zählt im Budget mit '+chf(v):'Zählt nicht im Budget')};
+const bc=layer.querySelector('#bchf');if(bc)bc.onchange=()=>{const er=bc.value.trim()&&moneyErr(bc.value);if(er){toast(er);return}const v=money(bc.value);if(v>0)b.chf=v;else delete b.chf;const ok=save();render();if(ok)toast(v>0?'Zählt im Budget mit '+chf(v):'Zählt nicht im Budget')};
 const r=layer.querySelector('#rem');if(r)r.onchange=()=>{b.rem=r.value;save();toast('Erinnerung: '+r.value)};
 layer.querySelector('#tax').onclick=()=>{b.tax=!b.tax;save();close();render();openBill(id)};
 const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefined:iso(today());b.via=undefined;save();close();render();toast(b.paid?'Als bezahlt markiert und archiviert':'Wieder offen')};
@@ -969,12 +1019,49 @@ ocrWorker=await window.Tesseract.createWorker(['deu','fra'],1,{workerPath:base+O
 const {data}=await ocrWorker.recognize(canvas);return data.text||'';
 }
 const MONN={januar:1,janvier:1,februar:2,février:2,fevrier:2,märz:3,maerz:3,mars:3,april:4,avril:4,mai:5,juni:6,juin:6,juli:7,juillet:7,august:8,août:8,aout:8,september:9,septembre:9,oktober:10,octobre:10,november:11,novembre:11,dezember:12,décembre:12,decembre:12};
+const okDay=(y,m,d)=>m>=1&&m<=12&&d>=1&&d<=new Date(y,m,0).getDate();
+/* Alle Beträge im Text mit ihrer Beschriftung bewerten: 5 = «zu bezahlen», 4 = Rechnungsbetrag, 3 = Total, 2 = Betrag, 1 = Teilbetrag, 0 = MwSt, Rabatt usw. */
+const AM_TOP=/zu (?:be)?zahlen|zu überweisen|rechnungsbetrag|rechnungstotal|gesamtbetrag|gesamttotal|totalbetrag|endbetrag|zahlbetrag|zahlungsbetrag|(?:fälliger|offener) betrag|ausstehend|saldo zu (?:unseren|ihren)|[àa] payer|montant (?:total|dû)|total ttc|total chf inkl|=inkl/,
+AM_NET=/exkl|excl|ohne mwst|hors|\bht\b|netto/,AM_NO=/mwst|mehrwertsteuer|\btva\b|\bust\b|steuerbetrag|rabatt|skonto|sub-?total|sous-total|zwischen|akonto|anzahlung|guthaben|rundung|vorjahr|bereits bezahlt|acompte|rabais|gebühr|porto|versand|verrechnungssteuer/;
+function amtScore(l){l=l.toLowerCase().replace(/\(?\b(?:inkl|incl|einschl|inklusive|einschliesslich|y compris)\b[^a-zäöü]*(?:gesetzliche[rn]? )?(?:mwst|mehrwertsteuer|tva|ust|steuern?)?\.?/g,'=inkl ');
+if(AM_TOP.test(l))return AM_NET.test(l)&&!/zu (?:be)?zahlen/.test(l)?1:/=inkl/.test(l)&&!/total|betrag|summe|zahlen/.test(l)?1:/zu (?:be)?zahlen|zu überweisen|[àa] payer/.test(l)?5:4;if(AM_NET.test(l))return /total|betrag|summe/.test(l)?1:0;if(AM_NO.test(l))return 0;if(/total/.test(l))return 3;if(/betrag|summe|montant/.test(l))return 2;return -1}
+function findAmts(t){const out=[];let prev='';
+for(const line of t.split('\n')){const re=/(\d{1,3}(?:['’]\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d{1,3}(?:(?:\.\d{3})+(?=,\d{2}(?!\d))|(?:,\d{3})+(?=\.\d{2}(?!\d)))|\d+)([.,](?:\d{2}(?!\d)|[-–—]{1,2}))?/g;let m,last=0,lab='',n=0;
+while(m=re.exec(line)){let i=m[1];const d=m[2]||'',end=m.index+m[0].length,pre=line.slice(0,m.index),post=line.slice(end);
+if(/[\d.,'’/-]$/.test(pre)||/^[.,'’/]?\d/.test(post)||/^\s*(?:%|uhr|h\b|kwh|kg|m2|m²|stk|tage|jours)/i.test(post))continue;
+const c1=/(?:chf|sfr\.?|fr\.?|eur|€)\s*$/i.test(pre),cur=c1||/^\s*(?:chf|sfr|fr\b|eur|€)/i.test(post);
+if(!d&&!(cur&&i.length<=9)||!cur&&/^\.(?!\d)/.test(post)&&+i<=31&&+d.slice(1)<=12)continue;if(!d&&/^\.?\s+[A-Za-zÄÖÜäöü]{3}/.test(post)&&!/^\s*(?:chf|sfr|eur)/i.test(post)&&MONN[(post.match(/[A-Za-zÄÖÜäöüéû]+/)||[''])[0].toLowerCase()])continue;
+const seg=line.slice(last,m.index);if((seg.replace(/chf|sfr|fr\.|eur/gi,'').match(/[A-Za-zÄÖÜäöü]/g)||[]).length>=3)lab=seg;const L=lab||(n?'':prev);let sc=amtScore(L);
+/* «1 234.50» ist nur direkt nach Währung oder Total eine Zahl, sonst sind es zwei Spalten (Menge und Preis) */
+if(/\s/.test(i)){if(c1||sc>=2);else i=i.split(/\s/).pop()}
+const v=+i.replace(/\D/g,'')+(/\d/.test(d)?+('0.'+d.slice(1)):0);last=end;n++;if(!(v>0&&v<1e6)||sc<0&&!cur)continue;out.push({v:Math.round(v*100)/100,s:sc<0?1:sc})}
+if(!n&&/[A-Za-zÄÖÜäöü]{3}/.test(line))prev=line;else if(line.trim())prev=''}
+return out}
+/* {amt, alt: andere mögliche Beträge, sure} */
+function pickAmt(t){const A=findAmts(t);if(!A.length)return {amt:null,alt:[],sure:false};const top=Math.max(...A.map(a=>a.s)),V=A.filter(a=>a.s===top).map(a=>a.v),amt=Math.max(...V);
+const best={};A.forEach(a=>{if(a.v!==amt&&a.s>0)best[a.v]=Math.max(best[a.v]||0,a.s)});const alt=Object.keys(best).map(Number).sort((a,b)=>best[b]-best[a]||b-a).slice(0,4);
+return {amt,alt,sure:!alt.length&&top>0||top>=3&&new Set(V).size===1&&!alt.some(x=>x>amt)}}
+/* Fälligkeit: zuerst ein genanntes Datum, dann «30 Tage netto» ab Rechnungsdatum */
+function findDue(t,dates,docDate){
+const near=re=>{let best=null,m;const r=new RegExp(re.source,'gi');while(m=r.exec(t)){const e=m.index+m[0].length,nl=t.indexOf('\n',e),le=nl<0?t.length:nl;
+/* Titelzeile «Rechnungsdatum  Fällig am», Werte darunter */if(nl>0&&!dates.some(d=>d.i>=m.index&&d.i<le)){const n2=t.indexOf('\n',nl+1),row=dates.filter(d=>d.i>nl&&d.i<(n2<0?t.length:n2)),head=t.slice(t.lastIndexOf('\n',m.index)+1,m.index);if(row.length>1){const k=(head.match(/datum|\bdate\b/gi)||[]).length;return row[Math.min(k,row.length-1)].d}}
+for(const d of dates){const g=d.i-e;if(g<0||g>=80)continue;if(/datum|\bdate\b|\d\s*(?:tage|jours)|\bvom\b/i.test(t.slice(e,d.i)))break;if(!best||g<best.g)best={g,d:d.d};break}}return best&&best.d};
+const a=near(/zahlbar bis|zu (?:be)?zahlen bis|zahlung bis|fällig(?:keits?datum|keit)?(?: am| per| bis zum| bis)?|zahlungstermin|zahlbar am|zahlungsfrist|payable jusqu|échéance/);if(a)return a;
+const D=[];for(const m of t.matchAll(/(\d{1,3})\s*-?\s*(?:tagen?|tg\.?|jours)(?![a-zäöü])/gi)){const n=+m[1],b=t.slice(Math.max(0,m.index-60),m.index),af=t.slice(m.index+m[0].length,m.index+m[0].length+30),sg=b.split(/[,;\n/]/).pop();
+if(n<1||n>180||/kündig|garantie|rückgabe|umtausch|retour|widerruf|résili|lieferung/i.test(sg)||/skonto|escompte|\d\s*%/i.test(sg)||/^[^,;\n/]{0,20}(?:skonto|escompte|%)/i.test(af))continue;
+if(/zahl|netto|innert|innerhalb|paie|payable|délai|dans les|rechnung|kondition|frist/i.test(b)||/^\s*(?:netto|net\b|rein)/i.test(af))D.push({n,net:/^\s*(?:netto|net\b|rein)/i.test(af)})}
+if(D.length&&docDate){const x=D.find(z=>z.net)||D.sort((p,q)=>q.n-p.n)[0],d=parse(docDate);d.setDate(d.getDate()+x.n);return iso(d)}
+return near(/bis (?:zum|am|spätestens)/)||''}
+/* Rechnungsinfos von Swico im QR-Code (//S1/…): Rechnungsdatum (11) und Zahlungskonditionen (40, «0:30» = 30 Tage netto) */
+function swicoDue(s){if(!/^\/\/S1\//.test(s||''))return '';const P=s.slice(5).replace(/\\[\\/]/g,'_').split('/'),T={};for(let i=0;i+1<P.length;i+=2)T[P[i]]=P[i+1];
+const m=(T[11]||'').match(/^(\d\d)(\d\d)(\d\d)$/);if(!m||!T[40]||!okDay(2000+ +m[1],+m[2],+m[3]))return '';const C=T[40].split(';').map(x=>x.split(':').map(Number)).filter(x=>x.length===2&&x[1]>=0&&x[1]<=365);if(!C.length)return '';
+const n=(C.find(x=>x[0]===0)||C.sort((a,b)=>b[1]-a[1])[0])[1];return iso(new Date(2000+ +m[1],m[2]-1,+m[3]+n))}
 function findDates(t){
 const out=[];let m;
 const re1=/(\d{1,2})\s*[.\/]\s*(\d{1,2})\s*[.\/]\s*(\d{4}|\d{2})(?!\d)/g;
-while(m=re1.exec(t)){let[_,d,mo,y]=m;d=+d;mo=+mo;y=+y;if(y<100)y+=2000;if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=1990&&y<=2100)out.push({i:m.index,d:`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`})}
+while(m=re1.exec(t)){let[_,d,mo,y]=m;d=+d;mo=+mo;y=+y;if(y<100)y+=2000;if(okDay(y,mo,d)&&y>=1990&&y<=2100)out.push({i:m.index,d:`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`})}
 const re2=/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöüéû]+)\s+(\d{4})/g;
-while(m=re2.exec(t)){const mo=MONN[m[2].toLowerCase()];if(mo){const d=+m[1];if(d>=1&&d<=31)out.push({i:m.index,d:`${m[3]}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`})}}
+while(m=re2.exec(t)){const mo=MONN[m[2].toLowerCase()];if(mo){const d=+m[1];if(okDay(+m[3],mo,d))out.push({i:m.index,d:`${m[3]}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`})}}
 return out.sort((a,b)=>a.i-b.i);
 }
 function dateNear(t,dates,re){let best=null;let m;const r=new RegExp(re.source,'gi');while(m=r.exec(t)){for(const d of dates){const dist=d.i-m.index;if(dist>=0&&dist<120&&(!best||dist<best.dist))best={...d,dist}}}return best&&best.d}
@@ -1003,19 +1090,16 @@ const lines=t.split('\n').map(l=>l.trim()).filter(l=>l.length>2&&/[A-Za-zÄÖÜ�
 const org=lines.find(l=>/\b(AG|GmbH|SA|Sàrl|Versicherung|Krankenkasse|Bank|Kasse|Gemeinde|Stadt|Kanton|Praxis|Verwaltung|Genossenschaft|Stiftung|Amt)\b/.test(l)&&l.length<60);
 const issuer=(org||lines[0]||'').replace(/[|_*•]+/g,'').replace(/^[A-Za-zÄÖÜäöüé .-]{3,24}:\s*/,'').trim().slice(0,60);
 const dates=findDates(t);
-const docDate=dateNear(t,dates,/datum|date|ausgestellt|den\b|,\s*den|le\b/)||(dates[0]&&dates[0].d)||'';
-const due=dateNear(t,dates,/zahlbar bis|fällig am|fällig|zahlungsfrist|bis zum|payable jusqu|échéance|zahlbar am/);
-let due2=due;if(!due2){const m=lo.match(/(?:innert|innerhalb(?: von)?|dans les)\s+(\d{1,3})\s+(?:tagen|jours)/);if(m&&docDate){const d=parse(docDate);d.setDate(d.getDate()+ +m[1]);due2=iso(d)}}
+const docDate=dateNear(t,dates,/rechnungsdatum|belegdatum|date de (?:la )?facture|ausgestellt am/)||dateNear(t,dates,/(?<!fälligkeits|geburts|liefer|lieferungs|bestell)datum|\bdate\b|ausgestellt|den\b|,\s*den|le\b/)||(dates[0]&&dates[0].d)||'';
+const due=findDue(t,dates,docDate);
 const frist=dateNear(t,dates,/gültig bis|ablauf|läuft ab|vertragsende|endet am|kündigung|kündbar|garantie bis|garantie|valable jusqu|expire/);
-const amts=[...t.matchAll(/(?:CHF|Fr\.?|SFr\.?)\s*([0-9'’ ]{1,9}[.,]\d{2})|([0-9'’]{1,9}[.,]\d{2})\s*(?:CHF|Fr\.)/g)].map(m=>parseFloat((m[1]||m[2]).replace(/['’ ]/g,'').replace(',','.'))).filter(x=>x>0&&x<1e6);
-const tot=lo.match(/(?:total|rechnungsbetrag|zu bezahlen|zu zahlen|betrag|montant)[^0-9]{0,25}([0-9'’]{1,9}[.,]\d{2})/);
-const amt=tot?parseFloat(tot[1].replace(/['’]/g,'').replace(',','.')):(amts.length?Math.max(...amts):null);
+const AP=pickAmt(t),amt=AP.amt;
 const ib=t.replace(/[  ]/g,'').match(/CH\d{2}[0-9A-Z]{17}/);
 let cat=TYPECAT[type]||'Sonstiges';
 if(type==='Rechnung'){const bc=BILLCAT.find(([c,kw])=>kw.some(k=>lo.includes(k)));cat=bc?bc[0]:'Wohnen'}
 const tax=type==='Lohnausweis / Lohn'||type==='Arzt & Gesundheit'||/spende|don |säule 3a|3a-bescheinigung|weiterbildung|lohnausweis/.test(lo);
 const fl=type==='Quittung & Garantie'?'Garantie bis':/kündigen bis|kündigung bis|kündbar/.test(lo)?'Kündigen bis':type==='Ausweis & Behörde'||type==='Pass & ID'||/gültig bis|ablauf|läuft ab|vertragsende|endet am/.test(lo)?'Läuft ab am':/kündig/.test(lo)?'Kündigen bis':'Frist bis';
-return {type,score:score[0][1],issuer,docDate,due:due2||'',frist:frist&&frist!==docDate?frist:'',fristLabel:fl,amt,iban:ib?fmtIban(ib[0]):'',cat,tax,mahnung:/mahnung|zahlungserinnerung|rappel/.test(lo),text:t};
+return {type,score:score[0][1],issuer,docDate,due:due||'',frist:frist&&frist!==docDate?frist:'',fristLabel:fl,amt,amtAlt:AP.alt,amtSure:AP.sure,iban:ib?fmtIban(ib[0]):'',cat,tax,mahnung:/mahnung|zahlungserinnerung|rappel/.test(lo),text:t};
 }
 
 /* ---------- Ordner ---------- */
@@ -1088,6 +1172,24 @@ draw();
 const LIB={qrgen:'lib/qrcode.js',qr:'lib/jsQR.js',pdf:'lib/pdf.min.js',pdfw:'lib/pdf.worker.min.js'};
 const loaded={};
 const loadJS=u=>loaded[u]||(loaded[u]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete loaded[u];no(new Error('Bibliothek nicht geladen'))};document.head.append(e)}));
+/* Angefangener Scan («Stimmt das?» noch nicht bestätigt) wird im Zustand gemerkt (S.scan0), damit er nach dem Schliessen der App noch da ist */
+let scOf=null,scLast='',scKeys=[],scT=null;
+const scPick=(o,no)=>{const r={};for(const k in o)if(!no.includes(k)&&typeof o[k]!=='function')r[k]=o[k];if(r.ana)r.ana={...r.ana,text:undefined};return r};
+function scanKeep(){if(!S||!S.onb||scOf!==S)return;let d=null;
+if(SC){if(SC.done&&!SC.err&&!SC.edit&&!SC.fromDoc&&(SC.fileKey||SC.thumb))d={one:scPick(SC,['blob','pages'])}}
+else if(MB&&MB.items.some(x=>x.st==='ok'))d={many:MB.items.filter(x=>x.st==='ok').map(x=>scPick(x,['file','pages']))};
+const s=d?JSON.stringify(d):'';if(s===scLast)return;const K=d?(d.many||[d.one]).map(x=>x.fileKey).filter(Boolean):[];
+if(d)S.scan0=d;else delete S.scan0;scLast=s;save();
+/* Belege, die niemand mehr braucht, nicht liegen lassen */const used=new Set([...fileKeys(S),...K]);scKeys.forEach(k=>{if(!used.has(k))idbDel(k)});scKeys=K}
+function scanBack(){scOf=S;scLast='';scKeys=[];const d=S.scan0;if(!d)return;const L=(Array.isArray(d.many)?d.many:[d.one]).filter(isObj),used=new Set();S.bills.forEach(b=>used.add(b.fileKey));(S.files||[]).forEach(b=>used.add(b.fileKey));
+if(!L.length||L.some(x=>x.fileKey&&used.has(x.fileKey))){delete S.scan0;save();return}
+if(Array.isArray(d.many)){MB={items:L.map(x=>({...x,st:'ok'})),busy:false};SC=null}else{SC={...d.one,fields:d.one.fields||{},src:d.one.src||{},steps:d.one.steps||[],done:true};MB=null}
+scLast=JSON.stringify(d);scKeys=L.map(x=>x.fileKey).filter(Boolean)}
+const SCF={c_who:'who',c_amt:'amt',c_ccy:'ccy',c_due:'due',c_what:'what',c_cat:'cat',c_iban:'iban',c_ref:'ref',c_tax:'tax',d_title:'title',d_type:'type',d_cat:'cat',d_date:'date',d_fl:'fristLabel',d_fr:'frist',d_note:'note',d_tax:'tax'};
+const scIn=e=>{const k=SCF[e.target.id];if(k&&SC&&SC.done&&!SC.edit&&S.tab==='scan'&&e.target.value!=='__new'){SC.fields=SC.fields||{};SC.fields[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='amt')SC.ambOk=1}if(k||e.target.closest('[data-mb]')){clearTimeout(scT);scT=setTimeout(scanKeep,400)}};
+app.addEventListener('input',scIn);app.addEventListener('change',scIn);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')scanKeep()});
+const scanCard=()=>{const n=SC?1:MB?MB.items.length:0;return `<div class="sec"><button class="card" data-go="scan" id="scopen" style="width:100%;text-align:left;border:2px solid var(--red);padding:14px 16px;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:center"><span class="ic">${IC.scan}</span><span class="grow"><b>${SC||n===1?'Ein Scan ist':n+' Seiten sind'} noch nicht gespeichert</b><br><span class="s">Hier tippen, prüfen und speichern</span></span><span class="chev">›</span></button></div>`};
 let SC=null; /* laufender Scan: {name,steps,fields,src,blob,assetId,err} */
 const cap={};
 const useCap=n=>cap[n]||(cap[n]=(window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null)));
@@ -1120,7 +1222,7 @@ const fmtRef=(t,s)=>{s=(s||'').replace(/\s/g,'');if(t==='QRR'&&s.length===27)ret
 function parseSPC(txt){
 const L=txt.split(/\r?\n/);if(L[0]!=='SPC')return null;
 const name=L[5]||'',amt=parseFloat(L[18]);
-return {iban:fmtIban(L[3]||''),who:name,town:[L[8],L[9]].filter(Boolean).join(' '),amt:isNaN(amt)?null:amt,ccy:L[19]||'CHF',ref:fmtRef(L[27],L[28]),msg:L[29]||'',bill:L[31]||''};
+return {iban:fmtIban(L[3]||''),who:name,town:[L[8],L[9]].filter(Boolean).join(' '),amt:isNaN(amt)?null:amt,ccy:L[19]||'CHF',ref:fmtRef(L[27],L[28]),msg:L[29]||'',bill:L[31]||'',due:swicoDue(L[31]||L[30])};
 }
 async function smallJpeg(c){const r=region(c,0,0,c.width,c.height,1600);return await new Promise(ok=>r.toBlob(ok,'image/jpeg',.85))}
 async function askAI(blob,qr){
@@ -1156,7 +1258,7 @@ const R={fields:{},src:{}},step=o.step||(()=>{});
 const cs=await fileToCanvases(f);step(0,'ok');
 let qr=null;try{await loadJS(LIB.qr);const t=findQR(cs);qr=t&&parseSPC(t);if(qr)R.qrRaw=t}catch(e){}
 step(1,qr?'ok':'none');
-if(qr){const F=R.fields,S_=R.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;F.ccy=okCcy(qr.ccy);if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;for(const k of ['who','iban','ref','amt'])if(F[k])S_[k]='qr';if(qr.msg)S_.what='qr'}
+if(qr){const F=R.fields,S_=R.src;F.who=qr.who;F.iban=qr.iban;F.ref=qr.ref;F.ccy=okCcy(qr.ccy);if(qr.amt!=null)F.amt=qr.amt.toFixed(2);if(qr.msg)F.what=qr.msg;if(qr.due){F.due=qr.due;S_.due='qr'}for(const k of ['who','iban','ref','amt'])if(F[k])S_[k]='qr';if(qr.msg)S_.what='qr'}
 step(2,'run');
 const blob=await smallJpeg(cs[0]);R.blob=blob;
 if(o.pages)R.pages=cs.length>1?await Promise.all(cs.map(c=>smallJpeg(c))):[blob];
@@ -1167,7 +1269,7 @@ txt=T.join('\n');if(low.length)R.low=low}catch(e){R.ocrErr=e.message||'Texterken
 if(!o.scanner&&!qr&&txt.length<80){try{if(blurScore(cs[0])<BLUR_MIN)R.blur=1}catch(e){}}
 const A=txt.length>20?analyze(txt):null;R.ana=A;
 if(A){const F=R.fields,S_=R.src;const set=(k,v)=>{if(v!==undefined&&v!==null&&v!==''&&!F[k]){F[k]=String(v);S_[k]='ki'}};
-if(qr||A.type==='Rechnung'){set('who',A.issuer);set('due',A.due);if(A.amt)set('amt',A.amt.toFixed(2));set('iban',A.iban);if(!F.cat){F.cat=A.cat;S_.cat='ki'}F.mahnung=A.mahnung;F.tax=A.tax}}
+if(qr||A.type==='Rechnung'){set('who',A.issuer);set('due',A.due);if(A.amt){set('amt',A.amt.toFixed(2));if(S_.amt==='ki'&&!A.amtSure)R.amb=[A.amt,...A.amtAlt]}set('iban',A.iban);if(!F.cat){F.cat=A.cat;S_.cat='ki'}F.mahnung=A.mahnung;F.tax=A.tax}}
 step(2,A?'ok':'none');
 step(3,'run');
 const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
@@ -1231,6 +1333,13 @@ if(SC&&SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);SC=null;S.tab='scan';save();
 if(ok.length>1)mbStart(ok);else{render();runScan(ok[0])}
 window.scrollTo(0,0)}catch(e){console.warn('Teilen',e)}finally{natShareBusy=false}}
 
+/* Gibt es die Rechnung schon? Gleiche Referenz, oder gleicher Betrag und Empfänger mit ähnlicher Fälligkeit. Miete und andere wiederkehrende Rechnungen mit gleicher Referenz lösen nur im selben Monat aus. */
+function billDup(n,L=S.bills){const z=x=>String(x||'').replace(/\s/g,'').toLowerCase(),nm=x=>z(x).replace(/[^a-zäöüéèà0-9]/g,'').replace(/(ag|gmbh|sa|sarl)$/,''),gap=b=>Math.abs(days(b.due)-days(n.due));
+const C=L.filter(b=>b!==n&&(b.real||b.real===undefined&&!/^s/.test(b.id||''))&&bCcy(b)===bCcy(n)&&Math.abs(b.amt-n.amt)<.005);
+const ref=C.filter(b=>z(n.ref)&&z(b.ref)===z(n.ref)&&z(b.iban)===z(n.iban));if(ref.length)return ref.find(b=>gap(b)<20)||(ref.length<2?ref[0]:null);
+return C.find(b=>!(z(n.ref)&&z(b.ref))&&(z(n.iban)&&z(b.iban)===z(n.iban)||nm(n.who)&&nm(b.who)===nm(n.who))&&gap(b)<11)||null}
+const dupLine=b=>`<div class="card" style="padding:12px 14px;margin-top:10px"><span class="t">${esc(b.who)}, ${bAmt(b)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid):'offen, fällig '+fmtD(b.due)}</span></div>`;
+
 /* ---------- Mehrfach-Scan ---------- */
 let MB=null; /* {items:[{id,file,st,thumb,fileKey,fileType,pages,qrRaw,type,...}],busy} */
 const mbFolder=t=>{const c=TYPECAT[t]||'Sonstiges',F=folders();return F.some(f=>f.name===c)?c:(F.some(f=>f.name==='Sonstiges')?'Sonstiges':F[0].name)};
@@ -1242,24 +1351,24 @@ while(MB===M&&(it=M.items.find(x=>x.st==='wait'))){it.st='run';it.p=0;mbUpd(it);
 try{const R=await scanCore(it.file,{pages:true,scanner:it.scanner,ocr:p=>{it.p=p;const e=document.getElementById('mbp_'+it.id);if(e)e.textContent=p+' %'}});
 if(MB!==M||!M.items.includes(it)){if(R.fileKey)idbDel(R.fileKey);continue}
 const A=R.ana,F=R.fields;Object.assign(it,{st:'ok',thumb:R.thumb,fileKey:R.fileKey,fileErr:R.fileErr,fileType:R.fileType,pages:R.pages,qrRaw:R.qrRaw||null,ana:A,
-type:R.isBill?'Rechnung':(A?A.type:'Brief & Sonstiges'),who:F.who||(A&&A.issuer)||'',amt:F.amt||(A&&A.amt?A.amt.toFixed(2):''),due:F.due||(A&&A.due)||'',iban:F.iban||(A&&A.iban)||'',ref:F.ref||'',ccy:okCcy(F.ccy),what:F.what||'',billCat:CATS.includes(F.cat)?F.cat:A&&CATS.includes(A.cat)?A.cat:'Abgaben',tax:!!(F.tax||(A&&A.tax)),mahnung:!!(F.mahnung||(A&&A.mahnung))});
+type:R.isBill?'Rechnung':(A?A.type:'Brief & Sonstiges'),who:F.who||(A&&A.issuer)||'',amt:F.amt||(A&&A.amt?A.amt.toFixed(2):''),due:F.due||(A&&A.due)||'',iban:F.iban||(A&&A.iban)||'',ref:F.ref||'',ccy:okCcy(F.ccy),what:F.what||'',billCat:CATS.includes(F.cat)?F.cat:A&&CATS.includes(A.cat)?A.cat:'Abgaben',tax:!!(F.tax||(A&&A.tax)),mahnung:!!(F.mahnung||(A&&A.mahnung)),amb:F.amt?!!R.amb:!!(A&&A.amt&&!A.amtSure)});
 it.title=A?[A.issuer,A.type==='Brief & Sonstiges'?'':A.type].filter(Boolean).join(' – '):'';
 }catch(e){it.st='err';it.err=e.message||String(e)}
-delete it.file;mbUpd(it)}
+delete it.file;mbUpd(it);scanKeep()}
 if(MB===M)M.busy=false;}
 function mbLabel(it){if(it.st!=='ok')return '';if(it.type==='Rechnung')return [it.qrRaw?'QR-Rechnung erkannt':'Rechnung',it.who,it.amt?okCcy(it.ccy)+' '+it.amt:''].filter(Boolean).join(' · ');return [it.type,it.ana&&it.ana.issuer].filter(Boolean).join(' · ')}
 function mbCard(it,i){
 const prev=i>0,join=prev&&it.join,head=join?mbHead(i):null;
 const th=it.thumb?`<img src="${it.thumb}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none;border:1px solid var(--line)">`:`<span class="ic" style="width:56px;height:56px;flex:none">${IC.scan}</span>`;
 const status=it.st==='ok'?esc(mbLabel(it)):it.st==='err'?'<span style="color:light-dark(#c62828,#ff8a80)">Konnte nicht gelesen werden</span>':it.st==='run'?`Wird gelesen … <span id="mbp_${it.id}">${it.p?it.p+' %':''}</span>`:'Wartet …';
-const missing=k=>it.type==='Rechnung'&&!join&&it.st==='ok'&&it.tried&&!(k==='amt'?parseFloat(String(it.amt).replace(',','.'))>0:it[k]);
+const missing=k=>it.type==='Rechnung'&&!join&&it.st==='ok'&&it.tried&&!(k==='amt'?!moneyErr(it.amt):it[k]);
 return `<div class="card" id="mb_${it.id}" data-mb="${it.id}" style="margin-top:10px;padding:12px">
 <div style="display:flex;gap:12px;align-items:center">${th}<div style="flex:1"><b>Seite ${i+1}</b><br><span class="s">${join?'Weitere Seite von Seite '+(head+1):status}</span></div>
 <button class="btn ghost del" data-act="del" aria-label="Seite ${i+1} löschen" style="min-height:44px;width:44px;padding:0">${TRASH}</button></div>
 ${prev?`<label style="display:flex;gap:10px;align-items:center;padding:10px 2px 0;font-weight:600;font-size:15px"><input type="checkbox" data-f="join" ${join?'checked':''} style="width:22px;height:22px;accent-color:var(--red)"> Gehört zum Dokument davor</label>`:''}
 ${!join&&it.st==='ok'?`<select class="sel" data-f="type" aria-label="Was ist das?" style="margin-top:10px">${[...new Set([...allTypes(),it.type])].map(t=>`<option ${t===it.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
 ${it.type==='Rechnung'?`<div class="card" style="margin-top:10px;box-shadow:none"><div class="field"><label>Von${missing('who')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="who" value="${esc(it.who||'')}" autocomplete="off"></div>
-<div style="display:grid;grid-template-columns:1fr 1fr"><div class="field" style="border-bottom:0"><label>${okCcy(it.ccy)}${missing('amt')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="amt" inputmode="decimal" value="${esc(it.amt||'')}"></div><div class="field" style="border-bottom:0"><label>Fällig${missing('due')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="due" type="date" value="${esc(it.due||'')}"></div></div></div>`:''}`:''}
+<div style="display:grid;grid-template-columns:1fr 1fr"><div class="field" style="border-bottom:0"><label>${okCcy(it.ccy)}${missing('amt')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':it.amb?' <b style="color:light-dark(#9a5b00,#ffb74d)">bitte prüfen</b>':''}</label><input data-f="amt" inputmode="decimal" value="${esc(it.amt||'')}"></div><div class="field" style="border-bottom:0"><label>Fällig${missing('due')?' <b style="color:light-dark(#c62828,#ff8a80)">fehlt</b>':''}</label><input data-f="due" type="date" value="${esc(it.due||'')}"></div></div></div>`:''}`:''}
 </div>`}
 function mbHead(i){const L=MB.items;while(i>0&&L[i].join)i--;return i}
 function mbGroups(){const G=[];MB.items.forEach((it,i)=>{if(i>0&&it.join&&G.length)G[G.length-1].push(it);else G.push([it])});return G}
@@ -1279,7 +1388,7 @@ mbFoot();
 const W=app.querySelector('#mbw'),itOf=e=>{const c=e.target.closest('[data-mb]');return c&&MB.items.find(x=>x.id===c.dataset.mb)};
 const add=e=>{const f=[...e.target.files];e.target.value='';if(f.length){mbAdd(f);render()}};
 app.querySelector('#mb_cam').onchange=add;{const mn=app.querySelector('#mb_nat');if(mn)mn.onclick=()=>natScanMulti()}app.querySelector('#mb_file').onchange=add;
-W.oninput=e=>{const it=itOf(e),k=e.target.dataset.f;if(it&&['who','amt','due'].includes(k))it[k]=e.target.value};
+W.oninput=e=>{const it=itOf(e),k=e.target.dataset.f;if(it&&['who','amt','due'].includes(k)){it[k]=e.target.value;if(k==='amt')it.amb=false}};
 W.onchange=e=>{const it=itOf(e),k=e.target.dataset.f;if(!it)return;if(k==='join'){it.join=e.target.checked;render()}else if(k==='type'){it.type=e.target.value;mbUpd(it)}};
 W.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.act==='del'){const it=itOf(e),i=MB.items.indexOf(it);if(it.fileKey)idbDel(it.fileKey);MB.items.splice(i,1);if(MB.items[i]&&i===0)MB.items[0].join=false;toast('Seite gelöscht');render();return}
@@ -1287,6 +1396,8 @@ if(b.id==='mb_all'){const all=MB.items.slice(1).every(x=>x.join);MB.items.forEac
 if(b.id==='mb_x'){sheet(`<h2>Alles verwerfen?</h2><p style="margin:12px 0 18px">Alle ${MB.items.length} Seiten werden gelöscht.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Verwerfen</button></div>`);layer.querySelector('#no').onclick=close;layer.querySelector('#yes').onclick=()=>{MB.items.forEach(x=>x.fileKey&&idbDel(x.fileKey));MB=null;close();render();toast('Verworfen')};return}
 if(b.id==='mb_save')mbSave(b)};
 }
+/* Seitenbilder: nach einem Neustart aus der abgelegten Datei holen */
+async function mbPages(x){if(x.pages&&x.pages.length)return x.pages;try{const b=x.fileKey&&await idbGet(x.fileKey);if(!b)return [];if(x.fileType!=='pdf')return [b];return await Promise.all((await fileToCanvases(new File([b],'x.pdf',{type:'application/pdf'}))).map(c=>smallJpeg(c)))}catch(e){return []}}
 async function mbMerge(blobs){const im=[];for(const b of blobs){try{im.push(await createImageBitmap(b))}catch(e){}}
 let W=Math.min(1400,Math.max(...im.map(x=>x.width))),hs=im.map(x=>Math.round(x.height*W/x.width)),gap=16,H=hs.reduce((a,b)=>a+b,0)+gap*(im.length-1);
 const s=Math.min(1,Math.sqrt(15e6/(W*H)));W=Math.round(W*s);hs=hs.map(h=>Math.round(h*s));H=hs.reduce((a,b)=>a+b,0)+gap*(im.length-1);
@@ -1295,14 +1406,19 @@ const thumb=region(c,0,0,W,Math.min(H,Math.round(W*1.41)),320).toDataURL('image/
 return {blob:await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82)),thumb}}
 async function mbSave(btn){
 const G=mbGroups().filter(g=>g[0].st==='ok');
-let bad=null;for(const g of G){const h=g[0];if(h.type!=='Rechnung')continue;h.tried=1;const a=parseFloat(String(h.amt).replace(/[^0-9.,]/g,'').replace(',','.'));if(!h.who.trim()||!(a>0)||!h.due){bad=bad||h}}
+let bad=null;for(const g of G){const h=g[0];if(h.type!=='Rechnung')continue;h.tried=1;if(!h.who.trim()||moneyErr(h.amt)||!h.due){bad=bad||h}}
 if(bad){render();document.getElementById('mb_'+bad.id)?.scrollIntoView({behavior:'smooth',block:'center'});toast('Bei Rechnungen bitte Von, Betrag und Fälligkeit ausfüllen');return}
+/* schon erfasste Rechnungen (auch doppelt im gleichen Stapel) */
+if(!MB.dupOk){const seen=[],D=[];for(const g of G){const h=g[0];if(h.type!=='Rechnung')continue;const n={id:h.id,who:h.who,amt:money(h.amt),ccy:h.ccy,due:h.due,iban:h.iban,ref:h.ref,real:true},d=billDup(n,[...S.bills,...seen]);if(d)D.push([h,d]);else seen.push(n)}
+if(D.length){sheet(`<h2>${D.length===1?'Eine Rechnung gibt es schon':D.length+' Rechnungen gibt es schon'}</h2>${D.map(x=>dupLine(x[1])).join('')}<p class="s" style="margin:12px 4px 16px">Speichere sie nur nochmals, wenn es wirklich eine weitere Rechnung ist.</p><button class="btn w" id="dp_no">Doppelte weglassen</button><button class="btn ghost w" style="margin-top:10px" id="dp_yes">Trotzdem alles speichern</button>`);
+layer.querySelector('#dp_yes').onclick=()=>{close();MB.dupOk=1;mbSave(btn)};
+layer.querySelector('#dp_no').onclick=()=>{close();const bad=new Set(D.map(x=>x[0])),gone=mbGroups().filter(g=>bad.has(g[0])).flat();gone.forEach(x=>x.fileKey&&idbDel(x.fileKey));MB.items=MB.items.filter(x=>!gone.includes(x));if(!MB.items.length){MB=null;S.tab='bills';S.bf='offen';save();render();toast('Nichts Neues zum Speichern');return}MB.dupOk=1;render();const b=document.getElementById('mb_save');if(b)mbSave(b)};return}}
 btn.disabled=true;btn.textContent='Wird gespeichert …';
 let nb=0,nd=0;const t0=Date.now();
 for(const [gi,g] of G.entries()){const h=g[0];let fileKey=h.fileKey,fileType=h.fileType,thumb=h.thumb;
-if(g.length>1){try{const m=await mbMerge(g.flatMap(x=>x.pages||[]));fileKey='f'+Date.now()+'m'+gi;await idbPut(fileKey,m.blob);fileType='img';thumb=m.thumb;g.forEach(x=>x.fileKey&&idbDel(x.fileKey))}catch(e){toast('Zusammenfügen nicht möglich: '+(e.message||e));btn.disabled=false;return}}
+if(g.length>1){try{const m=await mbMerge((await Promise.all(g.map(mbPages))).flat());fileKey='f'+Date.now()+'m'+gi;await idbPut(fileKey,m.blob);fileType='img';thumb=m.thumb;g.forEach(x=>x.fileKey&&idbDel(x.fileKey))}catch(e){toast('Zusammenfügen nicht möglich: '+(e.message||e));btn.disabled=false;return}}
 const qrRaw=(g.find(x=>x.qrRaw)||{}).qrRaw||null;
-if(h.type==='Rechnung'){S.bills.push({id:'n'+t0+'_'+gi,who:h.who.trim(),what:h.what||'',cat:h.billCat,amt:parseFloat(String(h.amt).replace(/[^0-9.,]/g,'').replace(',','.')),ccy:okCcy(h.ccy),due:h.due,iban:h.iban||'',ref:h.ref||'',tax:h.tax,mahnung:h.mahnung,rem:S.defRem||'3 Tage vorher',fileKey,fileType,thumb,qrRaw,msg:(qrRaw&&parseSPC(qrRaw)||{}).msg||'',real:true});nb++}
+if(h.type==='Rechnung'){S.bills.push({id:'n'+t0+'_'+gi,who:h.who.trim(),what:h.what||'',cat:h.billCat,amt:money(h.amt),ccy:okCcy(h.ccy),due:h.due,iban:h.iban||'',ref:h.ref||'',tax:h.tax,mahnung:h.mahnung,rem:S.defRem||'3 Tage vorher',fileKey,fileType,thumb,qrRaw,msg:(qrRaw&&parseSPC(qrRaw)||{}).msg||'',real:true});nb++}
 else{const A=h.ana||{};S.files=S.files||[];S.files.push({id:'d'+t0+'_'+gi,title:h.title||h.type,type:h.type,cat:mbFolder(h.type),date:A.docDate||iso(today()),fristLabel:A.fristLabel||'',frist:A.frist||'',note:g.length>1?g.length+' Seiten':'',tax:h.tax,fileKey,fileType,thumb});nd++}}
 const noFile=G.some(g=>!g[0].fileKey&&g.length===1);mbErrDrop();MB=null;S.tab='bills';S.bf=nd&&!nb?'docs':'offen';S.folder=null;save();render();window.scrollTo(0,0);
 toast([nb?nb+(nb===1?' Rechnung':' Rechnungen'):'',nd?nd+(nd===1?' Dokument':' Dokumente'):''].filter(Boolean).join(' und ')+' gespeichert'+(noFile?', aber nicht alle Dateien: Der Speicher ist voll':''))}
@@ -1337,6 +1453,7 @@ if(!SC.kind){typeChooser();return}
 if(SC.kind==='doc'){docForm();return}
 const F=SC.fields,R=SC.src;
 const W_={};['who','amt','due','iban'].forEach(k=>{const w=SC.manual?'':fieldWarn(k,F,R,SC.low);if(w)W_[k]=w});
+const AMB=!SC.manual&&R.amt==='ki'&&SC.amb&&SC.amb.length>1?SC.amb.map(x=>x.toFixed(2)):null;if(AMB&&!SC.ambOk)W_.amt='mehrere Beträge gefunden';
 const tag=k=>W_[k]?'<span class="src warn">'+esc(W_[k])+', bitte prüfen</span>':R[k]==='qr'?'<span class="src qr">aus QR-Code</span>':R[k]==='ki'?'<span class="src ki">erkannt, bitte prüfen</span>':(SC.manual?'':'<span class="src">bitte ergänzen</span>');
 const qrOk=SC.steps[1]==='ok',aiOk=SC.steps[2]==='ok';
 app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">${TBACK}<span class="cross"></span>Organisierd</div><h1>${SC.manual?'Rechnung erfassen':'Stimmt das?'}</h1><p style="margin-top:8px;opacity:.92">${SC.manual?'Fülle die Felder aus.':qrOk&&aiOk?'QR-Code und Text gelesen. Kurz prüfen und bestätigen.':qrOk?'QR-Code gelesen. Bitte noch Fälligkeit und Kategorie ergänzen.':aiOk?'Als Rechnung erkannt (ohne QR-Code). Bitte prüfen.':'Kein QR-Code gefunden. Bitte die Felder ergänzen oder ein schärferes Foto machen.'}</p></div>
@@ -1344,7 +1461,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:18px"><div class="brand">$
 ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px">`:''}
 <div class="card">
 <div class="field${W_.who?' unsure':''}"><label for="c_who">Rechnungssteller ${tag('who')}</label><input id="c_who" value="${esc(F.who||'')}" autocomplete="off"></div>
-<div class="field${W_.amt?' unsure':''}"><label for="c_amt">Betrag ${tag('amt')}</label><div style="display:flex;gap:8px;align-items:center"><select id="c_ccy" aria-label="Währung" style="width:auto;flex:none">${[...new Set(['CHF','EUR',bCcy({ccy:F.ccy,qrRaw:SC.qrRaw})])].map(c=>`<option ${c===bCcy({ccy:F.ccy,qrRaw:SC.qrRaw})?'selected':''}>${c}</option>`).join('')}</select><input id="c_amt" inputmode="decimal" value="${esc(F.amt||'')}" style="flex:1;min-width:0"></div></div>
+<div class="field${W_.amt?' unsure':''}"><label for="c_amt">Betrag ${tag('amt')}</label><div style="display:flex;gap:8px;align-items:center"><select id="c_ccy" aria-label="Währung" style="width:auto;flex:none">${[...new Set(['CHF','EUR',bCcy({ccy:F.ccy,qrRaw:SC.qrRaw})])].map(c=>`<option ${c===bCcy({ccy:F.ccy,qrRaw:SC.qrRaw})?'selected':''}>${c}</option>`).join('')}</select><input id="c_amt" inputmode="decimal" value="${esc(F.amt||'')}" style="flex:1;min-width:0"></div>${AMB?`<p class="s" style="margin:8px 0 6px">Welcher Betrag ist zu bezahlen?</p><div class="chips" style="padding:0;flex-wrap:wrap" role="group" aria-label="Betrag wählen">${AMB.map(a=>`<button type="button" data-amt="${a}" aria-pressed="${a===F.amt}">${a}</button>`).join('')}</div>`:''}</div>
 <div class="field${W_.due?' unsure':''}"><label for="c_due">Fällig am ${tag('due')}</label><input id="c_due" type="date" value="${esc(F.due||'')}"></div>
 <div class="field"><label for="c_what">Art ${tag('what')}</label><input id="c_what" value="${esc(F.what||'')}"></div>
 <div class="field"><label for="c_cat">Kategorie ${tag('cat')}</label><select id="c_cat">${CATS.map(c=>`<option ${c===(F.cat||'Wohnen')?'selected':''}>${c}</option>`).join('')}</select></div>
@@ -1355,11 +1472,16 @@ ${SC.thumb?`<img src="${SC.thumb}" alt="Gescannte Rechnung" style="width:100%;ma
 <button class="btn w" type="submit">Bestätigen und speichern</button>
 <button class="btn ghost w" type="button" id="other" style="margin-top:10px">Keine Rechnung? Anderen Typ wählen</button>${DELBTN('again',SC.fromDoc?'Abbrechen':SC.thumb||SC.fileKey?'':'Verwerfen')}</form>`;
 {const rs=app.querySelector('#rescan');if(rs)rs.onclick=()=>{discardScan();if(natScanUse())natScan();else document.getElementById('cam1')?.click()}}
+app.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>{app.querySelector('#c_amt').value=b.dataset.amt;app.querySelector('#c_amt').dispatchEvent(new Event('input',{bubbles:true}));SC.ambOk=1;app.querySelectorAll('[data-amt]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 app.querySelector('#again').onclick=()=>{if(SC.fromDoc){SC=null;render();return}discardScan()};app.querySelector('#other').onclick=()=>{SC.kind=null;render();window.scrollTo(0,0)};
 app.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>app.querySelector('#'+id).value;
-const amt=parseFloat(v('c_amt').replace(/[^0-9.,]/g,'').replace(',','.'));
-if(!v('c_who').trim()||!(amt>0)||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
-S.bills.push({id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,ccy:okCcy(v('c_ccy')),due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,qrRaw:SC.qrRaw||null,msg:(SC.qrRaw&&parseSPC(SC.qrRaw)||{}).msg||'',real:true});
+const amt=money(v('c_amt')),er=moneyErr(v('c_amt'));
+if(!v('c_who').trim()||!v('c_amt').trim()||!v('c_due')){toast('Bitte Rechnungssteller, Betrag und Fälligkeit ausfüllen');return}
+if(er){toast(er);app.querySelector('#c_amt').focus();return}
+const nb={id:'n'+Date.now(),who:v('c_who').trim(),what:v('c_what').trim(),cat:v('c_cat'),amt,ccy:okCcy(v('c_ccy')),due:v('c_due'),iban:v('c_iban').trim(),ref:v('c_ref').trim(),tax:app.querySelector('#c_tax').checked,mahnung:!!F.mahnung,rem:S.defRem||'3 Tage vorher',fileKey:SC.fileKey||null,fileType:SC.fileType||null,thumb:SC.thumb||null,qrRaw:SC.qrRaw||null,msg:(SC.qrRaw&&parseSPC(SC.qrRaw)||{}).msg||'',real:true};
+const dup=!SC.dupOk&&billDup(nb);if(dup){sheet(`<h2>Diese Rechnung gibt es schon</h2><p style="margin:10px 0 0">Sie sieht gleich aus wie eine, die du schon erfasst hast:</p>${dupLine(dup)}<p class="s" style="margin:12px 4px 16px">Speichere sie nur nochmals, wenn es wirklich eine zweite Rechnung ist. Sonst bezahlst du vielleicht doppelt.</p><button class="btn w" id="dp_no">Nicht nochmals speichern</button><button class="btn ghost w" style="margin-top:10px" id="dp_yes">Trotzdem speichern</button>`);
+layer.querySelector('#dp_yes').onclick=()=>{close();SC.dupOk=1;app.querySelector('#cf').requestSubmit()};layer.querySelector('#dp_no').onclick=()=>{close();if(SC.fileKey&&!SC.fromDoc)idbDel(SC.fileKey);SC=null;S.tab='bills';S.bf=dup.paid?'bezahlt':'offen';save();render();openBill(dup.id)};return}
+S.bills.push(nb);
 if(SC.fromDoc)S.files=(S.files||[]).filter(x=>x.id!==SC.fromDoc);
 const noFile=SC.fileErr;SC=null;S.tab='bills';S.bf='offen';save();render();toast(noFile?'Rechnung gespeichert, aber ohne Beleg: Der Speicher ist voll':'Rechnung gespeichert')};
 }
@@ -1910,7 +2032,7 @@ const bkKey=t=>String(t||'').toLowerCase().replace(/\d[\d.,:'/-]*/g,' ').replace
 /* Gutschriften einordnen (nur Stichworte, lokal) */
 function bkInc(t){const s=' '+String(t||'').toLowerCase()+' ';if(/lohn|salär|salaer|gehalt|salaire|stipendium|honorar/.test(s))return 'Lohn';if(/kinderzulage|familienzulage|ausbildungszulage|\bfak\b/.test(s))return 'Kinder- / Familienzulagen';if(/\bahv\b|\biv-|\biv\b|rente|pensionskasse|\bbvg\b/.test(s))return 'AHV / IV / Rente';if(/taggeld|arbeitslosenkasse|\balv\b|suva/.test(s))return 'Taggeld (ALV, Krankheit, Unfall)';if(/alimente|unterhalt/.test(s))return 'Alimente (erhalten)';if(/untermiete/.test(s))return 'Untermiete';if(/mietanteil|anteil miete|miete anteil|anteil wohnung|miete \w+ an/.test(s))return 'Mietanteil (Mitbewohner, Partner)';if(/(kredit|darlehen)(?!karte)/.test(s)&&!/kreditkarte/.test(s))return 'Kredit / Darlehen (erhalten)';if(/steueramt|steuerverwaltung|rückerstattung steuer/.test(s))return 'Steuerrückerstattung';if(/krankenkasse|css|helsana|swica|sanitas|concordia|visana|assura|groupe mutuel|\bkpt\b|atupri|sympany|\böKK\b/i.test(s))return 'Rückerstattung Krankenkasse';if(/übertrag|uebertrag|eigenes konto|kontoübertrag/.test(s))return 'Sonstiges';if(/\bzins|dividende|\bertrag/.test(s))return 'Zinsen & Erträge';if(/bonus|gratifikation/.test(s))return 'Bonus';return 'Sonstiges'}
 function bkCat(t){const k=bkKey(t),r=(S.bankRules||{})[k];if(r)return r;const s=' '+String(t||'').toLowerCase()+' ';const shop=/zahlung ubs twint|zahlung debitkarte|einkauf|kartenzahlung/.test(s);for(const [c,re] of BKW){if(shop&&/Krankenkasse|Hausrat|Steuern|Miete/.test(c))continue;if(re.test(s))return c}return 'Sonstiges'}
-const bkNum=v=>{v=String(v||'').trim().replace(/[\s'’]/g,'').replace(/^(chf|eur)/i,'');if(!v)return NaN;let neg=/^-|-$|^\(.*\)$/.test(v);v=v.replace(/[-()+]/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/,/g,'');const n=parseFloat(v);return isNaN(n)?NaN:neg?-n:n};
+const bkNum=v=>{v=String(v||'').trim().replace(/[\s'’]/g,'').replace(/^(chf|eur)/i,'').replace(/[−–]/g,'-');if(!v)return NaN;let neg=/^-|-$|^\(.*\)$/.test(v);v=v.replace(/[-()+]/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/,/g,'');const n=parseFloat(v);return isNaN(n)?NaN:neg?-n:n};
 const bkDate=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=v.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')}return ''};
 function bkCSV(txt){const lines=txt.replace(/^\uFEFF/,'').split(/\r?\n/);const cnt=(l,d)=>{let n=0,q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q)n++}return n};
 const split=(l,d)=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++}else q=!q}else if(ch===d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
@@ -1934,7 +2056,7 @@ const out=[];N.forEach(e=>{const amt=parseFloat(g(e,'Amt'));if(!amt)return;const
  out.push({d:dt,a:dbit?-amt:amt,t})});return out}
 async function bkPDF(f){await loadJS(LIB.pdfw);await loadJS(LIB.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
 const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
-const isD=s=>/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(s),isA=s=>/^-?\d{1,3}(?:['’ ]?\d{3})*[.,]\d{2}-?$/.test(s);
+const isD=s=>/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(s),isA=s=>/^[-+−–]?\d{1,3}(?:['’ ]?\d{3})*[.,]\d{2}[-+−–]?$/.test(s);
 const out=[],seq=[];let col=null,cur=null,prevSaldo=null;
 const push=()=>{if(cur&&cur.a){out.push({d:cur.d,a:cur.a,t:cur.t.replace(/\s+/g,' ').trim().slice(0,140)});seq.push({a:cur.a});if(cur.sal!=null)seq.push({s:cur.sal,d:cur.d})}cur=null};
 let per=null;for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();if(p<=2&&!per){const all=tc.items.map(i=>i.str).join(' ');const pm=all.match(/(\d{1,2}\.\d{1,2}\.\d{4})\s*(?:-|–|bis)\s*(\d{1,2}\.\d{1,2}\.\d{4})/);if(pm)per=[bkDate(pm[1]),bkDate(pm[2])]}
@@ -1943,7 +2065,7 @@ let per=null;for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.g
  its.sort((a,b)=>b.y-a.y||a.x-b.x);const rows=[];its.forEach(i=>{const r=rows.find(r=>Math.abs(r.y-i.y)<3);if(r)r.it.push(i);else rows.push({y:i.y,it:[i]})});
  rows.forEach(r=>{r.it.sort((a,b)=>a.x-b.x);
   /* Wörter, die pdf.js trennt, zusammenfügen: Beträge können in Stücken kommen */
-  const m=[];r.it.forEach(i=>{const l=m[m.length-1];if(l&&i.x-(l.x+l.w)<2.5&&/[\d'’.,-]$/.test(l.s)&&/^[\d'’.,-]/.test(i.s)){l.s+=i.s;l.w=i.x+i.w-l.x}else m.push({...i})});r.it=m;
+  const m=[];r.it.forEach(i=>{const l=m[m.length-1];if(l&&i.x-(l.x+l.w)<2.5&&/[\d'’.,+−–-]$/.test(l.s)&&/^[\d'’.,+−–-]/.test(i.s)){l.s+=i.s;l.w=i.x+i.w-l.x}else m.push({...i})});r.it=m;
   const low=r.it.map(i=>i.s.toLowerCase()).join(' ');
   if(/(belastung|lastschrift|debit|soll)/.test(low)&&/(gutschrift|credit|haben)/.test(low)){col={R:{}};r.it.forEach((i,ii)=>{const s=i.s.toLowerCase(),c=i.x+i.w/2,nx=r.it[ii+1];/* rechter Rand der Spalte (Beträge stehen meist rechtsbündig), «CHF» dahinter gehört dazu */const R=nx&&/^(chf|eur)$/i.test(nx.s)&&nx.x-(i.x+i.w)<10?nx.x+nx.w:i.x+i.w;let k=null;if(/belastung|lastschrift|debit|soll/.test(s))k='deb';else if(/gutschrift|credit|haben/.test(s))k='cred';else if(/saldo|kontostand/.test(s))k='sal';else if(/valuta/.test(s))k='val';if(k){col[k]=c;col.R[k]=R}});
    /* Spaltentitel stehen manchmal auf zwei Zeilen («Saldo» / «CHF») */its.forEach(i=>{if(Math.abs(i.y-r.y)<16){const s=i.s.toLowerCase(),c=i.x+i.w/2;if(col.sal==null&&/^(saldo|kontostand)/.test(s))col.sal=c;if(col.val==null&&/^valuta/.test(s))col.val=c}});return}
@@ -1954,6 +2076,7 @@ let per=null;for(let p=1;p<=Math.min(doc.numPages,200);p++){const pg=await doc.g
    cur={d:bkDate(first.s),a:0,t:txt};
    if(amts.length){if(col&&(col.deb||col.cred)){let deb=null,cred=null,sal=null,salS=null;amts.forEach((a,ai)=>{const c0=a.x+a.w/2;const mx=Math.max(col.deb??-1e9,col.cred??-1e9);if((col.val!=null&&col.val>mx&&c0>col.val)||(col.sal==null&&amts.length>=3&&ai===amts.length-1)){sal=Math.abs(bkNum(a.s));salS=bkNum(a.s);return}const c=c0,r0=a.x+a.w,ds=[['deb',col.deb],['cred',col.cred],['sal',col.sal]].filter(z=>z[1]!=null).map(z=>[z[0],Math.min(Math.abs(z[1]-c),col.R&&col.R[z[0]]!=null?Math.abs(col.R[z[0]]-r0):1e9)]).sort((p,q)=>p[1]-q[1]);const k=ds[0][0],v=Math.abs(bkNum(a.s));if(k==='deb')deb=v;else if(k==='cred')cred=v;else{sal=v;salS=bkNum(a.s)}});
      if(deb)cur.a=-deb;else if(cred)cur.a=cred;if(sal!=null){prevSaldo=sal;cur.sal=salS}}
+    else if(/^[-+−–]|[-+−–]$/.test(amts[0].s)){/* Vorzeichen steht direkt am Betrag */cur.a=bkNum(amts[0].s);if(amts.length>=2)prevSaldo=cur.sal=bkNum(amts[amts.length-1].s)}
     else{const v=Math.abs(bkNum(amts[0].s));if(amts.length>=2){const sal=bkNum(amts[amts.length-1].s);if(prevSaldo!=null)cur.a=sal<prevSaldo?-v:v;else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v;prevSaldo=sal}else cur.a=/gutschrift|lohn|eingang|rückerstattung/i.test(txt)?v:-v}}
    if(!cur.d)cur=null;return}
   /* Folgezeile ohne Datum: Text gehört zur letzten Buchung */
@@ -2126,7 +2249,7 @@ const q=x=>layer.querySelector(x);if(!ed)q('#t_amt').focus();
 if(!ed&&curM()!==iso(today()).slice(0,7))q('#t_date').value=curM()+'-01';
 const w13=q('#t_13w'),s13=()=>{const on=q('#t_cat').value==='Lohn'&&q('#t_rep').value==='m';if(w13)w13.style.display=on?'flex':'none';const o=q('#t_13o');if(o)o.style.display=on&&q('#t_13').checked?'block':'none'};if(q('#t_13'))q('#t_13').addEventListener('change',s13);q('#t_rep').addEventListener('change',s13);q('#t_cat').addEventListener('change',s13);
 q('#t_cat').onchange=e=>{if(e.target.value!=='__new')return;const box=document.createElement('div');box.className='field';box.innerHTML='<label for="t_nc">Name der neuen Kategorie</label><input id="t_nc" placeholder="z. B. Hund">';e.target.closest('.field').after(box);box.querySelector('input').focus()};
-q('#t_ok').onclick=()=>{const amt=parseFloat(q('#t_amt').value.replace(/[^0-9.,]/g,'').replace(',','.'));if(!(amt>0)){toast('Bitte einen Betrag eingeben');return}
+q('#t_ok').onclick=()=>{const amt=money(q('#t_amt').value),er=moneyErr(q('#t_amt').value);if(er){toast(er);return}
 let cat=q('#t_cat').value;if(cat==='__new'){cat=(q('#t_nc')?.value||'').trim();if(!cat){toast('Bitte Kategorie benennen');return}(S.bcats=S.bcats||[]).includes(cat)||S.bcats.push(cat)}
 const rec={kind,amt,cat,note:q('#t_note').value.trim(),date:q('#t_date').value||iso(today()),rep:q('#t_rep').value};if(kind==='in'){const c13=q('#t_13');rec.m13=c13&&c13.checked&&rec.cat==='Lohn'&&rec.rep==='m'?1:0;if(rec.m13){rec.m13m=+q('#t_13m').value||12;rec.m13r=q('#t_13r').value||'y'}}
 S.tx=S.tx||[];if(ed){Object.assign(S.tx.find(x=>x.id===t.id),rec);save();close();render();toast('Gespeichert');return}
@@ -2227,10 +2350,12 @@ ${hasInc?'':`<p class="mhead">Was kommt rein?</p><div class="card"><div class="f
 ${groups.map((g,gi)=>{const sum=g.cats.reduce((s,c)=>s+(+B[c]||0),0);return `<details class="card bgd" style="margin-bottom:8px" ${sum?'open':''}><summary class="row" style="cursor:pointer"><span class="ic sm" style="background:${g.c};color:#fff">${IC[g.i]||IC.bill}</span><span class="grow"><b style="font-size:15px">${esc(gLab(g))}</b><br><span class="s" style="font-size:12.5px">${esc(GHINT[g.g]||'')}</span></span><span class="s" data-gs="${gi}" style="white-space:nowrap">${sum?chf(sum)+' / Mt.':''}</span><span class="chev">›</span></summary>
 ${g.cats.map((c,i)=>`<div class="field" style="display:flex;align-items:center;gap:8px"><label for="bb${gi}_${i}" style="flex:1;min-width:0;margin:0;font-size:15px;color:var(--ink)">${esc(c)}</label><input id="bb${gi}_${i}" data-c="${esc(c)}" inputmode="decimal" value="${B[c]?(Y[c]==='q'?Math.round(B[c]*3*100)/100:Y[c]?Math.round(B[c]*12*100)/100:B[c]):''}" placeholder="CHF" style="width:88px;text-align:right"><select class="sel" data-y="${esc(c)}" aria-label="Zeitraum ${esc(c)}" style="width:auto;min-height:44px;padding:0 6px;font-size:14px"><option value="m">/ Monat</option><option value="q" ${per(c)==='q'?'selected':''}>/ Quartal</option><option value="y" ${per(c)==='y'?'selected':''}>/ Jahr</option></select></div>`).join('')}</details>`}).join('')}
 <button class="btn w" style="margin-top:14px;position:sticky;bottom:0" id="bb_ok">Speichern</button>${first&&!(S.tx||[]).length?'':'<button class="btn ghost w" style="margin-top:10px;color:light-dark(#c62828,#ff8a80)" id="bb_del">Budget löschen …</button>'}`);
-const num=v=>parseFloat(String(v).replace(/[^0-9.,]/g,'').replace(',','.'));
+const num=money;
 {const d=layer.querySelector('#bb_del');if(d)d.onclick=budgetDelete}
 {const c=layer.querySelector('#s_13'),o=layer.querySelector('#s_13o');if(c&&o){o.style.display='none';c.onchange=()=>{o.style.display=c.checked?'block':'none'}}}
 layer.querySelector('#bb_ok').onclick=()=>{const nb={},ny={};
+const wrong=[...layer.querySelectorAll('[data-c],#s_lohn')].find(i=>i.value.trim()&&money(i.value)!==0&&moneyErr(i.value));if(wrong){toast(moneyErr(wrong.value));const d=wrong.closest('details');if(d)d.open=true;wrong.focus();return}
+
 layer.querySelectorAll('[data-c]').forEach(i=>{const c=i.dataset.c,pp=i.nextElementSibling.value,v=num(i.value);if(v>0){nb[c]=pp==='y'?Math.round(v/12*100)/100:pp==='q'?Math.round(v/3*100)/100:v;if(pp==='y')ny[c]=1;else if(pp==='q')ny[c]='q'}});
 Object.entries(B).forEach(([c,v])=>{if(!(c in nb)&&!layer.querySelector(`[data-c="${CSS.escape(c)}"]`)){nb[c]=v;if(Y[c])ny[c]=Y[c]}});
 if(first){S.budget=nb;S.byear=ny}else{S.bhist=(S.bhist||[]).filter(h=>h.from<bm);S.bhist.push({from:bm,b:nb,y:ny})}
@@ -2307,14 +2432,14 @@ ${due>0?`<button class="btn w" style="margin-top:12px" id="g_due">${gcf(due)} al
 <div class="field"><label for="g_b">Im Budget</label><select class="sel" id="g_b">${[['','Automatisch einplanen'],...bc.map(c=>['c:'+c,'Schon enthalten in «'+catLab(c)+'»']),['x','Immer zusätzlich einplanen'],['no','Nicht einplanen']].map(([k,l])=>`<option value="${esc(k)}" ${k===bud?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
 <p class="s" style="margin:8px 4px 0">«Automatisch» zählt nichts doppelt: Hast du im Budget schon einen Betrag für Sparkonto oder Notgroschen, kommt nur dazu, was darüber hinausgeht.</p></div>
 <button class="btn ${g?'alt':''} w" style="margin-top:12px" id="g_ok">Speichern</button>${g?'<button class="btn ghost w" style="margin-top:10px" id="g_del">Sparziel löschen</button>':''}`);
-const q=x=>layer.querySelector(x),num=v=>parseFloat(String(v).replace(/[−–]/g,'-').replace(/[^0-9.,-]/g,'').replace(',','.'));
+const q=x=>layer.querySelector(x),num=money;
 /* Entwurf aus dem Formular. Der erste Monat wird nur neu bestimmt, wenn sich Datum oder Tag ändern */
 const draft=()=>{const n={...(g||{id:'g'+Date.now(),saved:0}),name:q('#g_name').value.trim(),target:num(q('#g_t').value),until:q('#g_u').value,rem:q('#g_r').checked?1:0,bud:q('#g_b').value,day:+q('#g_d').value};
 if(!g||n.until!==(g.until||'')||n.day!==gDay(g))n.from=today().getDate()>n.day&&!(g&&gNet(g,cur))?mAdd(cur,1):cur;return n};
 const pv=()=>{const n=draft(),P=n.target>0?goalPlan(n).filter(x=>x.amt>0):[],past=n.until&&n.until<iso(today());q('#g_nd').hidden=!!n.until;
 q('#g_pv').textContent=past?'Dieses Datum ist schon vorbei.':!n.until?'Mit einem Datum rechnet die App aus, wie viel du pro Monat zurücklegen musst. Das Ziel steht dann im Kalender und du wirst erinnert.':P.length?(P.length===1?'Einmal '+gcf(P[0].amt)+' am '+fmtD(P[0].d):gcf(P[0].amt)+' pro Monat, '+P.length+'-mal ab '+fmtD(P[0].d))+'. Verpasst du einen Monat, verteilt sich der Rest auf die übrigen.':''};
 ['#g_t','#g_u','#g_d'].forEach(k=>q(k).addEventListener('input',pv));pv();
-q('#g_ok').onclick=()=>{const n=draft();if(!n.name||!(n.target>0)){toast('Bitte Name und Zielbetrag eingeben');return}
+q('#g_ok').onclick=()=>{const n=draft();if(!n.name||!q('#g_t').value.trim()){toast('Bitte Name und Zielbetrag eingeben');return}const er=moneyErr(q('#g_t').value);if(er){toast(er);return}
 if(n.until&&n.until<iso(today())&&!(g&&g.until===n.until)){toast('Das Datum liegt in der Vergangenheit');return}
 S.goals=S.goals||[];if(g)Object.assign(g,n);else S.goals.push(n);save();close();render();toast(!n.until?'Gespeichert, ohne Datum gibt es keine Erinnerung':g?'Gespeichert':'Gespeichert, steht jetzt auch im Kalender')};
 const du=q('#g_due');if(du)du.onclick=()=>{const k='gr_'+g.id+'_'+cur;setDone(k,true);save();close();render();toast(doneMsg(k),()=>{setDone(k,false);save();render()})};
@@ -2328,8 +2453,8 @@ const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${uiNeu()?'':TBACK}<span class="cross"></span>Organisierd</div><h1>${uiNeu()?'Mehr':'Einstellungen'}</h1></div>
 ${S.name?'':'<div class="sec" style="padding-bottom:0"><button class="card" id="nmhint" style="width:100%;text-align:left;border:2px solid var(--red);padding:14px 16px;font:inherit;color:inherit;cursor:pointer"><b>Wie heisst du?</b><br><span class="s">Trag deinen Vornamen ein, damit die App dich persönlich anspricht.</span></button></div>'}
-<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
-<div class="sec" id="s-konto"></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-lock','App-Sperre',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec" id="s-konto"></div><div class="sec" id="s-lock"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Vorname</dt><dd>${S.name?esc(S.name):'–'}</dd><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="nmedit">${S.name?'Vorname ändern':'Vorname eintragen'}</button><button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
 <div class="sec" id="s-pers"><h2>Meine Personen</h2><p class="s" style="margin:-6px 4px 10px">Freunde, Familie, Ärztin … Sagst du «mit Lukas» oder «bei Lukas», erkennt die Spracheingabe die Person. «Bei Lukas» übernimmt seine Adresse als Ort. Alles bleibt nur auf deinem Handy.</p><div class="card list">${(S.people||[]).map(x=>`<button class="row" data-pers="${x.id}"><span class="ic">${IC.user}</span><span class="grow"><span class="t">${esc(x.name)}</span>${x.tel||x.adr?`<br><span class="s">${esc([x.tel,x.adr].filter(Boolean).join(' · '))}</span>`:''}</span><span class="chev">›</span></button>`).join('')||'<p class="s" style="margin:12px 14px">Noch keine Personen.</p>'}</div>
@@ -2363,11 +2488,11 @@ ${isIOS()&&!standalone()?'<div class="row"><span class="grow"><span class="t">iP
 <div class="sec" id="s-daten"><h2>Daten und Datenschutz</h2><div class="card list">
 <div class="row"><span class="grow"><span class="t">Speicherort</span><br><span class="s">Alle Inhalte liegen nur auf diesem Gerät. Der Server in Zürich kennt nur dein Login.</span></span></div>
 <button class="row" id="exp"><span class="grow"><span class="t">Sicherung exportieren</span><br><span class="s">Alle Daten inkl. Belege und Zahlungsnachweise als eine Datei</span></span><span class="chev">›</span></button>
-${dbxTok()?`<div class="row"><span class="grow"><span class="t">Dropbox verbunden</span><br><span class="s">${S.dbxLast?'Zuletzt gesichert: '+fmtD(S.dbxLast.slice(0,10)):'Noch keine Sicherung'}${localStorage.getItem(dbxSK()+'-pw')?' · verschlüsselt':''}</span></span></div>
+${dbxTok()?`<div class="row"><span class="grow"><span class="t">Dropbox verbunden</span><br><span class="s">${S.dbxLast?'Zuletzt gesichert: '+fmtD(S.dbxLast.slice(0,10)):'Noch keine Sicherung'}${dbxEnc()==='1'?' · verschlüsselt':' · <b style="color:light-dark(#9a5b00,#ffb74d)">nicht verschlüsselt</b>'}</span></span></div>
 <button class="row" id="dbx_up"><span class="grow t">Jetzt in Dropbox sichern</span><span class="chev">›</span></button>
 <button class="row" id="dbx_rs"><span class="grow t">Aus Dropbox wiederherstellen</span><span class="chev">›</span></button>
 <div class="row"><span class="grow"><span class="t">Automatisch jede Woche</span><br><span class="s">Beim Öffnen der App, wenn die letzte Sicherung älter als 7 Tage ist</span></span><input type="checkbox" id="dbx_auto" ${S.dbxAuto!==false?'checked':''} style="width:24px;height:24px;accent-color:var(--red)" aria-label="Automatisch sichern"></div>
-<button class="row" id="dbx_pw"><span class="grow"><span class="t">${localStorage.getItem(dbxSK()+'-pw')?'Verschlüsselung ändern':'Mit Passwort verschlüsseln'}</span><br><span class="s">Empfohlen</span></span><span class="chev">›</span></button>
+<button class="row" id="dbx_pw"><span class="grow"><span class="t">${dbxEnc()==='1'?'Verschlüsselung ändern':'Mit Passwort verschlüsseln'}</span><br><span class="s">Empfohlen</span></span><span class="chev">›</span></button>
 <button class="row" id="dbx_off"><span class="grow t">Dropbox trennen</span><span class="chev">›</span></button>`:`<button class="row" id="dbx_on"><span class="grow"><span class="t">Mit Dropbox sichern</span><br><span class="s">Sicherung inkl. Belege in deine Dropbox, nur in einem eigenen App-Ordner</span></span><span class="chev">›</span></button>`}
 <label class="row" for="imp" style="cursor:pointer"><span class="grow"><span class="t">Sicherung importieren</span><br><span class="s">Zum Beispiel auf einem neuen Handy</span></span><span class="chev">›</span></label><input type="file" id="imp" accept="application/json,.json" hidden>
 <button class="row" id="smp"><span class="grow"><span class="t">${S.bills.some(b=>!b.real)?'Beispielrechnungen entfernen':'Beispielrechnungen laden'}</span><br><span class="s">${S.bills.some(b=>!b.real)?'Deine echten Rechnungen bleiben':'Zum Ausprobieren, später wieder entfernbar'}</span></span><span class="chev">›</span></button>
@@ -2378,7 +2503,7 @@ ${dbxTok()?`<div class="row"><span class="grow"><span class="t">Dropbox verbunde
 <a class="row" href="rechtliches.html#impressum" style="color:inherit;text-decoration:none"><span class="grow t">Impressum</span><span class="chev">›</span></a>
 <a class="row" href="rechtliches.html#lizenzen" style="color:inherit;text-decoration:none"><span class="grow t">Lizenzen</span><span class="chev">›</span></a></div></div><p class="s" id="appver" style="text-align:center;margin:14px 0 4px"></p>
 <p class="legal">Die App gibt allgemeine Hinweise und keine konkrete Finanz-, Steuer- oder Versicherungsberatung. Fristen ohne Gewähr, bitte bei Kanton, Versicherer oder Vermieter prüfen.</p>`;
-accountSection();
+accountSection();lockSection();
 const q=x=>app.querySelector(x);
 app.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const el=document.getElementById(b.dataset.jump);if(!el)return;const dm=el.closest('details');if(dm)dm.open=true;if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})});
 /* Weniger wichtige Einstellungen unter «Mehr» */
@@ -2407,7 +2532,7 @@ q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12p
 }
 
 /* ---------- Alles auf diesem Gerät löschen ---------- */
-const busyDel=()=>layer.querySelectorAll('.row-btns button').forEach(b=>{b.disabled=true;if(b.id==='yes')b.textContent='Wird gelöscht …'});
+const busyDel=(m='Wird gelöscht …')=>layer.querySelectorAll('.row-btns button').forEach(b=>{b.disabled=true;if(b.id==='yes')b.textContent=m});
 /* gespeicherte Daten anderer Konten auf diesem Gerät */
 function otherStates(){const L=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(KEY+':')&&k!==userKey())L.push(k)}return L}
 async function pushWipe(){clearTimeout(pushT);try{
@@ -2418,24 +2543,26 @@ const c=await sbInit();if(c)await Promise.race([c.rpc('push_unsub',{p_endpoint:s
 async function cacheWipe(){if(!NATIVE)return;const FS=capP('Filesystem');if(!FS)return;try{await FS.rmdir({path:'geteilt',directory:'CACHE',recursive:true})}catch(e){}
 try{const r=await FS.readdir({path:'',directory:'CACHE'});for(const f of r.files||[])if(f.type==='file')await FS.deleteFile({path:f.name,directory:'CACHE'}).catch(()=>{})}catch(e){}}
 /* Löscht alles vom aktuellen Konto (oder der Nutzung ohne Konto): Zustand, Belege, Nachweise, Vorschaubilder, Erinnerungen, Dropbox-Zugang. Gibt true zurück, wenn wirklich nichts mehr da ist. */
-async function wipeDevice(){const keep=otherStates(),t=dbxTok(),sk=dbxSK(),gone=[userKey(),KEY,sk,sk+'-pw','sl-dbx-guest','sl-dbx-guest-pw','sl-guest-taken','sl-new-name'];
-S={v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}};SC=null;MB=null;BANK=null;TH.clear();THOK.clear();THP.length=0;
+async function wipeDevice(){const keep=otherStates(),t=dbxTok(),sk=dbxSK(),gone=[userKey(),KEY,sk,sk+'-pw',sk+'-enc','sl-dbx-guest','sl-dbx-guest-pw','sl-dbx-guest-enc','sl-guest-taken','sl-new-name','sl-lock','sl-lock-f'];
+S=newState();SC=null;MB=null;BANK=null;TH.clear();THOK.clear();THP.length=0;
 if(t&&t.at)fetch('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{Authorization:'Bearer '+t.at}}).catch(()=>{});
-await pushWipe();gone.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});if(saveBad)saveState(true);
+await pushWipe();gone.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});BASE={k:userKey(),t:null};if(saveBad)saveState(true);
 const used=new Set();let sure=true;keep.forEach(k=>{try{const x=localStorage.getItem(k)||'';fileKeys(JSON.parse(x)).forEach(f=>used.add(f));for(const m of x.matchAll(/"(?:thumb|_th)":"th:([0-9a-z]+)"/g))used.add('th_'+m[1])}catch(e){sure=false}});
+/* Dropbox-Schlüssel anderer Konten behalten */try{for(const k of await idbDo('readonly',s=>s.getAllKeys()))if(typeof k==='string'&&k.startsWith('k:')&&k!=='k:'+sk&&k!=='k:sl-dbx-guest')used.add(k)}catch(e){}
 let ok=sure;try{if(sure){if(!used.size)await idbDo('readwrite',s=>s.clear());else for(const k of await idbDo('readonly',s=>s.getAllKeys()))if(!used.has(k))await idbDel(k);
 ok=(await idbDo('readonly',s=>s.getAllKeys())).every(k=>used.has(k))}}catch(e){ok=false}
 await cacheWipe();applyTheme();return ok&&gone.every(k=>localStorage.getItem(k)===null)}
 
 /* ---------- Sicherung mit Dateien ---------- */
-function fileKeys(D){const K=new Set();(D.bills||[]).forEach(b=>{if(b.fileKey)K.add(b.fileKey);(b.proofs||[]).forEach(p=>K.add(p.key))});(D.files||[]).forEach(d=>{if(d.fileKey)K.add(d.fileKey)});return[...K]}
+function fileKeys(D){const K=new Set();(D.bills||[]).forEach(b=>{if(b.fileKey)K.add(b.fileKey);(b.proofs||[]).forEach(p=>K.add(p.key))});(D.files||[]).forEach(d=>{if(d.fileKey)K.add(d.fileKey)});const s0=D.scan0;if(s0)(Array.isArray(s0.many)?s0.many:[s0.one]).forEach(x=>{if(x&&x.fileKey)K.add(x.fileKey)});return[...K]}
 const blobToData=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
 
 /* ---------- Verschlüsselung der Sicherung (AES-GCM, Schlüssel aus Passwort) ---------- */
 const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 async function pwKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-async function encJSON(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await pwKey(pw,salt),new TextEncoder().encode(txt)));return JSON.stringify({app:'swiss-living',enc:1,salt:u8b64(salt),iv:u8b64(iv),ct:u8b64(ct)})}
+/* pw: Passwort oder fertiger Schlüssel {key,salt} */
+async function encJSON(txt,pw){const own=typeof pw==='object',salt=own?pw.salt:crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},own?pw.key:await pwKey(pw,salt),new TextEncoder().encode(txt)));return JSON.stringify({app:'swiss-living',enc:1,salt:u8b64(salt),iv:u8b64(iv),ct:u8b64(ct)})}
 async function decJSON(j,pw){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(j.iv)},await pwKey(pw,b64u8(j.salt)),b64u8(j.ct));return new TextDecoder().decode(pt)}
 function askPw(t){return new Promise(res=>{sheet(`<h2>Passwort</h2><p style="margin:10px 0 14px">${esc(t)}</p><div class="card"><div class="field"><label for="pw_i">Passwort der Sicherung</label><input id="pw_i" type="password" autocomplete="off"></div></div><div class="row-btns"><button class="btn alt" id="pw_x">Abbrechen</button><button class="btn" id="pw_ok">Weiter</button></div>`);const q=x=>layer.querySelector(x);q('#pw_i').focus();q('#pw_x').onclick=()=>{close();res(null)};q('#pw_ok').onclick=()=>{const v=q('#pw_i').value;close();res(v)}})}
 
@@ -2448,6 +2575,11 @@ const dbxSet=t=>t?localStorage.setItem(dbxSK(),JSON.stringify(t)):localStorage.r
 const dbxHere=()=>location.origin+location.pathname,dbxRedirect=()=>NATIVE?'https://organisierd.ch/':dbxHere();
 const dbxSS=NATIVE?localStorage:sessionStorage;
 const rnd=n=>u8b64(crypto.getRandomValues(new Uint8Array(n))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+/* Verschlüsselung für Dropbox: '1' = an, '0' = bewusst aus, '?' = frisch verbunden, noch nicht entschieden. Das Passwort wird nicht gespeichert, nur ein daraus berechneter Schlüssel, der sich nicht auslesen lässt (IndexedDB). */
+const dbxEnc=()=>{try{return localStorage.getItem(dbxSK()+'-pw')?'1':localStorage.getItem(dbxSK()+'-enc')||''}catch(e){return ''}};
+const dbxKeyId=()=>'k:'+dbxSK();
+async function dbxSetPw(pw){const salt=crypto.getRandomValues(new Uint8Array(16)),key=await pwKey(pw,salt);await idbPut(dbxKeyId(),{key,salt});localStorage.setItem(dbxSK()+'-enc','1');localStorage.removeItem(dbxSK()+'-pw')}
+async function dbxKey(){const old=localStorage.getItem(dbxSK()+'-pw');if(old)await dbxSetPw(old);if(dbxEnc()!=='1')return null;const k=await idbGet(dbxKeyId());if(!k||!k.key)throw new Error('Bitte das Passwort der Dropbox-Sicherung neu festlegen');return k}
 async function dbxConnect(){const key=dbxAppKey();if(!key){dbxKeySheet();return}
 const ver=rnd(48),st=rnd(12),ch=u8b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 dbxSS.setItem('sl-dbx-pkce',JSON.stringify({ver,st,sk:dbxSK()}));
@@ -2456,14 +2588,14 @@ async function dbxHandleRedirect(){const u=new URL(location.href),code=u.searchP
 let p=null;try{p=JSON.parse(dbxSS.getItem('sl-dbx-pkce')||'null')}catch(e){}dbxSS.removeItem('sl-dbx-pkce');history.replaceState(null,'',dbxHere());
 if(!p||p.st!==st){setTimeout(()=>toast('Dropbox-Verbindung abgebrochen, bitte nochmals versuchen'),800);return}
 try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code,grant_type:'authorization_code',code_verifier:p.ver,client_id:dbxAppKey(),redirect_uri:dbxRedirect()})});const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||r.status);
-localStorage.setItem(p.sk,JSON.stringify({rt:j.refresh_token,at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000}));setTimeout(()=>{toast('Dropbox verbunden');if(S&&S.onb){S.tab='profil';render()}},600)}catch(e){setTimeout(()=>toast('Dropbox: '+e.message),800)}}
+localStorage.setItem(p.sk,JSON.stringify({rt:j.refresh_token,at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000}));if(!localStorage.getItem(p.sk+'-enc')&&!localStorage.getItem(p.sk+'-pw'))localStorage.setItem(p.sk+'-enc','?');setTimeout(()=>{if(S&&S.onb){S.tab='profil';render()}toast('Dropbox verbunden');if(dbxEnc()==='?')dbxPwSheet()},600)}catch(e){setTimeout(()=>toast('Dropbox: '+e.message),800)}}
 async function dbxAccess(){const t=dbxTok();if(!t)throw new Error('Nicht verbunden');if(t.at&&t.exp>Date.now())return t.at;
 const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:t.rt,client_id:dbxAppKey()})});const j=await r.json();if(!r.ok){if(j.error==='invalid_grant')dbxSet(null);throw new Error('Dropbox-Zugang abgelaufen, bitte neu verbinden')}
 t.at=j.access_token;t.exp=Date.now()+(j.expires_in-60)*1000;dbxSet(t);return t.at}
 async function dbxCall(url,arg,body){const at=await dbxAccess();const h={Authorization:'Bearer '+at};if(arg!==undefined)h['Dropbox-API-Arg']=JSON.stringify(arg).replace(/[\u007f-￿]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
 if(body!==undefined&&!(body instanceof Blob)&&typeof body!=='string'){h['Content-Type']='application/json';body=JSON.stringify(body)}else if(body!==undefined)h['Content-Type']='application/octet-stream';
 const r=await fetch(url,{method:'POST',headers:h,body});if(!r.ok){let m=r.status;try{const j=await r.json();m=j.error_summary||m}catch(e){}throw new Error('Dropbox: '+m)}return r}
-async function dbxBackup(silent){try{if(!silent)toast('Sicherung wird zu Dropbox geladen …');const {json,n}=await buildBackup();const pw=localStorage.getItem(dbxSK()+'-pw');const body=pw?await encJSON(json,pw):json;
+async function dbxBackup(silent){try{if(dbxEnc()==='?'){if(!silent)dbxPwSheet();return false}const pw=await dbxKey();if(!silent)toast('Sicherung wird zu Dropbox geladen …');const {json,n}=await buildBackup();const body=pw?await encJSON(json,pw):json;
 const d=iso(today()),blob=new Blob([body],{type:'application/octet-stream'});
 await dbxCall('https://content.dropboxapi.com/2/files/upload',{path:'/organisierd-'+d+'.json',mode:'overwrite',mute:true},blob);
 S.dbxLast=new Date().toISOString();save();if(!silent){toast(`In Dropbox gesichert (${n} Dateien${pw?', verschlüsselt':''})`);render()}
@@ -2471,14 +2603,14 @@ dbxPrune().catch(()=>{});return true}catch(e){if(!silent)toast(e.message);return
 async function dbxList(){const r=await dbxCall('https://api.dropboxapi.com/2/files/list_folder',undefined,{path:''});const j=await r.json();return (j.entries||[]).filter(x=>x['.tag']==='file'&&/^(organisierd|swiss-living)-\d{4}-\d{2}-\d{2}\.json$/.test(x.name)).sort((a,b)=>a.name.slice(-15)<b.name.slice(-15)?1:-1)}
 async function dbxPrune(){const L=await dbxList();for(const f of L.slice(10))await dbxCall('https://api.dropboxapi.com/2/files/delete_v2',undefined,{path:f.path_lower})}
 async function dbxRestore(){let L;try{L=await dbxList()}catch(e){toast(e.message);return}
-sheet(`<h2>Aus Dropbox wiederherstellen</h2><p class="s" style="margin:6px 0 12px">Wähle eine Sicherung. Die aktuellen Daten auf diesem Gerät werden danach ersetzt.</p><div class="card list">${L.map((f,i)=>`<button class="row" data-dr="${i}"><span class="grow"><span class="t">${fmtD(f.name.slice(13,23))}</span><br><span class="s">${(f.size/1048576).toFixed(1)} MB</span></span><span class="chev">›</span></button>`).join('')||'<p class="empty">Noch keine Sicherung in Dropbox.</p>'}</div><button class="btn ghost w" style="margin-top:12px" id="dr_x">Abbrechen</button>`);
+sheet(`<h2>Aus Dropbox wiederherstellen</h2><p class="s" style="margin:6px 0 12px">Wähle eine Sicherung. Die aktuellen Daten auf diesem Gerät werden danach ersetzt.</p><div class="card list">${L.map((f,i)=>`<button class="row" data-dr="${i}"><span class="grow"><span class="t">${fmtD(f.name.match(/\d{4}-\d{2}-\d{2}/)[0])}</span><br><span class="s">${(f.size/1048576).toFixed(1)} MB</span></span><span class="chev">›</span></button>`).join('')||'<p class="empty">Noch keine Sicherung in Dropbox.</p>'}</div><button class="btn ghost w" style="margin-top:12px" id="dr_x">Abbrechen</button>`);
 layer.querySelector('#dr_x').onclick=close;layer.querySelectorAll('[data-dr]').forEach(b=>b.onclick=async()=>{const f=L[+b.dataset.dr];toast('Wird geladen …');try{const r=await dbxCall('https://content.dropboxapi.com/2/files/download',{path:f.path_lower});const bl=await r.blob();close();backupImport(bl)}catch(e){toast(e.message)}})}
-function dbxDisconnect(){const t=dbxTok();if(t&&t.at)fetch('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{Authorization:'Bearer '+t.at}}).catch(()=>{});dbxSet(null);localStorage.removeItem(dbxSK()+'-pw');toast('Dropbox getrennt');render()}
+function dbxDisconnect(){const t=dbxTok();if(t&&t.at)fetch('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{Authorization:'Bearer '+t.at}}).catch(()=>{});dbxSet(null);localStorage.removeItem(dbxSK()+'-pw');localStorage.removeItem(dbxSK()+'-enc');idbDel(dbxKeyId());toast('Dropbox getrennt');render()}
 function dbxKeySheet(){sheet(`<h2>Dropbox einrichten</h2><p style="margin:10px 0 12px">Einmalig nötig: Füge den «App key» deiner Dropbox-App ein. Die Anleitung habe ich dir im Chat geschickt.</p><div class="card"><div class="field"><label for="dk">App key</label><input id="dk" autocomplete="off" value="${esc(localStorage.getItem('sl-dbx-appkey')||'')}" placeholder="z. B. a1b2c3d4e5f6g7h"></div></div><button class="btn w" style="margin-top:14px" id="dk_ok">Speichern und verbinden</button>`);
 layer.querySelector('#dk_ok').onclick=()=>{const v=layer.querySelector('#dk').value.trim();if(!/^[a-z0-9]{8,32}$/i.test(v)){toast('Das sieht nicht wie ein App key aus');return}localStorage.setItem('sl-dbx-appkey',v);close();dbxConnect()}}
-function dbxPwSheet(){const cur=localStorage.getItem(dbxSK()+'-pw');sheet(`<h2>Sicherung verschlüsseln</h2><p style="margin:10px 0 12px">Mit Passwort kann niemand die Sicherung in Dropbox lesen, auch Dropbox nicht. Merke dir das Passwort gut: Ohne Passwort ist die Sicherung nicht wiederherstellbar.</p><div class="card"><div class="field"><label for="dp">${cur?'Neues ':''}Passwort (mind. 8 Zeichen)</label><input id="dp" type="password" autocomplete="new-password"></div><div class="field"><label for="dp2">Wiederholen</label><input id="dp2" type="password" autocomplete="new-password"></div></div><button class="btn w" style="margin-top:14px" id="dp_ok">Speichern</button>${cur?'<button class="btn ghost w" style="margin-top:10px" id="dp_rm">Verschlüsselung ausschalten</button>':''}`);
-const q=x=>layer.querySelector(x);q('#dp_ok').onclick=()=>{const a=q('#dp').value,b=q('#dp2').value;if(a.length<8){toast('Mindestens 8 Zeichen');return}if(a!==b){toast('Passwörter stimmen nicht überein');return}localStorage.setItem(dbxSK()+'-pw',a);close();render();toast('Neue Sicherungen werden verschlüsselt')};
-const rm=q('#dp_rm');if(rm)rm.onclick=()=>{localStorage.removeItem(dbxSK()+'-pw');close();render();toast('Verschlüsselung aus')}}
+function dbxPwSheet(){const cur=dbxEnc()==='1',first=dbxEnc()==='?';sheet(`<h2>Sicherung verschlüsseln</h2><p style="margin:10px 0 12px">Mit Passwort kann niemand die Sicherung in Dropbox lesen, auch Dropbox nicht. <b>Schreib dir das Passwort auf:</b> Ohne Passwort ist die Sicherung nicht wiederherstellbar.</p><div class="card"><div class="field"><label for="dp">${cur?'Neues ':''}Passwort (mind. 8 Zeichen)</label><input id="dp" type="password" autocomplete="new-password"></div><div class="field"><label for="dp2">Wiederholen</label><input id="dp2" type="password" autocomplete="new-password"></div></div><button class="btn w" style="margin-top:14px" id="dp_ok">${first?'Verschlüsseln und sichern':'Speichern'}</button>${cur||first?`<button class="btn ghost w" style="margin-top:10px" id="dp_rm">${first?'Ohne Verschlüsselung (nicht empfohlen)':'Verschlüsselung ausschalten'}</button>`:''}`);
+const q=x=>layer.querySelector(x);q('#dp_ok').onclick=async()=>{const a=q('#dp').value,b=q('#dp2').value;if(a.length<8){toast('Mindestens 8 Zeichen');return}if(a!==b){toast('Passwörter stimmen nicht überein');return}try{await dbxSetPw(a)}catch(e){toast('Passwort konnte nicht gespeichert werden');return}close();render();toast('Neue Sicherungen werden verschlüsselt');if(first||cur)dbxBackup(false)};
+const rm=q('#dp_rm');if(rm)rm.onclick=()=>{localStorage.removeItem(dbxSK()+'-pw');localStorage.setItem(dbxSK()+'-enc','0');idbDel(dbxKeyId());close();render();toast('Sicherungen in Dropbox sind nicht verschlüsselt');if(first)dbxBackup(false)}}
 function dbxAuto(){if(!dbxTok()||S.dbxAuto===false||!navigator.onLine)return;const last=S.dbxLast?Date.parse(S.dbxLast):0;if(Date.now()-last>7*864e5)setTimeout(()=>dbxBackup(true),5000)}
 async function buildBackup(){await thResolve();const files={};let n=0,miss=0;
 for(const k of fileKeys(S)){try{const b=await idbGet(k);if(b){files[k]=await blobToData(b);n++}else miss++}catch(e){miss++}}
@@ -2496,23 +2628,26 @@ sheet('<h2>Sicherung wird erstellt …</h2><p class="s" style="margin:10px 0 20p
 const {json:raw,n,miss}=await buildBackup();const json=pw?await encJSON(raw,pw):raw;
 const blob=new Blob([json],{type:'application/json'});
 const name='organisierd-sicherung-'+iso(today())+'.json',file=new File([blob],name,{type:'application/json'});
-S.lastBackup=iso(today());save();
+const saved=()=>{S.lastBackup=iso(today());save();const m=layer.querySelector('#bx_ok');if(m)m.hidden=false};
 const mb=(blob.size/1048576).toFixed(1);
 sheet(`<h2>Sicherung bereit</h2><p style="margin:10px 0 6px">${n} Datei${n===1?'':'en'} (Belege und Zahlungsnachweise) und alle Daten, zusammen ${mb} MB.${miss?` ${miss} ältere Belege waren nicht mehr auf dem Gerät.`:''}</p>
 <p class="s" style="margin:0 0 16px">${pw?'🔒 Die Datei ist mit deinem Passwort verschlüsselt. Du kannst sie ruhig in iCloud Drive, Google Drive oder auf dem Computer speichern.':'Die Datei ist <b>nicht verschlüsselt</b>. Speichere sie nur an einem sicheren Ort und gib sie nicht weiter.'}</p>
-${navigator.canShare&&navigator.canShare({files:[file]})?'<button class="btn w" id="bx_sh">In Dateien / Cloud sichern</button>':''}<button class="btn alt w" style="margin-top:10px" id="bx_dl">Herunterladen</button><button class="btn ghost w" style="margin-top:10px" id="bx_x">Schliessen</button>`);
-const q=x=>layer.querySelector(x);const sh=q('#bx_sh');if(sh)sh.onclick=()=>navigator.share({files:[file],title:'Organisierd Sicherung'}).catch(()=>{});
-q('#bx_dl').onclick=()=>dl(blob,name);q('#bx_x').onclick=()=>{close();render()}}
+${navigator.canShare&&navigator.canShare({files:[file]})?'<button class="btn w" id="bx_sh">In Dateien / Cloud sichern</button>':''}<button class="btn alt w" style="margin-top:10px" id="bx_dl">Herunterladen</button><p class="s" id="bx_ok" role="status" hidden style="text-align:center;margin:12px 4px 0;color:var(--ok);font-weight:600">Gesichert ✓ Schau kurz nach, ob die Datei wirklich dort liegt.</p><button class="btn ghost w" style="margin-top:10px" id="bx_x">Schliessen</button>`);
+const q=x=>layer.querySelector(x);const sh=q('#bx_sh');if(sh)sh.onclick=()=>navigator.share({files:[file],title:'Organisierd Sicherung'}).then(saved).catch(()=>{});
+q('#bx_dl').onclick=async()=>{if(await dl(blob,name))saved()};q('#bx_x').onclick=()=>{close();render()}}
 async function backupImport(f){
 let j;try{j=JSON.parse(await f.text());if(j.enc){const pw=await askPw('Diese Sicherung ist verschlüsselt. Passwort eingeben:');if(pw===null)return;try{j=JSON.parse(await decJSON(j,pw))}catch(e){toast('Passwort falsch');return}}if(!j.data||!j.data.v)throw 0}catch(err){toast('Diese Datei ist keine gültige Sicherung');return}
-const F=j.files||{},n=Object.keys(F).length;
-sheet(`<h2>Sicherung importieren?</h2><p style="margin:12px 0 18px">Sicherung vom ${j.exported?fmtD(j.exported.slice(0,10)):'unbekannten Datum'}${n?` mit ${n} Dateien`:''}. Die aktuellen Daten in diesem Konto auf diesem Gerät werden ersetzt.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Importieren</button></div>`);
+const D=stFix(j.data),lost=stFix.n;if(!D||!D.onb&&!D.bills.length&&!(D.files||[]).length&&!(D.custom||[]).length&&!(D.tx||[]).length){sheet('<h2>Diese Sicherung ist leer oder beschädigt</h2><p style="margin:12px 0 18px">Es wurde nichts geändert. Deine aktuellen Daten sind noch da. Versuche es mit einer anderen Sicherung.</p><button class="btn w" id="no">Verstanden</button>');layer.querySelector('#no').onclick=close;return}
+delete D.scan0;const F=isObj(j.files)?Object.fromEntries(Object.entries(j.files).filter(([k,d])=>/^[\w.-]{1,80}$/.test(k)&&typeof d==='string'&&/^data:/.test(d))):{},n=Object.keys(F).length;
+sheet(`<h2>Sicherung importieren?</h2><p style="margin:12px 0 18px">Sicherung vom ${j.exported?fmtD(j.exported.slice(0,10)):'unbekannten Datum'}${n?` mit ${n} Dateien`:''}. Die aktuellen Daten in diesem Konto auf diesem Gerät werden ersetzt.${lost?`<br><br><b>Achtung:</b> ${lost===1?'Ein Teil ist':lost+' Teile sind'} beschädigt und ${lost===1?'fehlt':'fehlen'} nach dem Import.`:''}</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Importieren</button></div>`);
 layer.querySelector('#no').onclick=close;
-layer.querySelector('#yes').onclick=async()=>{let ok=0;for(const [k,d] of Object.entries(F)){try{const b=await (await fetch(d)).blob();await idbPut(k,b);ok++}catch(e){}}
-S=j.data;applyTheme();save();close();render();toast(n?`Sicherung importiert, ${ok} von ${n} Dateien`:'Sicherung importiert')}}
-async function natSave(blob,name){const FS=capP('Filesystem'),SH=capP('Share');if(!FS||!SH){toast('Speichern nicht möglich');return}
-try{const uri=await natTmp(blob,name);if(/\.ics$/i.test(name)){const OS=capP('OrgShare');if(OS&&OS.open)try{await OS.open({path:uri,type:'text/calendar'});return}catch(e){}}await SH.share({title:name,files:[uri],dialogTitle:'Speichern oder teilen'})}catch(e){const m=String(e&&e.message||e);if(!/cancel|abgebrochen/i.test(m))toast('Speichern nicht möglich: '+m)}}
-function dl(blob,name){if(NATIVE){natSave(blob,name);return}const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+layer.querySelector('#yes').onclick=async()=>{busyDel('Wird importiert …');/* zuerst prüfen, ob sich alle Seiten mit diesen Daten öffnen lassen */const old=S,sc=SC,mb=MB;SC=null;MB=null;let good=true;if(D.onb){for(const tb of ['home','bills','frist','budget','profil']){S={...D,tab:tb};try{render()}catch(e){console.warn('Import',e);good=false;break}}}S=old;SC=sc;MB=mb;if(!good){save();close();render();toast('Diese Sicherung ist beschädigt. Es wurde nichts geändert.');return}
+let ok=0;for(const [k,d] of Object.entries(F)){try{const b=await (await fetch(d)).blob();await idbPut(k,b);ok++}catch(e){}}
+S=D;SC=null;MB=null;applyTheme();save();close();render();toast(n?`Sicherung importiert, ${ok} von ${n} Dateien`:'Sicherung importiert')}}
+async function natSave(blob,name){const FS=capP('Filesystem'),SH=capP('Share');if(!FS||!SH){toast('Speichern nicht möglich');return false}
+try{const uri=await natTmp(blob,name);if(/\.ics$/i.test(name)){const OS=capP('OrgShare');if(OS&&OS.open)try{await OS.open({path:uri,type:'text/calendar'});return true}catch(e){}}await SH.share({title:name,files:[uri],dialogTitle:'Speichern oder teilen'});return true}catch(e){const m=String(e&&e.message||e);if(!/cancel|abgebrochen/i.test(m))toast('Speichern nicht möglich: '+m);return false}}
+/* gibt true zurück, wenn die Datei gespeichert oder geteilt wurde */
+async function dl(blob,name){if(NATIVE)return natSave(blob,name);const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
 function member(id){
 const m=id?mem().find(x=>x.id===id):null;
 sheet(`<h2>${m?'Person bearbeiten':'Person hinzufügen'}</h2>
@@ -2625,7 +2760,13 @@ function voiceTitle(x){const lt=' '+x.toLowerCase()+' ';for(const [re,v] of TKEY
 /* bekanntes Termin-Wort im Satz → wird der Titel (bei Abgabe, Prüfung usw. mit dem Gegenstand dazu) */
 for(const [re,v] of TGEN)if(re.test(lt)){if(/^(Termin|Treffen|Verabredung|Sitzung|Besprechung|Meeting|Konferenz)$/.test(v)){const i=v==='Termin'&&lt.split(' ').find(w=>w&&TINST.test(w));return i?i[0].toUpperCase()+i.slice(1):v}const r=x.split(' ').filter(w=>w&&!TFILL.test(w)&&!re.test(' '+w.toLowerCase()+' ')&&!/^(mit|von|vom|für|wegen|über)$/i.test(w)).slice(0,2);return v+(r.length?' '+r.map(w=>w[0].toUpperCase()+w.slice(1)).join(' '):'')}
 let W=x.split(' ').filter(w=>w&&!TFILL.test(w));if(W.length>4)W=W.slice(0,4);return W.join(' ')}
-function voiceParse(raw){raw=numWords(raw);let t=' '+raw.replace(/[,!?]+/g,' ').replace(/(\D)\.(?=\s|$)/g,'$1').replace(/\s+/g,' ')+' ';const T=today();let d=null,note='';
+/* Mundart in Schriftdeutsch: «am Zischtig am Vieri» → «am Dienstag um 4 Uhr» */
+const CHN={eis:1,'zwöi':2,zwoi:2,zwei:2,'drü':3,drei:3,vieri:4,'füfi':5,foifi:5,'fünfi':5,'sächsi':6,sechsi:6,sibni:7,siebni:7,achti:8,'nüni':9,neuni:9,'zähni':10,zehni:10,elfi:11,'zwölfi':12},
+CHW={'m[äae][eé]?ntig|mändig':'montag','zischtig|ziischtig|zyschtig|zistig':'dienstag','mittwuch|mittwuche|mettwoch':'mittwoch','dunn?schtig|donn?schtig|donschtig|dunnstig|donnstig':'donnerstag','fri+tig|frytig|freitig':'freitag','samschtig|samstig|samschdig':'samstag','sunn?tig|sonntig':'sonntag','übermorn|übermoorn|übermorge':'übermorgen','morn|moorn':'morgen','hüt|hütt|hüüt':'heute','namittag|nomittag|namittags|nomittags':'nachmittags','zabig|z\'abig|zobig|z\'obig|abig':'abends','znacht|z\'nacht':'Nachtessen','zmorge|z\'morge':'Frühstück','am morge':'morgens','gester|geschter|geschtert':'gestern','nöchscht|nächscht|nögscht':'nächste','nöchschte|nächschte|nögschte|nächscht[ae]':'nächsten','wuche|wuchä':'woche','täg':'tagen'};
+function chDeutsch(s){let t=' '+s+' ';for(const k in CHW)t=t.replace(new RegExp('(?<=\\s)(?:'+k+')(?=[\\s,.!?])','gi'),CHW[k]);
+const N=Object.keys(CHN).join('|');t=t.replace(new RegExp('(?<=\\s)(halbi?|viertel (?:ab|vor|nach)) ('+N+')(?=[\\s,.!?])','gi'),(x,a,b)=>a.toLowerCase().replace(/^halbi$/,'halb').replace(' ab',' nach')+' '+CHN[b.toLowerCase()]);
+return t.replace(new RegExp('(?<=\\s)(?:am|um|ab) ('+N.replace('|zwei','').replace('|drei','')+')(?=[\\s,.!?])','gi'),(x,b)=>'um '+CHN[b.toLowerCase()]+' uhr').trim()}
+function voiceParse(raw){raw=numWords(chDeutsch(raw));let t=' '+raw.replace(/[,!?]+/g,' ').replace(/(\D)\.(?=\s|$)/g,'$1').replace(/\s+/g,' ')+' ';const T=today();let d=null,note='';
 const NUM={ein:1,eins:1,einen:1,einer:1,eine:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,zwanzig:20,'dreissig':30,'dreißig':30};
 const n=x=>{x=x.toLowerCase();return NUM[x]!=null?NUM[x]:parseInt(x,10)};const cut=re=>{t=t.replace(re,' ')};
 const MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'],WD=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
@@ -2641,28 +2782,37 @@ let m,rem=null,ort='',zt='',rep='';
  else if((k=t.match(/ (?:jedes jahr|jährlich|einmal im jahr) /i))){rep='y';t=t.replace(k[0],' ')}
  if(!rep||rep==='m'){const mm=t.match(/ jeden (\d{1,2}|erste[nr]?)\.?(?: des monats| im monat)? /);if(mm){rep='m';t=t.replace(mm[0],' am '+(/^\d/.test(mm[1])?mm[1]:'1')+'. ')}}}
 /* zuerst vereinheitlichen, damit die Reihenfolge der Angaben keine Rolle spielt */
-t=t.replace(/ (?:zwei ?tausend|2 ?tausend|2000) (?:und )?(\d{1,2}) /gi,(x,r)=>' '+(2000+ +r)+' ').replace(/ zweitausend(\S+) /gi,(x,r)=>' '+(2000+(parseInt(numWords(r),10)||0))+' ').replace(new RegExp(' ('+MON.join('|')+'|\\d{1,2}\\.) 20 (\\d{2}) ','gi'),' $1 20$2 ').replace(new RegExp(' ('+MON.join('|')+') ([23]\\d) (?!(?:tag|tage|tagen|woche|wochen|minuten|uhr)\\b)','gi'),' $1 20$2 ').replace(/ (?:erste[nrsm]?|erster) /gi,' 1. ').replace(/ (\d{1,2})\. (\d{1,2})\.? /g,' $1.$2. ').replace(/ (?:in der )?früh /gi,' ');
+t=t.replace(/ (?:zwei ?tausend|2 ?tausend|2000) (?:und )?(\d{1,2}) /gi,(x,r)=>' '+(2000+ +r)+' ').replace(/ zweitausend(\S+) /gi,(x,r)=>' '+(2000+(parseInt(numWords(r),10)||0))+' ').replace(new RegExp(' ('+MON.join('|')+'|\\d{1,2}\\.) 20 (\\d{2}) ','gi'),' $1 20$2 ').replace(new RegExp(' ('+MON.join('|')+') ([23]\\d) (?!(?:tag|tage|tagen|woche|wochen|minuten|uhr)\\b)','gi'),' $1 20$2 ').replace(/ (?:erste[nrsm]?|erster) /gi,' 1. ').replace(/ (\d{1,2})\. (\d{1,2})\.? /g,' $1.$2. ').replace(/ (?:in der )?früh /gi,' morgens ').replace(/ (\d{1,2}(?:[:.]\d{2})?) ?[-–] ?(\d{1,2}(?:[:.]\d{2})?) (?=uhr )/gi,' $1 bis $2 ');
+/* «morgen am zwei» heisst um zwei, wenn der Tag schon genannt ist */if(/ (?:über)?morgen | heute | (?:mon|diens|donners|frei|sams|sonn)tag | mittwoch /i.test(t))t=t.replace(new RegExp(' am (\\d{1,2}) (?!(?:'+MON.join('|')+'|tag)\\b)','i'),' um $1 ');
+let ze='',bad='';
 if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich |mit erinnerung |erinnerung )?(\S+) (tag|tage|tagen|woche|wochen|monat|monate|monaten) (?:vorher|vor her|davor|zuvor|früher|vorab|vor)(?: erinnern| erinnert| benachrichtigen)? /i)){const k=n(m[1]),u=m[2].toLowerCase();if(k>=0){rem=u.startsWith('tag')?k:u.startsWith('woche')?7*k:30*k;cut(m[0])}}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:am vortag|einen tag vorher|tag vorher) /i)){rem=1;cut(m[0])}
 else if(m=t.match(/ (?:und )?(?:erinnere mich |erinner mich )?(?:eine woche vorher|woche vorher) /i)){rem=7;cut(m[0])}
 else if(m=t.match(/ (?:ohne erinnerung|keine erinnerung) /i)){rem=-1;cut(m[0])}
-{const T2=(h,mi)=>{h=+h;mi=+mi||0;if(h>=0&&h<24&&mi>=0&&mi<60)zt=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')};const pm=()=>{const x=t.match(/ (nachmittags?|abends?|am nachmittag|am abend|in der nacht) /i);if(x&&zt&&+zt.slice(0,2)<12){zt=String(+zt.slice(0,2)+12).padStart(2,'0')+zt.slice(2);cut(x[0])}else if(x&&!zt){}const y=t.match(/ (morgens|am morgen|früh|in der früh|vormittags|am vormittag|mittags|am mittag) /i);if(!y&&zt&&/ (abendessen|nachtessen|znacht|apéro|apero|ausgang|party|kino|konzert|theater|bar|feier|fest) /i.test(t)){const h=+zt.slice(0,2);if(h>=5&&h<=11){zt=String(h+12)+zt.slice(2);return}}if(y&&zt){if(/mittag/i.test(y[1])){const h=+zt.slice(0,2);if(h>=1&&h<=4)zt=String(h+12)+zt.slice(2)}cut(y[0])}else if(!x&&zt){const h=+zt.slice(0,2);if(h>=1&&h<=6)zt=String(h+12)+zt.slice(2)}};
-if(m=t.match(/ (?:um )?(?:ca |circa |etwa )?halb (\d{1,2})(?: uhr)? /i)){T2((+m[1]+23)%24,30);cut(m[0])}
+{const T2=(h,mi)=>{h=+h;mi=+mi||0;if(h===24&&!mi)h=0;if(!(h>=0&&h<24&&mi>=0&&mi<60)){bad='Die Uhrzeit gibt es nicht';return}zt=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')};const pm=()=>{const x=t.match(/ (nachmittags?|abends?|am nachmittag|am abend|in der nacht|nacht) /i);if(x&&zt&&/nacht/i.test(x[1])&&+zt.slice(0,2)<6){cut(x[0]);return}if(x&&zt&&+zt.slice(0,2)<12){zt=String(+zt.slice(0,2)+12).padStart(2,'0')+zt.slice(2);cut(x[0])}else if(x&&!zt){}const y=t.match(/ (morgens|am morgen|früh|in der früh|vormittags|am vormittag|mittags|am mittag) /i);if(!y&&zt&&/ (abendessen|nachtessen|znacht|apéro|apero|ausgang|party|kino|konzert|theater|bar|feier|fest) /i.test(t)){const h=+zt.slice(0,2);if(h>=5&&h<=11){zt=String(h+12)+zt.slice(2);return}}if(y&&zt){if(/mittag/i.test(y[1])){const h=+zt.slice(0,2);if(h>=1&&h<=4)zt=String(h+12)+zt.slice(2)}cut(y[0])}else if(!x&&zt){const h=+zt.slice(0,2);if(h>=1&&h<=6)zt=String(h+12)+zt.slice(2)}};
+/* «von 9 bis 11 Uhr», «9 bis 11 Uhr»: Anfang und Ende */
+let r2=t.match(/ (?:von |zwischen |um )?(\d{1,2})(?:[:.](\d{2}))?(?: uhr)? (?:bis|und) (\d{1,2})(?:[:.](\d{2}))? uhr /i)||t.match(/ (?:von |zwischen )(\d{1,2})(?:[:.](\d{2}))?(?: uhr)? (?:bis|und) (\d{1,2})(?:[:.](\d{2}))? (?!(?:tage|tagen|wochen|monate|monaten|jahre|personen|leute|franken|minuten|stunden|kindern?|km|kg)\b)/i);if(r2&&(+r2[1]>23||+r2[3]>24||+r2[1]===+r2[3]&&!r2[2]&&!r2[4]))r2=null;
+if(r2){T2(r2[1],r2[2]);cut(r2[0])}
+else if(m=t.match(/ (?:um )?(?:ca |circa |etwa )?halb (\d{1,2})(?: uhr)? /i)){T2((+m[1]+23)%24,30);cut(m[0])}
 else if(m=t.match(/ (?:um )?viertel nach (\d{1,2})(?: uhr)? /i)){T2(m[1],15);cut(m[0])}
 else if(m=t.match(/ (?:um )?viertel vor (\d{1,2})(?: uhr)? /i)){T2((+m[1]+23)%24,45);cut(m[0])}
 else if(m=t.match(/ (?:um )?(\d{1,2}) (?:minuten )?(nach|vor) (\d{1,2})(?: uhr)? /i)){const k=+m[1],h=+m[3];if(m[2].toLowerCase()==='nach')T2(h,k);else T2((h+23)%24,60-k);cut(m[0])}
 else if(m=t.match(/ um (\d{1,2})(?:[:.](\d{2}))?(?: uhr)?(?: (\d{1,2})(?= ))? /i)){T2(m[1],m[2]||m[3]);cut(m[0])}
 else if(m=t.match(/ (\d{1,2})(?:[:.](\d{2}))? uhr(?: (\d{1,2}))? /i)){T2(m[1],m[2]||m[3]);cut(m[0])}
 else if(m=t.match(/ (\d{1,2})[:](\d{2}) /)){T2(m[1],m[2]);cut(m[0])}
-pm();{const y=t.match(/ (mittags|am mittag|über mittag|zmittag) /i);if(y&&zt){const h=+zt.slice(0,2);if(h>=1&&h<=4)zt=String(h+12)+zt.slice(2);cut(y[0])}}}
+pm();{const y=t.match(/ (mittags|am mittag|über mittag|zmittag) /i);if(y&&zt){const h=+zt.slice(0,2);if(h>=1&&h<=4)zt=String(h+12)+zt.slice(2);cut(y[0])}}cut(/ morgens /i);
+if(r2&&zt){let h=+r2[3];const s=+zt.slice(0,2)*60+ +zt.slice(3),mi=+r2[4]||0;if(h*60+mi<=s&&h<12)h+=12;if(h*60+mi>s&&h<24)ze=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')}}
 /* «in einer Stunde», «in 20 Minuten», «in einer halben Stunde» → heute mit Uhrzeit */
 if(m=t.match(/ in (\S+) (halben stunde|viertelstunde|stunde|stunden|minute|minuten) /i)){const k=m[2].startsWith('halb')?30:m[2].startsWith('viertel')?15:(n(m[1])||(/^(ein|einer|eine)$/i.test(m[1])?1:0))*(/^stunde/i.test(m[2])?60:1);if(k>0){const x=new Date(Date.now()+k*60000);d=new Date(x.getFullYear(),x.getMonth(),x.getDate());if(!zt)zt=String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0');cut(m[0])}}
-if(d);else if(m=t.match(/ übermorgen /i)){d=new Date(T);d.setDate(d.getDate()+2);cut(m[0])}
+/* Tag prüfen: den 31. Februar gibt es nicht. Ohne Jahr das nächste Mal, an dem es das Datum gibt (29. Februar) */
+const vDay=(y,mo,dd)=>{if(y){const x=new Date(y,mo,dd);if(x.getMonth()===mo)return x}else for(let k=0;k<9;k++){const x=new Date(T.getFullYear()+k,mo,dd);if(x.getMonth()===mo&&x>=T)return x}bad='Den '+dd+'. '+MON[mo][0].toUpperCase()+MON[mo].slice(1)+(y?' '+y:'')+' gibt es nicht';return null};
+if(d);else if(m=t.match(/ (?:vor)?gestern /i)){bad='«Gestern» ist schon vorbei';cut(m[0])}
+else if(m=t.match(/ übermorgen /i)){d=new Date(T);d.setDate(d.getDate()+2);cut(m[0])}
 else if(m=t.match(/ morgen /i)){d=new Date(T);d.setDate(d.getDate()+1);cut(m[0])}
 else if(m=t.match(/ heute /i)){d=new Date(T);cut(m[0])}
 else if(m=t.match(/ in (\S+) (tag|tagen|woche|wochen|monat|monaten|jahr|jahren) /i)){const k=n(m[1]);if(k>0){d=new Date(T);m[2]=m[2].toLowerCase();if(m[2].startsWith('tag'))d.setDate(d.getDate()+k);else if(m[2].startsWith('woche'))d.setDate(d.getDate()+7*k);else if(m[2].startsWith('monat'))d.setMonth(d.getMonth()+k);else d.setFullYear(d.getFullYear()+k);cut(m[0])}}
-else if(m=t.match(/ (?:am |bis |bis am |bis zum |zum )?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})? /i)){const dd=+m[1],mm=+m[2];let yy=m[3]?+m[3]:null;if(yy&&yy<100)yy+=2000;if(dd>=1&&dd<=31&&mm>=1&&mm<=12){d=new Date(yy||T.getFullYear(),mm-1,dd);if(!yy&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}}
-if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am |bis zum |zum )?(?:den )?(\\S+?)\\.? (?:(?:zum|im|des|den|der) )?('+MON.join('|')+')(?: (\\d{4}))? ','i')))){const dd=n(m[1].replace(/(ten|sten|ter|ste|te)$/,'')),mm=MON.indexOf(m[2].toLowerCase());if(dd>=1&&dd<=31){d=new Date(m[3]?+m[3]:T.getFullYear(),mm,dd);if(!m[3]&&d<T)d.setFullYear(d.getFullYear()+1);cut(m[0])}}
+else if(m=t.match(/ (?:am |bis |bis am |bis zum |zum )?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})? /i)){const dd=+m[1],mm=+m[2];let yy=m[3]?+m[3]:null;if(yy&&yy<100)yy+=2000;if(dd>=1&&dd<=31&&mm>=1&&mm<=12){d=vDay(yy,mm-1,dd);cut(m[0])}}
+if(!d&&!bad&&(m=t.match(new RegExp(' (?:am |bis |bis am |bis zum |zum )?(?:den )?(\\S+?)\\.? (?:(?:zum|im|des|den|der) )?('+MON.join('|')+')(?: (\\d{4}))? ','i')))){const dd=n(m[1].replace(/(ten|sten|ter|ste|te)$/,'')),mm=MON.indexOf(m[2].toLowerCase());if(dd>=1&&dd<=31){d=vDay(m[3]?+m[3]:null,mm,dd);cut(m[0])}}
 if(!d&&(m=t.match(new RegExp(' (?:am |bis |bis am )?(?:nächsten |kommenden )?('+WD.join('|')+') ','i')))){const w=WD.indexOf(m[1].toLowerCase());d=new Date(T);let k=(w-d.getDay()+7)%7;if(k===0)k=7;d.setDate(d.getDate()+k);cut(m[0])}
 if(!d&&(m=t.match(/ übernächste woche /i))){d=new Date(T);d.setDate(d.getDate()+14);cut(m[0])}
 if(!d&&(m=t.match(/ nächste woche /i))){d=new Date(T);d.setDate(d.getDate()+7);cut(m[0])}
@@ -2696,7 +2846,7 @@ if(kp);else if(adr)ort=adr;else if(voicePersAdr)ort=voicePersAdr;else
 for(let i=0;i<3;i++){cut(/ (bitte|erinnere mich|erinner mich|erinnerung|erinnere|mich|daran|dass ich|das ich|an das|ans|an den|an die|noch)(?= )/gi);t=' '+t.trim()+' ';cut(/^ (an|zu|zum|für|die|der|das|den) /i)}
 let title=t.replace(/(^| )\d+\.?(?= |$)(?! (?:minuten|min|stunden|std|km|kilometer|franken|chf|personen|leute|stück|kg|liter)\b)/gi,' ').replace(/\s+/g,' ').trim();for(let k=0;k<3;k++)title=title.replace(/^(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch)\s+/i,'').replace(/\s+(am|um|an|zu|zum|zur|für|der|die|das|den|dem|und|bitte|noch|vorher)$/i,'');{const isK=x=>TKEY.some(([re])=>re.test(' '+x.toLowerCase()+' '));if(ort&&isK(ort)&&!isK(title)){title=ort+' '+title;ort=''}}title=voiceTitle(title)||title;if(ort&&TINST.test(ort.toLowerCase())){const o=ort.replace(/^(der|die|dem|den) /i,'');const O=o[0].toUpperCase()+o.slice(1);title=(!title||/^Termin$/i.test(title))?O:title+' '+O;ort=''}title=title?title[0].toUpperCase()+title.slice(1):'';
 if(d){const T0=new Date(T);while(d<T0)d.setFullYear(d.getFullYear()+1)}const lt=' '+title.toLowerCase()+' ';const cat=[['Steuern',/steuer/],['Krankenkasse',/krankenkasse|franchise|kvg|zusatzversicherung/],['Versicherung',/versicherung|police|haftpflicht|hausrat/],['Fahrzeug',/\bauto\b|mfk|vignette|reifen|pneu|garage|velo|töff|motorrad|service am auto|fahrzeug/],['Ausweise',/\bpass\b|\bid\b|identitätskarte|ausweis|führerausweis|fahrausweis/],['Wohnen',/miete|wohnung|umzug|nebenkosten|vermieter|hauswart|zügeln/],['Vorsorge',/3a|säule|vorsorge|pensionskasse|ahv/],['Familie',/kind|kita|schule|eltern|geburtstag|mama|papa|oma|opa|familie/],['Arbeit',/arbeit|sitzung|meeting|chef|büro|kunde|termin mit firma|bewerbung|vorstellungsgespräch/]].find(([,re])=>re.test(lt));
-return {t:title,d:d?iso(d):(rep==='d'?iso(T):rep==='wd'?iso(new Date(T.getFullYear(),T.getMonth(),T.getDate()+(T.getDay()===6?2:T.getDay()===0?1:0))):''),n:note,rem,ort,zt,wer,rep,cat:cat?cat[0]:'Eigene'}}
+return {t:title,d:d?iso(d):(rep==='d'?iso(T):rep==='wd'?iso(new Date(T.getFullYear(),T.getMonth(),T.getDate()+(T.getDay()===6?2:T.getDay()===0?1:0))):''),n:note,rem,ort,zt,ze,bad,wer,rep,cat:cat?cat[0]:'Eigene'}}
 const REMM=[['-1','Keine'],['0','Zur Uhrzeit'],['5','5 Min. vorher'],['10','10 Min. vorher'],['15','15 Min. vorher'],['30','30 Min. vorher'],['60','1 Std. vorher'],['120','2 Std. vorher'],['180','3 Std. vorher']],remMLab=m=>m==null?'30 Min. vorher':m<0?'':m===0?'zur Uhrzeit':m<60?m+' Min. vorher':(m/60)+' Std. vorher',remLab=r=>r==null||r===0?'Erinnerung am Tag selbst':r<0?'ohne Erinnerung':r===1?'Erinnerung 1 Tag vorher':r%7===0&&r<30?'Erinnerung '+(r/7)+(r===7?' Woche':' Wochen')+' vorher':'Erinnerung '+r+' Tage vorher';
 /* Spracherkennung nur auf dem Gerät (Vosk, offline). Modell wird beim ersten Mal geladen und dann behalten. */
 let VOSK=null,VOSKP=null;
@@ -2804,7 +2954,7 @@ sheet(`<h2>${typ?'Nicht vergessen':'Erinnerung sprechen'}</h2><p class="s" style
 <div class="row-btns" style="margin-top:10px"><button class="btn ghost" id="vo_scan">Scannen</button><button class="btn" id="vo_ok">Weiter</button></div></div>`);
 const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st'),orb=q('#vo_mic'),bars=[...box.querySelectorAll('.vo-bars b')];let A=null,busy=false,abort=false,heard='';
 const prev=()=>{const r=voiceParse(ta.value),P=q('#vo_p');if(!ta.value.trim()){P.innerHTML='';return}const row=(k,v,miss)=>`<span style="display:flex;gap:10px;padding:3px 0"><b style="min-width:84px;font-weight:600;color:var(--mute)">${k}</b><span style="${miss?'color:light-dark(#c62828,#ff8a80)':''}">${esc(v)}</span></span>`;
-P.innerHTML=row('Was',r.t||'(fehlt noch)',!r.t)+row('Datum',r.d?fmtD(r.d):'fehlt noch',!r.d)+(r.zt?row('Uhrzeit',r.zt+' Uhr'):'')+(r.ort?row('Ort',r.ort):'')+(r.wer?row('Mit wem',r.wer):'')+(r.rep?row('Wiederholt',(REPS.find(x=>x[0]===r.rep)||['',''])[1]):'')+row('Erinnerung',remLab(r.rem).replace('Erinnerung ',''))+(r.cat&&r.cat!=='Eigene'?row('Kategorie',r.cat):'')};
+P.innerHTML=row('Was',r.t||'(fehlt noch)',!r.t)+row('Datum',r.d?fmtD(r.d):'fehlt noch',!r.d)+(r.bad?row('Achtung',r.bad,1):'')+(r.zt?row('Uhrzeit',r.zt+(r.ze?' bis '+r.ze:'')+' Uhr'):'')+(r.ort?row('Ort',r.ort):'')+(r.wer?row('Mit wem',r.wer):'')+(r.rep?row('Wiederholt',(REPS.find(x=>x[0]===r.rep)||['',''])[1]):'')+row('Erinnerung',remLab(r.rem).replace('Erinnerung ',''))+(r.cat&&r.cat!=='Eigene'?row('Kategorie',r.cat):'')};
 ta.oninput=prev;
 const lvl=v=>{box.style.setProperty('--lv',v.toFixed(3));orb.style.transform='scale('+(1.04+v*.28).toFixed(3)+')';bars.forEach((b,k)=>{b.style.height=(6+Math.min(30,v*(60+((k*37)%23))*(.6+Math.random()*.6))).toFixed(0)+'px'})};
 function stop(save){if(!A)return;const a=A;A=null;if(a.w){a.end(save);return}if(save==='x'){a.kill();ta.value=a.fin0;prev()}else try{a.rec.retrieveFinalResult()}catch(e){}setTimeout(()=>{try{a.proc.disconnect();a.src.disconnect()}catch(e){}a.stream.getTracks().forEach(t=>t.stop());try{a.ctx.close()}catch(e){}try{a.rec.remove()}catch(e){}
@@ -2836,10 +2986,10 @@ async function listenW(){busy=true;abort=false;
  box.classList.add('load');st.textContent='Wird erkannt … einen Moment';busy=true;let txt='';try{txt=await whisperText(await to16k(r.ch,r.sr))}catch(e){}busy=false;
  box.classList.remove('load');if(!layer.contains(ta))return;if(abort){st.textContent='Abgebrochen. Tippe aufs Mikrofon, um neu zu sprechen.';return}txt=wClean(txt);if(!txt){st.textContent='Nichts verstanden. Tippe nochmals aufs Mikrofon.';return}
  ta.value=voiceFix((fin0+' '+txt).trim());heard=ta.value;prev();st.textContent='Fertig. Bitte kurz kontrollieren …';setTimeout(()=>{if(layer.contains(ta))review()},700)}
-const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}voiceLearn(heard,ta.value);const r=voiceParse(ta.value);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,zt:r.zt,wer:r.wer,rep:r.rep||'',rem:r.rem==null?0:r.rem,cat:r.cat,voice:1})};
+const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}voiceLearn(heard,ta.value);const r=voiceParse(ta.value);if(r.bad)setTimeout(()=>toast(r.bad),50);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,zt:r.zt,ze:r.ze,wer:r.wer,rep:r.rep||'',rem:r.rem==null?0:r.rem,cat:r.cat,voice:1})};
 const doSave=()=>{const r=voiceParse(ta.value),t=r.t||ta.value.trim();if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}voiceLearn(heard,ta.value);
-if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,ort:r.ort,zt:r.zt,wer:r.wer,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
-const rm=r.rem==null?0:r.rem;placeRemember(r.ort);S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,ort:r.ort,zt:r.zt,wer:r.wer,rep:r.rep||'',rem:rm});close();S.tab='frist';fGo(r.d);save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
+if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,ort:r.ort,zt:r.zt,ze:r.ze,wer:r.wer,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
+const rm=r.rem==null?0:r.rem;placeRemember(r.ort);S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,ort:r.ort,zt:r.zt,ze:r.ze,wer:r.wer,rep:r.rep||'',rem:rm});close();S.tab='frist';fGo(r.d);save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
 orb.onclick=listen;if(auto&&OK)listen();q('#vo_x').onclick=()=>{if(A)stop('x');else if(busy){abort=true;box.classList.remove('load');st.textContent='Abgebrochen. Tippe aufs Mikrofon, um neu zu sprechen.'}};q('#vo_ok').onclick=()=>{if(A&&A.w){stop(true);return}if(busy&&useW()){toast('Einen Moment, wird noch erkannt …');return}stop(false);review()};
 q('#vo_scan').onclick=()=>{stop(false);close();S.tab='scan';save();render();window.scrollTo(0,0)};
 const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg')stop(false)});
@@ -2938,8 +3088,12 @@ const e=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,
 const ymd=d=>d.replace(/-/g,'');const next=d=>{const x=parse(d);x.setDate(x.getDate()+1);return ymd(iso(x))};
 const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
 const ev=[];
-const add=(uid,d,title,desc,loc,zt,ze)=>ev.push(['BEGIN:VEVENT','UID:'+uid+'@swissliving','DTSTAMP:'+stamp,...(zt?['DTSTART:'+ymd(d)+'T'+zt.replace(':','')+'00',ze&&ze>zt?'DTEND:'+ymd(d)+'T'+ze.replace(':','')+'00':'DURATION:PT1H']:['DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+next(d)]),'SUMMARY:'+e(title),'DESCRIPTION:'+e(desc),...(loc?['LOCATION:'+e(loc)]:[]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(title),'TRIGGER:'+off,'END:VALARM','END:VEVENT'].join('\r\n'));
-if(sel.f)fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0).forEach(f=>add('f-'+f.id+'-'+f.d,f.d,f.t,(f.n||'')+(f.wer?'\nMit: '+f.wer:''),f.ort,f.zt,f.ze));
+/* Wiederholung für den Kalender (RRULE), damit nicht nur der nächste Termin übernommen wird */
+const rule=(c,d,zt)=>{const x=parse(d),n=parse(c.d).getDate(),R={d:'FREQ=DAILY',w:'FREQ=WEEKLY','2w':'FREQ=WEEKLY;INTERVAL=2',wd:'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',m:'FREQ=MONTHLY'+(n>28?';BYMONTHDAY='+[28,29,30,31].filter(k=>k<=n).join(',')+';BYSETPOS=-1':''),y:'FREQ=YEARLY'}[c.rep];if(!R)return [];
+const T=zt?'T'+zt.replace(':','')+'00':'',ex=[...new Set([...(c.skip||[]),...Object.keys(S.done).filter(k=>S.done[k]&&k.startsWith(c.id+'_')).map(k=>k.slice(c.id.length+1))])].filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>d).sort();
+return ['RRULE:'+R+(c.until&&c.rep!=='y'?';UNTIL='+ymd(c.until)+(zt?'T235959':''):''),...(ex.length?['EXDATE'+(zt?':':';VALUE=DATE:')+ex.map(k=>ymd(k)+T).join(',')]:[])]};
+const add=(uid,d,title,desc,loc,zt,ze,rr)=>ev.push(['BEGIN:VEVENT','UID:'+uid+'@swissliving','DTSTAMP:'+stamp,...(zt?['DTSTART:'+ymd(d)+'T'+zt.replace(':','')+'00',ze&&ze>zt?'DTEND:'+ymd(d)+'T'+ze.replace(':','')+'00':'DURATION:PT1H']:['DTSTART;VALUE=DATE:'+ymd(d),'DTEND;VALUE=DATE:'+next(d)]),...(rr||[]),'SUMMARY:'+e(title),'DESCRIPTION:'+e(desc),...(loc?['LOCATION:'+e(loc)]:[]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(title),'TRIGGER:'+off,'END:VALARM','END:VEVENT'].join('\r\n'));
+if(sel.f)fristen(S.onb).filter(f=>!S.done[f.id]&&days(f.d)>=0).forEach(f=>{const c=f.cid&&(S.custom||[]).find(x=>x.id===f.cid&&x.rep);add(c?'s-'+c.id:'f-'+f.id+'-'+f.d,f.d,f.t,(f.n||'')+(f.wer?'\nMit: '+f.wer:''),f.ort,f.zt,f.ze,c?rule(c,f.d,f.zt):null)});
 if(sel.b)S.bills.filter(b=>!b.paid).forEach(b=>add('b-'+b.id,b.due,'Rechnung fällig: '+b.who+' '+bAmt(b),(b.what||'')+(b.iban?'\nIBAN '+b.iban:'')+(b.ref?'\nReferenz '+b.ref:'')));
 if(!ev.length){toast('Keine Termine zum Exportieren');return}
 const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Organisierd//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Organisierd',...ev,'END:VCALENDAR'].join('\r\n');
@@ -3032,11 +3186,11 @@ async function sbInit(){if(sb||SB_URL.startsWith('__'))return sb;try{await loadJ
 const hadUser=()=>{try{return !!localStorage.getItem('sl-last-user')}catch(e){return false}};
 const goLogin=m=>{setAuthMode('');authScreen.want=1;authScreen.m=m;render();window.scrollTo(0,0)};
 function userKey(){return USER?KEY+':'+USER.id:KEY}
-function loadLocal(){let x=null;try{x=stParse(localStorage.getItem(userKey()))}catch(e){}return x&&x.v?x:{v:1,onb:null,bills:[],done:{},tab:'home',bf:'offen',ff:'Alle',step:0,draft:{}}}
+function loadLocal(){return readState(userKey())}
 async function afterLogin(user){
 USER=user;setAuthMode('account');try{localStorage.setItem('sl-last-user',user.id)}catch(e){}
 let local=loadLocal();
-if(!local.onb){let guest=null;try{guest=stParse(localStorage.getItem(KEY))}catch(e){}if(guest&&guest.onb&&!localStorage.getItem('sl-guest-taken')){local=guest;try{localStorage.setItem('sl-guest-taken','1')}catch(e){}}}
+if(!local.onb){let guest=null;try{guest=stFix(stParse(localStorage.getItem(KEY)))}catch(e){}if(guest&&guest.onb&&!localStorage.getItem('sl-guest-taken')){local=guest;try{localStorage.setItem('sl-guest-taken','1')}catch(e){}}}
 {let nn='';try{nn=localStorage.getItem('sl-new-name')||'';localStorage.removeItem('sl-new-name')}catch(e){}if(nn&&!local.name)local.name=nn[0].toUpperCase()+nn.slice(1)}
 S=local;save();applyTheme();render();
 }
@@ -3051,7 +3205,7 @@ async function bootAuth(){
 const c=await sbInit();
 if(!c){if(USER)return;let last='';try{last=localStorage.getItem('sl-last-user')||''}catch(e){}if(authMode()==='account'&&last){USER={id:last,email:''};S=loadLocal();applyTheme();render()}else if(!authMode()){render()}return}
 const {data}=await c.auth.getSession();
-if(data.session){const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel().catch(()=>({data:{}}));if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){USER=null;mfaPrompt();return}if(USER&&USER.id===data.session.user.id)USER=data.session.user;else await afterLogin(data.session.user)}
+if(data.session){const aal=await c.auth.mfa.getAuthenticatorAssuranceLevel().catch(()=>({}));if(!aal.data)/* nicht prüfbar: bei eingerichtetem Zwei-Faktor lieber nach dem Code fragen */aal.data={currentLevel:'',nextLevel:(data.session.user.factors||[]).some(f=>f.status==='verified')?'aal2':''};if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){USER=null;mfaPrompt();return}if(USER&&USER.id===data.session.user.id)USER=data.session.user;else await afterLogin(data.session.user)}
 else if(authMode()==='account'){const k=keptLogin();if(!k){USER=null;S=loadLocal();setAuthMode('');applyTheme();render()}else if(!USER)openKept(k.user)}
 c.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'){USER=null;S=loadLocal();applyTheme();render()}if(ev==='PASSWORD_RECOVERY')newPwSheet()});
 }
@@ -3087,19 +3241,37 @@ msg(/not confirmed/i.test(m)?'Bitte bestätige zuerst deine E-Mail-Adresse.':/ra
 function mfaPrompt(){
 tabs.hidden=true;
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><h1>Bestätigungscode</h1><p style="margin-top:8px;opacity:.92">Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p></div>
-<form class="sec" id="mf"><div class="card"><div class="field"><label for="m_code">Code</label><input id="m_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-size:28px;letter-spacing:6px"></div></div><p id="m_msg" class="note" style="padding:10px 4px 0"></p><button class="btn w" type="submit">Bestätigen</button><button type="button" class="btn ghost w" style="margin-top:10px" id="m_out">Abbrechen</button></form>`;
+<form class="sec" id="mf"><div class="card"><div class="field"><label for="m_code">Code</label><input id="m_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-size:28px;letter-spacing:6px"></div></div><p id="m_msg" class="note" role="alert" style="padding:10px 4px 0"></p><button class="btn w" type="submit">Bestätigen</button><button type="button" class="btn ghost w" style="margin-top:10px" id="m_out">Abbrechen</button><details class="note" style="padding:16px 4px 0"><summary style="cursor:pointer;font-weight:600;min-height:32px">Kein Zugriff mehr auf die Authenticator-App?</summary><p style="margin-top:6px">Beim Einrichten hast du einen Notfall-Schlüssel aufgeschrieben. Trage ihn in einer neuen Authenticator-App unter «Schlüssel eingeben» ein. Danach zeigt sie wieder gültige Codes.</p></details></form>`;
 app.querySelector('#m_code').focus();
 app.querySelector('#m_out').onclick=async()=>{await sb.auth.signOut();authScreen()};
-app.querySelector('#mf').onsubmit=async e=>{e.preventDefault();try{const f=await sb.auth.mfa.listFactors();const fac=(f.data.totp||[])[0];const {error}=await sb.auth.mfa.challengeAndVerify({factorId:fac.id,code:app.querySelector('#m_code').value.trim()});if(error)throw error;const {data}=await sb.auth.getUser();await afterLogin(data.user)}catch(err){app.querySelector('#m_msg').textContent='Code falsch oder abgelaufen. Bitte nochmals.'}};
+app.querySelector('#mf').onsubmit=async e=>{e.preventDefault();try{if(!await mfaCheck(app.querySelector('#m_code').value))throw 0;const {data}=await sb.auth.getUser();await afterLogin(data.user)}catch(err){app.querySelector('#m_msg').textContent='Code falsch oder abgelaufen. Bitte nochmals.'}};
 }
-async function mfaSetup(){
-try{const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Organisierd '+Date.now()});if(error)throw error;
+/* Code gegen alle eingerichteten Authenticator-Apps prüfen */
+async function mfaCheck(code){code=String(code).replace(/\D/g,'');const f=await sb.auth.mfa.listFactors();if(f.error)throw f.error;for(const x of f.data.totp||[]){const {error}=await sb.auth.mfa.challengeAndVerify({factorId:x.id,code});if(!error)return true}return false}
+async function mfaSetup(more){
+try{/* angefangene, nie bestätigte Einrichtungen aufräumen */try{const f=await sb.auth.mfa.listFactors();for(const x of (f.data.all||[]))if(x.factor_type==='totp'&&x.status!=='verified')await sb.auth.mfa.unenroll({factorId:x.id})}catch(e){}
+const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Organisierd '+Date.now()});if(error)throw error;const key=data.totp.secret.replace(/(.{4})/g,'$1 ').trim();
 const img=document.createElement('img');img.src=data.totp.qr_code;img.alt='QR-Code für die Authenticator-App';img.style.cssText='width:200px;height:200px;background:#fff;border-radius:12px;padding:8px';
-sheet(`<h2>Zwei-Faktor-Login</h2><p style="margin:10px 0">1. Scanne den QR-Code mit einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 1Password).</p><div id="mq" style="display:flex;justify-content:center"></div><p class="s" style="text-align:center;margin:6px 0 12px;overflow-wrap:anywhere">Oder Schlüssel eingeben: ${esc(data.totp.secret)}</p><p>2. Gib den Code aus der App ein:</p><div class="card" style="margin-top:8px"><div class="field"><label for="mc">Code</label><input id="mc" inputmode="numeric" maxlength="6" style="font-size:24px;letter-spacing:5px"></div></div><button class="btn w" style="margin-top:12px" id="mok">Aktivieren</button>`);
-layer.querySelector('#mq').append(img);
-layer.querySelector('#mok').onclick=async()=>{const {error}=await sb.auth.mfa.challengeAndVerify({factorId:data.id,code:layer.querySelector('#mc').value.trim()});if(error){toast('Code stimmt nicht');return}close();render();toast('Zwei-Faktor-Login aktiv')};
-}catch(e){toast('Konnte nicht gestartet werden: '+(e.message||e))}
+sheet(`<h2>${more?'Weitere Authenticator-App':'Zwei-Faktor-Login'}</h2><p style="margin:10px 0">1. Scanne den QR-Code mit einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 1Password).</p><div id="mq" style="display:flex;justify-content:center"></div>
+<p style="margin:14px 0 6px">2. Schreib diesen <b>Notfall-Schlüssel</b> auf Papier. Nur damit kommst du wieder ins Konto, wenn du das Handy verlierst.</p><div class="card" style="padding:12px 14px;display:flex;gap:10px;align-items:center"><b class="grow" id="mk" style="overflow-wrap:anywhere;font-variant-numeric:tabular-nums">${esc(key)}</b><button class="btn alt" id="mkc" style="min-height:44px;padding:0 12px;font-size:14px;flex:none">Kopieren</button></div>
+<label style="display:flex;gap:10px;align-items:center;padding:12px 4px;font-weight:600;cursor:pointer"><input type="checkbox" id="mka" style="width:22px;height:22px;flex:none;accent-color:var(--red)"> Ich habe den Schlüssel aufgeschrieben</label>
+<p>3. Gib den Code aus der App ein:</p><div class="card" style="margin-top:8px"><div class="field"><label for="mc">Code</label><input id="mc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="font-size:24px;letter-spacing:5px"></div></div><button class="btn w" style="margin-top:12px" id="mok">Aktivieren</button>`);
+layer.querySelector('#mq').append(img);layer.querySelector('#mkc').onclick=()=>navigator.clipboard.writeText(data.totp.secret).then(()=>toast('Schlüssel kopiert')).catch(()=>toast('Kopieren nicht möglich, bitte abschreiben'));
+layer.querySelector('#mok').onclick=async()=>{if(!layer.querySelector('#mka').checked){toast('Bitte zuerst den Notfall-Schlüssel aufschreiben und bestätigen');return}const {error}=await sb.auth.mfa.challengeAndVerify({factorId:data.id,code:layer.querySelector('#mc').value.replace(/\D/g,'')});if(error){toast('Code stimmt nicht');return}close();render();toast(more?'Weitere App eingerichtet':'Zwei-Faktor-Login aktiv')};
+}catch(e){toast('Konnte nicht gestartet werden: '+(navigator.onLine?e.message||e:'Dafür braucht es Internet'))}
 }
+/* Zwei-Faktor verwalten: weitere App, einzelne entfernen, ausschalten */
+async function mfaManage(){let L=[];try{const f=await sb.auth.mfa.listFactors();if(f.error)throw 0;L=f.data.totp||[]}catch(e){toast('Dafür braucht es Internet');return}if(!L.length){mfaSetup();return}
+sheet(`<h2>Zwei-Faktor-Login</h2><p class="s" style="margin:8px 0 12px;font-size:15px">Beim Anmelden braucht es zusätzlich einen Code aus deiner Authenticator-App. Neues Handy? Richte zuerst die neue App ein und entferne danach die alte.</p><div class="card list">${L.map((x,i)=>`<div class="row"><span class="grow"><span class="t">Authenticator-App ${i+1}</span><br><span class="s">eingerichtet am ${fmtD(iso(new Date(x.created_at)))}</span></span>${L.length>1?`<button class="btn ghost del" data-mrm="${i}" style="min-height:44px;padding:0 12px;font-size:14px">Entfernen</button>`:''}</div>`).join('')}</div>
+<button class="btn w" style="margin-top:14px" id="mm_add">Weitere App oder neues Handy</button><button class="btn ghost w" style="margin-top:10px;color:light-dark(#c62828,#ff8a80)" id="mm_off">Zwei-Faktor-Login ausschalten</button><button class="btn ghost w" style="margin-top:10px" id="mm_x">Schliessen</button>`);
+const q=x=>layer.querySelector(x);q('#mm_x').onclick=close;
+/* zuerst ein gültiger Code: Supabase verlangt das, und niemand soll den Schutz am offenen Handy ausschalten */
+const ask=(title,txt,btn,run)=>{sheet(`<h2>${title}</h2><p style="margin:10px 0 12px">${txt}</p><div class="card"><div class="field"><label for="mr_c">Code aus der Authenticator-App</label><input id="mr_c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="font-size:24px;letter-spacing:5px"></div></div><button class="btn w" style="margin-top:14px" id="mr_ok">${btn}</button><button class="btn ghost w" style="margin-top:10px" id="mr_x">Abbrechen</button>`);
+q('#mr_x').onclick=close;q('#mr_ok').onclick=async()=>{const b=q('#mr_ok');b.disabled=true;try{if(!await mfaCheck(q('#mr_c').value)){toast('Code stimmt nicht');b.disabled=false;return}await run()}catch(e){toast(navigator.onLine?'Das hat nicht geklappt. Bitte nochmals versuchen.':'Dafür braucht es Internet');b.disabled=false}}};
+const drop=async ids=>{for(const id of ids){const {error}=await sb.auth.mfa.unenroll({factorId:id});if(error)throw error}try{const {data}=await sb.auth.refreshSession();if(data&&data.user)USER=data.user}catch(e){}close();render()};
+q('#mm_add').onclick=()=>ask('Weitere App einrichten','Gib zuerst einen Code aus deiner bisherigen App ein.','Weiter',async()=>{close();await mfaSetup(1)});
+q('#mm_off').onclick=()=>ask('Zwei-Faktor-Login ausschalten?','Danach reicht zum Anmelden wieder das Passwort allein.','Ausschalten',async()=>{await drop(L.map(x=>x.id));toast('Zwei-Faktor-Login ausgeschaltet')});
+layer.querySelectorAll('[data-mrm]').forEach(b=>b.onclick=()=>ask('App entfernen?','Codes aus Authenticator-App '+(+b.dataset.mrm+1)+' gelten danach nicht mehr.','Entfernen',async()=>{await drop([L[+b.dataset.mrm].id]);toast('App entfernt')}))}
 function newPwSheet(){sheet(`<h2>Neues Passwort</h2><div class="card" style="margin-top:14px"><div class="field"><label for="np">Neues Passwort (mind. 10 Zeichen)</label><input id="np" type="password" autocomplete="new-password"></div></div><button class="btn w" style="margin-top:12px" id="npok">Speichern</button>`);
 layer.querySelector('#npok').onclick=async()=>{const v=layer.querySelector('#np').value;if(v.length<10){toast('Mindestens 10 Zeichen');return}const {error}=await sb.auth.updateUser({password:v});if(error){toast(error.message);return}close();toast('Passwort geändert')}}
 /* Abmelden klappt auch ohne Internet */
@@ -3110,17 +3282,81 @@ if(!USER){el.innerHTML=`<h2>Konto</h2><div class="card" style="padding:14px"><p 
 el.querySelector('#k_login').onclick=()=>goLogin('signup');return}
 let mfa=false;try{const f=await sb.auth.mfa.listFactors();mfa=(f.data.totp||[]).some(x=>x.status==='verified')}catch(e){}
 el.innerHTML=`<h2>Konto</h2><div class="card list"><div class="row"><span class="grow"><span class="t">${esc(USER.email||'')}</span><br><span class="s">Deine Daten liegen nur auf diesem Gerät</span></span><span class="pill g">angemeldet</span></div>
-<button class="row" id="k_mfa"><span class="grow"><span class="t">Zwei-Faktor-Login</span><br><span class="s">${mfa?'Aktiv':'Zusätzlicher Schutz mit Authenticator-App'}</span></span>${mfa?'<span class="pill g">aktiv</span>':'<span class="chev">›</span>'}</button>
+<button class="row" id="k_mfa"><span class="grow"><span class="t">Zwei-Faktor-Login</span><br><span class="s">${mfa?'Neues Handy einrichten oder ausschalten':'Zusätzlicher Schutz mit Authenticator-App'}</span></span>${mfa?'<span class="pill g">aktiv</span>':''}<span class="chev">›</span></button>
 <button class="row" id="k_pw"><span class="grow t">Passwort ändern</span><span class="chev">›</span></button>
 <button class="row" id="k_out"><span class="grow t">Abmelden</span><span class="chev">›</span></button>
 <button class="row" id="k_del"><span class="grow"><span class="t" style="color:light-dark(#c62828,#ff8a80)">Konto löschen</span><br><span class="s">Löscht dein Konto und alle Daten auf diesem Gerät</span></span><span class="chev">›</span></button></div>`;
 const q=x=>el.querySelector(x);
-if(!mfa)q('#k_mfa').onclick=()=>mfaSetup();
+q('#k_mfa').onclick=()=>mfa?mfaManage():mfaSetup();
 q('#k_pw').onclick=()=>newPwSheet();
-q('#k_out').onclick=async()=>{await signOutHere();S=loadLocal();render()};
+q('#k_out').onclick=()=>{sheet(`<h2>Abmelden</h2><p style="margin:10px 0 16px">Deine Daten bleiben auf diesem Gerät gespeichert und sind nach dem nächsten Anmelden wieder da. Gehört das Gerät nicht dir, lösche sie.</p><button class="btn w" id="ko_k">Abmelden, Daten behalten</button><button class="btn ghost w" style="margin-top:10px;color:light-dark(#c62828,#ff8a80)" id="ko_d">Abmelden und Daten hier löschen</button><button class="btn ghost w" style="margin-top:10px" id="ko_x">Abbrechen</button>`);
+const y=x=>layer.querySelector(x);y('#ko_x').onclick=close;y('#ko_k').onclick=async()=>{close();await signOutHere();S=loadLocal();render()};
+y('#ko_d').onclick=()=>{sheet(`<h2>Wirklich alles löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Dokumente und Budgetdaten auf diesem Gerät werden gelöscht. Dein Konto bleibt. Ohne Sicherung lassen sie sich nicht zurückholen.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`);layer.querySelector('#no').onclick=close;layer.querySelector('#yes').onclick=async()=>{busyDel();const ok=await wipeDevice();close();await signOutHere();S=loadLocal();render();toast(ok?'Abgemeldet, Daten gelöscht':'Abgemeldet, aber nicht alle Dateien konnten gelöscht werden')}}};
 q('#k_del').onclick=()=>sheet(`<h2>Konto löschen?</h2><p style="margin:12px 0 18px">Dein Konto wird endgültig gelöscht, ebenso alle Rechnungen, Dokumente und Budgetdaten auf diesem Gerät, auch was du ohne Konto erfasst hast. Das kann nicht rückgängig gemacht werden. Exportiere vorher eine Sicherung, falls du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Endgültig löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{busyDel();const {error}=await sb.rpc('delete_my_account');if(error){close();toast('Löschen fehlgeschlagen: '+(navigator.onLine?error.message:'Dafür braucht es Internet'));return}
 const ok=await wipeDevice();close();await signOutHere();try{localStorage.removeItem('sl-last-user')}catch(e){}S=loadLocal();render();toast(ok?'Konto gelöscht':'Konto gelöscht, aber nicht alle Dateien auf dem Gerät. Bitte in den Einstellungen «Alle Daten löschen» wählen.')});
 }
+
+/* ---------- App-Sperre (Code, auf Wunsch Fingerabdruck oder Gesicht) ----------
+   Schützt vor neugierigen Blicken, wenn das Handy offen herumliegt. Die Daten selbst schützt die Gerätesperre des Handys. Gespeichert wird nur ein Prüfwert des Codes, nicht der Code. */
+const LKN=6;let LOCK=null,lkHid=0,lkBusy=false,lkAb=null;
+const lkGet=()=>{try{const x=JSON.parse(localStorage.getItem('sl-lock')||'null');return x&&x.h&&x.s?x:null}catch(e){return null}};
+const lkPut=x=>{try{x?localStorage.setItem('sl-lock',JSON.stringify(x)):(localStorage.removeItem('sl-lock'),localStorage.removeItem('sl-lock-f'));return true}catch(e){toast('Der Speicher ist voll');return false}};
+const lkHash=async(c,s)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveBits']);return u8b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64u8(s),iterations:310000,hash:'SHA-256'},k,256)))};
+const lkFail=()=>{try{return JSON.parse(localStorage.getItem('sl-lock-f')||'null')||{n:0,u:0}}catch(e){return {n:0,u:0}}};
+const lkWait=()=>Math.max(0,Math.ceil((lkFail().u-Date.now())/1000));
+/* Nach 5 falschen Codes warten: 30 Sekunden, dann immer länger (höchstens 1 Stunde) */
+async function lkTry(c){const L=lkGet();if(!L)return true;if(lkWait())return false;const ok=await lkHash(c,L.s)===L.h,f=lkFail();try{if(ok)localStorage.removeItem('sl-lock-f');else{f.n++;if(f.n>=5)f.u=Date.now()+Math.min(3600,30*2**(f.n-5))*1000;localStorage.setItem('sl-lock-f',JSON.stringify(f))}}catch(e){}return ok}
+/* Fingerabdruck oder Gesicht: Android über das System, im Browser über die Geräte-Anmeldung (WebAuthn). Beides bleibt auf dem Gerät. */
+async function lkBioCan(){try{if(NATIVE){const P=capP('OrgLock');return !!(P&&(await P.available()).ok)}return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+async function lkBioNew(){if(NATIVE)return {bio:1};const r=n=>crypto.getRandomValues(new Uint8Array(n));lkBusy=true;try{const c=await navigator.credentials.create({publicKey:{challenge:r(32),rp:{name:'Organisierd'},user:{id:r(16),name:'App-Sperre',displayName:'Organisierd App-Sperre'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});return c?{bio:1,cid:u8b64(new Uint8Array(c.rawId))}:null}finally{setTimeout(()=>{lkBusy=false},500)}}
+async function lkBio(){const L=lkGet();if(!L||!L.bio)return false;lkBusy=true;try{if(NATIVE)return !!(await capP('OrgLock').check({title:'Organisierd entsperren'})).ok;
+const ch=crypto.getRandomValues(new Uint8Array(32)),a=await navigator.credentials.get({signal:(lkAb=new AbortController()).signal,publicKey:{challenge:ch,allowCredentials:[{type:'public-key',id:b64u8(L.cid)}],userVerification:'required',timeout:60000}});
+/* nur gültig, wenn das Gerät die Person geprüft hat (UV) und die Antwort zu dieser Anfrage gehört */const cd=JSON.parse(new TextDecoder().decode(a.response.clientDataJSON));return !!(new Uint8Array(a.response.authenticatorData)[32]&4)&&cd.type==='webauthn.get'&&cd.challenge===u8b64(ch).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return false}finally{setTimeout(()=>{lkBusy=false},500)}}
+const lkInert=v=>[app,tabs,layer,document.querySelector('.fab')].forEach(e=>{if(e)e.inert=v});
+function lkClose(){if(lkAb){lkAb.abort();lkAb=null;lkBusy=false}if(LOCK){clearInterval(LOCK.iv);LOCK.el.remove();LOCK=null}lkInert(false);navSync()}
+/* Code-Feld über der ganzen App. o: {t: Titel, s: Untertitel, on: async code => '' oder Fehlertext, bio, cancel, forgot, wait} */
+function lkPad(o){const keep=LOCK&&LOCK.el;if(LOCK)clearInterval(LOCK.iv);if(keep)keep.remove();const el=document.createElement('div');el.className='lk';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',o.t);let v='',busy=false;
+el.innerHTML=`<div class="brand" style="justify-content:center;margin:0"><span class="cross"></span>Organisierd</div><h2>${esc(o.t)}</h2>${o.s?`<p class="s" style="font-size:15px;max-width:320px">${esc(o.s)}</p>`:''}<div class="lk-d" role="status" aria-label="0 von ${LKN} Ziffern">${'<i></i>'.repeat(LKN)}</div><div class="lk-m" role="alert"></div>
+<div class="lk-k">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}${o.bio?`<button type="button" class="z" data-n="b" aria-label="Mit Fingerabdruck oder Gesicht entsperren"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 9a8 8 0 0 1 14 0M4 14c0-6 3-8 8-8s8 3 8 8M8 19c-1-2-1-4-1-6a5 5 0 0 1 10 0v3M12 12v3c0 2 .5 4 1.5 5"/></svg></button>`:'<span></span>'}<button type="button" data-n="0">0</button><button type="button" class="z" data-n="x" aria-label="Ziffer löschen">⌫</button></div>
+${o.cancel?'<button type="button" class="btn ghost" data-n="c">Abbrechen</button>':''}${o.forgot?'<button type="button" class="btn ghost" data-n="f">Code vergessen?</button>':''}`;
+document.body.append(el);const D=el.querySelector('.lk-d'),M=el.querySelector('.lk-m'),dots=()=>{[...D.children].forEach((i,k)=>i.className=k<v.length?'on':'');D.setAttribute('aria-label',v.length+' von '+LKN+' Ziffern')};
+const tick=()=>{if(!o.wait)return;const w=lkWait();el.querySelectorAll('.lk-k button').forEach(b=>{if(b.dataset.n!=='b')b.disabled=w>0});if(w)M.textContent='Zu viele Versuche. Bitte '+(w>90?Math.ceil(w/60)+' Minuten':w+' Sekunden')+' warten.';else if(/^Zu viele/.test(M.textContent))M.textContent=''};
+const key=async k=>{if(busy)return;if(k==='c'){lkClose();o.cancel();return}if(k==='f'){o.forgot();return}if(k==='b'){o.bio();return}if(o.wait&&lkWait())return;if(k==='x'){v=v.slice(0,-1);dots();return}if(v.length>=LKN)return;v+=k;M.textContent='';dots();
+if(v.length===LKN){busy=true;const c=v;const er=await o.on(c);busy=false;if(er!=null&&LOCK&&LOCK.el===el){v='';dots();M.textContent=er;tick()}}};
+el.onclick=e=>{const b=e.target.closest('[data-n]');if(b)key(b.dataset.n)};LOCK={el,key,iv:setInterval(tick,1000)};lkInert(true);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();tick();navSync();return el}
+addEventListener('keydown',e=>{if(!LOCK||LOCK.form)return;if(/^\d$/.test(e.key))LOCK.key(e.key);else if(e.key==='Backspace')LOCK.key('x');else return;e.preventDefault()});
+/* Sperrbildschirm */
+function lkShow(auto){const L=lkGet();if(!L)return;const bio=async()=>{if(await lkBio()){try{localStorage.removeItem('sl-lock-f')}catch(e){}lkClose()}};
+lkPad({t:'App gesperrt',s:'Gib deinen Code ein',wait:1,bio:L.bio?bio:null,forgot:lkForgot,on:async c=>{if(await lkTry(c)){lkClose();return null}return lkWait()?'':'Falscher Code'}});if(auto&&L.bio&&document.visibilityState==='visible')bio()}
+/* Code vergessen: mit dem Konto-Passwort, sonst nur mit Löschen der Daten */
+function lkForgot(){let mail='';try{mail=((JSON.parse(localStorage.getItem(SB_TOK)||'null')||{}).user||{}).email||''}catch(e){}if(USER&&USER.email)mail=USER.email;const L=LOCK,el=L.el;L.form=1;
+el.innerHTML=`<h2>Code vergessen?</h2>${mail?`<p class="s" style="font-size:15px;max-width:340px">Gib das Passwort deines Kontos ein (${esc(mail)}). Dafür braucht es Internet. Die Sperre wird dann ausgeschaltet.</p><div class="card" style="width:100%;max-width:340px;margin-top:12px;text-align:left"><div class="field"><label for="lk_pw">Passwort</label><input id="lk_pw" type="password" autocomplete="current-password"></div></div><button class="btn" style="width:100%;max-width:340px;margin-top:10px" id="lk_ok">Entsperren</button>`:`<p class="s" style="font-size:15px;max-width:340px">${lkGet().bio?'Du kannst auch mit Fingerabdruck, Gesicht oder der Gerätesperre öffnen. ':''}Ohne Code und ohne Konto lassen sich die Daten nicht öffnen. Du kannst neu beginnen und danach deine letzte Sicherung einspielen.</p>`}<div class="lk-m" role="alert" style="margin-top:8px"></div>
+<button class="btn ghost" id="lk_del" style="color:light-dark(#c62828,#ff8a80)">Alle Daten löschen und neu beginnen</button><button class="btn ghost" id="lk_back">Zurück</button>`;
+const q=x=>el.querySelector(x),M=q('.lk-m');q('#lk_back').onclick=()=>lkShow();
+if(q('#lk_ok'))q('#lk_ok').onclick=async()=>{const b=q('#lk_ok');b.disabled=true;M.textContent='';try{await sbInit();if(!window.supabase)throw 0;/* eigene Verbindung, damit die bestehende Anmeldung unverändert bleibt */const c=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'sl-check'}}),{error}=await c.auth.signInWithPassword({email:mail,password:q('#lk_pw').value});if(error){M.textContent=/invalid/i.test(error.message)?'Das Passwort stimmt nicht':navigator.onLine?'Das hat nicht geklappt. Bitte später nochmals.':'Dafür braucht es Internet';b.disabled=false;return}
+c.auth.signOut({scope:'local'}).catch(()=>{});lkPut(null);lkClose();if(S&&S.onb)render();toast('Entsperrt. Die App-Sperre ist jetzt aus.')}catch(e){M.textContent='Dafür braucht es Internet';b.disabled=false}};
+q('#lk_del').onclick=()=>{const b=q('#lk_del');if(!b.dataset.sure){b.dataset.sure=1;b.className='btn';b.style.color='';b.textContent='Wirklich alles endgültig löschen';M.textContent='Alle Rechnungen, Dokumente und Einstellungen auf diesem Gerät gehen verloren.';return}b.disabled=true;b.textContent='Wird gelöscht …';wipeDevice().then(()=>{lkClose();close();render();toast('Alle Daten gelöscht')})}}
+const lkWeak=c=>/^(\d)\1+$/.test(c)||'01234567890'.includes(c)||'09876543210'.includes(c);
+function lkSet(){const L0=lkGet(),first=!L0;lkPad({t:first?'Code wählen':'Neuer Code',s:'6 Ziffern, die du dir gut merken kannst',cancel:()=>{},on:async c=>{if(lkWeak(c))return 'Dieser Code ist zu einfach';
+lkPad({t:'Code wiederholen',s:'Gib den Code nochmals ein',cancel:()=>{},on:async d=>{if(d!==c){setTimeout(()=>{if(LOCK)lkSet()},900);return 'Die Codes sind verschieden'}
+const s=u8b64(crypto.getRandomValues(new Uint8Array(16)));if(!lkPut({after:1,...(L0||{}),s,h:await lkHash(c,s)})){lkClose();return null}lkClose();render();if(first&&await lkBioCan())lkBioAsk();else toast(first?'App-Sperre eingeschaltet':'Code geändert');return null}});return null}})}
+function lkBioAsk(){sheet(`<h2>App-Sperre ist an</h2><p style="margin:10px 0 18px">Willst du auch mit Fingerabdruck oder Gesicht entsperren? Das prüft dein Gerät selbst. Die App sieht deinen Fingerabdruck und dein Gesicht nie.</p><button class="btn w" id="lb_y">Ja, einschalten</button><button class="btn ghost w" style="margin-top:10px" id="lb_n">Nur mit Code</button>`);
+layer.querySelector('#lb_n').onclick=()=>{close();toast('App-Sperre eingeschaltet')};layer.querySelector('#lb_y').onclick=()=>lkBioOn()}
+async function lkBioOn(){let r=null;try{r=await lkBioNew();if(r&&NATIVE&&!(await capP('OrgLock').check({title:'Fingerabdruck oder Gesicht einschalten'})).ok)r=null}catch(e){}const L=lkGet();if(r&&L)lkPut({...L,...r});close();render();toast(r?'Eingeschaltet':'Nicht eingeschaltet. Der Code funktioniert weiterhin.')}
+/* Vor Änderungen immer den Code verlangen */
+const lkAsk=fn=>lkPad({t:'Code eingeben',s:'Zur Sicherheit zuerst dein bisheriger Code',wait:1,cancel:()=>{},on:async c=>{if(await lkTry(c)){lkClose();fn();return null}return lkWait()?'':'Falscher Code'}});
+async function lockSection(){const el=document.getElementById('s-lock');if(!el)return;const L=lkGet(),can=await lkBioCan();if(!el.isConnected)return;
+el.innerHTML=`<h2>App-Sperre</h2><div class="card list">${L?`<div class="row"><span class="grow"><span class="t">Sperre mit Code</span><br><span class="s">Beim Öffnen fragt die App nach deinem Code</span></span><span class="pill g">an</span></div>
+<label class="row" for="lk_after"><span class="grow t">Sperren, wenn die App weg war</span><select class="sel" id="lk_after" style="width:auto;min-height:44px">${[[0,'sofort'],[1,'nach 1 Minute'],[5,'nach 5 Minuten'],[15,'nach 15 Minuten']].map(([k,l])=>`<option value="${k}" ${(L.after??1)===k?'selected':''}>${l}</option>`).join('')}</select></label>
+${can||L.bio?`<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Fingerabdruck oder Gesicht</span><br><span class="s">Schneller entsperren, der Code geht immer auch</span></span><input type="checkbox" id="lk_bio" ${L.bio?'checked':''} style="width:24px;height:24px;accent-color:var(--red)"></label>`:''}
+<button class="row" id="lk_chg"><span class="grow t">Code ändern</span><span class="chev">›</span></button><button class="row" id="lk_off"><span class="grow t">App-Sperre ausschalten</span><span class="chev">›</span></button>`:`<button class="row" id="lk_on"><span class="grow"><span class="t">App-Sperre einschalten</span><br><span class="s">Mit einem Code${can?', auf Wunsch mit Fingerabdruck oder Gesicht':''}. Niemand sieht deine Daten, wenn dein Handy offen herumliegt.</span></span><span class="chev">›</span></button>`}</div>${L?'<p class="note" style="padding:8px 4px 0">Vergiss den Code nicht und mach regelmässig eine Sicherung. Schalte zusätzlich die Bildschirmsperre deines Handys ein, sie schützt die gespeicherten Daten.</p>':''}`;
+const q=x=>el.querySelector(x);if(!L){q('#lk_on').onclick=lkSet;return}q('#lk_after').onchange=e=>{const v=+e.target.value;lkPut({...lkGet(),after:v});toast('Gespeichert')};q('#lk_chg').onclick=()=>lkAsk(lkSet);q('#lk_off').onclick=()=>lkAsk(()=>{lkPut(null);render();toast('App-Sperre ausgeschaltet')});
+const b=q('#lk_bio');if(b)b.onchange=()=>{if(b.checked){b.checked=false;lkAsk(lkBioOn)}else{const x=lkGet();delete x.bio;delete x.cid;lkPut(x);toast('Ausgeschaltet')}}}
+/* App im Hintergrund: Inhalt abdecken (auch in der Übersicht der offenen Apps), beim Zurückkommen je nach Einstellung sperren */
+document.addEventListener('visibilitychange',()=>{const L=lkGet();if(!L||lkBusy)return;let c=document.getElementById('lkcov');
+if(document.visibilityState==='hidden'){if(!lkHid)lkHid=Date.now();if(!LOCK&&!c){c=document.createElement('div');c.id='lkcov';c.className='lk';c.innerHTML='<div class="brand"><span class="cross"></span>Organisierd</div>';document.body.append(c)}return}
+const away=lkHid?Date.now()-lkHid:0;lkHid=0;if(!LOCK&&away>=(L.after??1)*6e4)lkShow(true);if(c)c.remove()});
+addEventListener('storage',e=>{if(e.key==='sl-lock'&&!lkGet()&&LOCK&&!LOCK.set)lkClose()});
 
 /* ---------- Rahmen ---------- */
 // Tastatur: Feld immer sichtbar halten
@@ -3168,7 +3404,7 @@ layer.querySelector('#no').onclick=close;layer.querySelector('#yes').onclick=()=
 function backAct(){
 if(KP)return ()=>kpHide(true);
 if(CTP)return ()=>ctpClose([]);
-if(PK)return pkClose;
+if(LOCK)return null;if(PK)return pkClose;
 if(VW)return ()=>vwClose();
 if(layer.firstChild)return close;
 if(!S||!S.onb||(!USER&&authMode()!=='guest'))return null;
@@ -3294,10 +3530,12 @@ document.documentElement.classList.toggle('neu',uiNeu());/* Einstieg ohne Konto-
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
 if(!S.onb){uiNeu()?onbNeu():onboarding();return}
 if(uiNeu()&&!S.sugInit)sugInitOld();
+if(scOf!==S)scanBack();scanKeep();
 tabs.hidden=false;
 if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;BMORE=false;BANK=null;scanDirect=!!SC}
 tabs.innerHTML=uiNeu()?TABS_NEU.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='plus'?'scan':''}" ${(S.tab==='frist'?'home':S.tab)===k?'aria-current="page"':''} ${k==='plus'?'aria-label="Etwas hinzufügen"':''}><span>${i}</span><span>${l}</span></button>`).join(''):TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''} ${k==='scan'?'aria-label="Scannen. Gedrückt halten für Spracheingabe"':''}><span>${i}${k==='scan'?'<i class="scan-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>':''}</span><span>${l}</span></button>`).join('');
 (uiNeu()&&S.tab==='home'?heute:{home,bills,scan,frist,profil,budget}[S.tab]||home)();
+if(S.tab==='home'&&(SC&&SC.done&&(SC.thumb||SC.fileKey)||MB&&MB.items.length)){const tp=app.querySelector('.top');if(tp)tp.insertAdjacentHTML('afterend',scanCard())}
 if(uiNeu()&&S.tab==='frist'){const tp=app.querySelector('.top');if(tp){tp.insertAdjacentHTML('afterend',heuteSeg(true));heuteSegWire()}}
 if(!uiNeu()&&!S.name&&!render.na&&!layer.innerHTML){render.na=1;setTimeout(()=>{if(!layer.innerHTML&&!S.name&&S.onb)nameSheet(1)},900)}
 fabUpdate();vtipUpdate();
@@ -3357,7 +3595,7 @@ const py=e.target.closest('[data-pay]');if(py){const bb=S.bills.find(x=>x.id===p
 const b=e.target.closest('[data-bill]');if(b)openBill(b.dataset.bill);
 const dc=e.target.closest('[data-doc]');if(dc)openDoc(dc.dataset.doc);
 });
-render();
+lkShow(true);render();
 dbxHandleRedirect();bootAuth();setTimeout(()=>{try{if(S&&S.onb)dbxAuto()}catch(e){}},8000);
 if(!NATIVE&&'serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Updates: beim Zurückkehren in die App nach neuer Version fragen und neu laden, sobald sie da ist (nicht mitten in einer Eingabe) */

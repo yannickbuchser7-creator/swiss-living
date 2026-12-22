@@ -49,6 +49,7 @@ Bei jeder Änderung baut GitHub automatisch eine Test-Datei: Im Repo auf **Actio
 - **Sicherung, Kalenderdatei, CSV**: öffnen das Teilen-Menü (z. B. «In Dateien speichern», Drive, Mail).
 - Daten der App und der Web-App sind getrennt. Zum Übertragen: im Web eine Sicherung machen und in der App importieren.
 - Android-Sicherung zu Google ist ausgeschaltet (Daten bleiben auf dem Handy).
+- **App-Sperre** (Einstellungen): eigener Code mit 6 Ziffern, wahlweise mit Fingerabdruck oder Gesicht (eigenes Plugin `OrgLockPlugin`, AndroidX Biometric). Es ist eine Bildschirmsperre, die Daten werden dadurch nicht verschlüsselt.
 - Noch offen: Dropbox-Anmeldung in der App, Play-Store-Version (Signatur, Datenschutz-Angaben).
 
 ## Für Claude / Entwickler
