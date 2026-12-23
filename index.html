@@ -318,6 +318,7 @@ input,select,textarea{scroll-margin-bottom:90px}
 <nav class="tabs" id="tabs" hidden></nav>
 <div id="layer"></div>
 <script src="schweiz.js"></script>
+<script src="miete.js"></script>
 <script src="briefe-vorlagen.js"></script>
 <script src="briefe-pdf.js"></script>
 <script src="briefe.js"></script>
@@ -339,7 +340,7 @@ if(NATIVE){
 }
 {
 const KEY='swissliving-proto-v1';
-let BRF=null;/* Briefe und E-Mails (briefe.js), wird weiter unten gestartet */
+let MIE=null;/* Miet-Check (miete.js) */let BRF=null;/* Briefe und E-Mails (briefe.js), wird weiter unten gestartet */
 const MS=864e5;
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const possName=n=>{n=String(n).trim();return /[sßxz]$/i.test(n)?n+'’':n+'s'};
@@ -584,13 +585,14 @@ L('custom',c=>idOk(c.id)&&typeof c.t==='string'&&day(c.d)&&(!c.until||day(c.unti
 L('tx',e=>idOk(e.id)&&num(e.amt)&&day(e.date)&&str(e,'kind','cat','note'));
 L('goals',g=>idOk(g.id)&&typeof g.name==='string'&&num(g.target)&&(!g.until||day(g.until)));L('people',p=>idOk(p.id)&&typeof p.name==='string'&&str(p,'tel','mail','adr'));L('members',m=>idOk(m.id)&&typeof m.name==='string'&&!!m.name);
 L('vtr',v=>idOk(v.id)&&typeof v.who==='string'&&!!v.who&&(!v.ende||day(v.ende))&&str(v,'art','nr','tel','kf','zus','str','plz','ort','mail','msrc','murl','anr','kon','form','dienst','vart','bez','objekt','tm')&&(!v.murl||/^https:\/\//.test(v.murl)));
-L('letters',l=>idOk(l.id)&&typeof l.tpl==='string'&&['entwurf','offen','gesendet','antwort'].includes(l.st)&&obj(l.to)&&str(l.to,'name','zus','str','plz','ort','mail','msrc','murl','anr','kon')&&(!l.to.murl||/^https:\/\//.test(l.to.murl))&&obj(l.f)&&obj(l.src)&&str(l,'ton','lang','txt','esubj','ssubj','via','ans','tryT','pid','fid','qk','bid','vid')&&['sent','rem','due','tdue','sby'].every(k=>!l[k]||day(l[k]))&&['mit','rec','hist'].every(k=>l[k]==null||Array.isArray(l[k])&&l[k].every(obj)));
+L('letters',l=>idOk(l.id)&&typeof l.tpl==='string'&&['entwurf','offen','gesendet','antwort'].includes(l.st)&&obj(l.to)&&str(l.to,'name','zus','str','plz','ort','mail','msrc','murl','anr','kon')&&(!l.to.murl||/^https:\/\//.test(l.to.murl))&&obj(l.f)&&obj(l.src)&&str(l,'ton','lang','txt','esubj','ssubj','via','ans','tryT','pid','fid','qk','bid','vid')&&['sent','rem','due','tdue','sby','sfr'].every(k=>!l[k]||day(l[k]))&&['mit','rec','hist'].every(k=>l[k]==null||Array.isArray(l[k])&&l[k].every(obj)));
 if(x.me!=null&&!(obj(x.me)&&str(x.me,'vor','nach','str','plz','ort','mail','tel')&&(!x.me.sig||/^data:image\/(jpeg|png);base64,[\w+\/=]+$/.test(x.me.sig))&&(x.me.mit==null||Array.isArray(x.me.mit)&&x.me.mit.every(p=>obj(p)&&idOk(p.id)&&typeof p.n==='string')))){delete x.me;n++}
 L('folders',f=>typeof f.name==='string'&&col(f.color)&&str(f,'icon'));
 for(const k of ['ctypes','ccats','places'])if(x[k]!=null&&!(Array.isArray(x[k])&&x[k].every(e=>typeof e==='string'))){delete x[k];n++}
 for(const k of ['done','draft','fov','fhide','fnote','fdel','budget','byear','vfix','docs','sugOk','bankRules','bhide','bhideC','push','brem'])if(x[k]!=null&&typeof x[k]!=='object'){delete x[k];n++}
 if(Array.isArray(x.done))delete x.done;if(x.theme!=null&&!(obj(x.theme)&&(!x.theme.head||col(x.theme.head))&&(!x.theme.acc||col(x.theme.acc)))){delete x.theme;n++}
 if(x.members&&!x.members.length)delete x.members;if(x.onb!=null&&!(obj(x.onb)&&KANTONE.includes(x.onb.kanton))){x.onb=null;n++}
+if(x.miete!=null&&!(obj(x.miete)&&num(x.miete.netto)&&day(x.miete.dat)&&num(x.miete.satz))){delete x.miete;n++}
 if(x.scan0!=null&&!obj(x.scan0))delete x.scan0;for(const k in base)if(x[k]==null)x[k]=base[k];
 stFix.n=n;return x}
 /* Stand, der zuletzt gelesen oder geschrieben wurde. Weicht der Speicher davon ab, hat ein anderes Fenster gespeichert: dann beide Stände zusammenführen statt überschreiben. */
@@ -3202,10 +3204,10 @@ if(c.m){if(o.wohnen==='Miete')W.REF.filter(d=>bis(d,14)&&!hat('fref')).forEach(d
 const wk=lastWorkday(y,11),bag=[{l:SRC_BAG.l,u:SRC_BAG.u}],wt=parse(wk).getDate()+'. November';
 if(ref.slice(5,7)==='10'&&!hat('fkkn'))L.push({k:'m',d:y+'-10-31',ic:IC.Krankenkasse,t:'Neue Krankenkassenprämie',s:'Die Kasse teilt sie dir bis 31. Oktober mit.',n:'Die Krankenkasse muss dir die neue Prämie bis spätestens 31. Oktober mitteilen. Danach kannst du vergleichen und entscheiden.',src:bag});
 if(ref.slice(5,7)==='11'&&ref<=wk&&!hat('fkkk'))L.push({k:'m',d:wk,ic:IC.Krankenkasse,t:'Krankenkasse wechseln',s:'Die Kündigung muss bis '+wt+' dort sein.',n:'Willst du die Grundversicherung per 1. Januar wechseln, muss die Kündigung am '+wt+' beim Versicherer eingetroffen sein. Schick sie früh genug und eingeschrieben.',src:bag})}
-return L.sort((a,b)=>a.d<b.d?-1:1)}
+L.sort((a,b)=>a.d<b.d?-1:1);const mh=MIE&&MIE.hinweis();if(mh)L[mh.oben?'unshift':'push']({k:'mc',ic:IC.Wohnen,t:mh.t,s:mh.s});return L}
 const IC_SHOP=P+'<path d="M4 9l1.5-5h13L20 9M5 9v11h14V9M4 9h16M10 20v-6h4v6"/></svg>',IC_VOTE=P+'<path d="M4 12v8h16v-8M8 12V4h8v8M2 12h20M10.5 8l1 1 2-2"/></svg>';
 let GZ=[];const gzHtml=have=>{GZ=gutZuWissen(undefined,have);return GZ.length?`<div class="sec"><h2>Gut zu wissen</h2><div class="card list">${GZ.map((x,i)=>`<button class="row" type="button" data-gz="${i}"><span class="ic">${x.ic}</span><span class="grow"><span class="t">${esc(x.t)}</span><br><span class="s">${esc(x.s)}</span></span><span class="chev">›</span></button>`).join('')}</div></div>`:''};
-const gzWire=()=>app.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{const x=GZ[+b.dataset.gz];sheet(`<h2>${esc(x.t)}</h2><p style="margin:8px 0 14px">${esc(x.n)}</p>${x.src.map(q=>`<p class="s" style="margin:6px 0"><a href="${q.u}" target="_blank" rel="noopener" style="color:var(--headt)">Quelle: ${esc(q.l)}</a></p>`).join('')}<p class="s" style="margin:12px 0">Allgemeiner Hinweis ohne Gewähr.</p><button class="btn ghost w" type="button" id="gz_x">Schliessen</button>`);layer.querySelector('#gz_x').onclick=close});
+const gzWire=()=>app.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{const x=GZ[+b.dataset.gz];if(x.k==='mc'){MIE.open();return}sheet(`<h2>${esc(x.t)}</h2><p style="margin:8px 0 14px">${esc(x.n)}</p>${x.src.map(q=>`<p class="s" style="margin:6px 0"><a href="${q.u}" target="_blank" rel="noopener" style="color:var(--headt)">Quelle: ${esc(q.l)}</a></p>`).join('')}<p class="s" style="margin:12px 0">Allgemeiner Hinweis ohne Gewähr.</p><button class="btn ghost w" type="button" id="gz_x">Schliessen</button>`);layer.querySelector('#gz_x').onclick=close});
 /* Tägliche Mitteilungen im Voraus: [{at,title,body,go,day,ser}]. Beträge und Rechnungssteller stehen nicht drin, weil man sie auf dem gesperrten Handy sieht. Die Vorläufe der einzelnen Einträge gelten weiter, «Keine» heisst keine Mitteilung. */
 function dayPlan(){const c=dayCfg(),T0=iso(today()),M={},[hh,mm]=c.t.split(':').map(Number),abend=hh>=17;
 const put=(D,p,x,ser)=>{if(D<T0)return;const m=M[D]=M[D]||{L:[],ser:true};if(!ser)m.ser=false;if(!m.L.some(y=>y.x===x))m.L.push({p,x})};
@@ -3219,8 +3221,9 @@ put(dPlus(f.d,-n),n===0?1:n===1?3:5,(n===0?'Heute':n===1?'Morgen':n===7?'In eine
 /* Schweizer Hinweise nur an wenigen Tagen, sonst wird es zu viel */
 if(S.onb&&window.Schweiz){const W=window.Schweiz,y=today().getFullYear(),have=fristen(S.onb),hat=id=>have.some(f=>String(f.id).startsWith(id));
 if(c.h){const F=[...W.feiertage(S.onb.kanton,y),...W.feiertage(S.onb.kanton,y+1)],zu=new Set(F.map(x=>x.d));F.forEach(x=>{if(parse(x.d).getDay()===0)return;/* am letzten offenen Tag davor, damit man noch einkaufen kann */let D=dPlus(x.d,-1);while(zu.has(D)||parse(D).getDay()===0)D=dPlus(D,-1);put(D,8,dWhen(x.d,D)+' ist '+x.t+(x.voll?', viele Läden sind zu.':', nicht überall frei.'))})}
+/* Wer den Miet-Check gemacht hat, bekommt einen Tag nach jeder Bekanntgabe Bescheid */if(S.miete)W.REF.forEach(d=>put(dPlus(d,1),9,'Neuer Referenzzinssatz: Schau in der App, ob deine Miete sinken kann.'));
 if(c.v)W.ABST.filter(x=>!hat(x.fid)).forEach(x=>put(dPlus(x.d,-10),9,'In 10 Tagen: '+x.t+'. Jetzt brieflich abstimmen.'));
-if(c.m){if(S.onb.wohnen==='Miete'&&!hat('fref'))W.REF.forEach(d=>put(d,9,'Heute kommt der neue Referenzzinssatz für Mieten.'));
+if(c.m){if(S.onb.wohnen==='Miete'&&!hat('fref'))W.REF.forEach(d=>S.miete||put(d,9,'Heute kommt der neue Referenzzinssatz für Mieten.'));
 [y,y+1].forEach(j=>{if(!hat('fkkn'))put(j+'-10-01',9,'Bis Ende Oktober kommt deine neue Krankenkassenprämie.');if(!hat('fkkk')){const w=lastWorkday(j,11);put(dPlus(w,-14),9,'Krankenkasse wechseln: Die Kündigung muss bis '+parse(w).getDate()+'. November dort sein.')}})}}
 return Object.keys(M).map(D=>{const x=parse(D),L=M[D].L.sort((a,b)=>a.p-b.p).map(y=>y.x);x.setHours(hh,mm,0,0);return {at:x.getTime(),title:dayHi(hh),body:(L.length>5?[...L.slice(0,4),'und '+(L.length-4)+' weitere']:L).join('\n'),go:'h',day:D,ser:M[D].ser}})}
 function pushPlan(max=280){let P=[];const DC=dayCfg(),oneB=!(DC.on&&DC.b),oneF=!(DC.on&&DC.f),DP=DC.on?dayPlan():[];const now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
@@ -3522,7 +3525,7 @@ if(SC.kind==='doc'&&!SC.auto)return()=>{SC.kind=null;render();window.scrollTo(0,
 return askDiscard}
 if(MB){if(!MB.items.length)return()=>{MB=null;render();window.scrollTo(0,0)};return()=>{const b=document.getElementById('mb_x');if(b)b.click()}}
 return()=>backTo()}
-if(t==='profil')return()=>backTo();if(t==='brief'&&BRF)return BRF.back();
+if(t==='profil')return()=>backTo();if(t==='brief'&&BRF)return BRF.back();if(t==='miete'&&MIE)return MIE.back();
 if(t==='bills'&&S.bf==='docs'&&S.folder)return()=>{S.folder=null;save();render();window.scrollTo(0,0)};
 if(t==='bills'&&S.bf==='steuer')return()=>{S.bf='docs';save();render();window.scrollTo(0,0)};
 if(t==='budget'&&BANK)return()=>{BANK=null;render();window.scrollTo(0,0)};
@@ -3550,7 +3553,7 @@ if(NATIVE){const LN=capP('LocalNotifications');if(LN&&LN.addListener)LN.addListe
 const uiNeu=()=>{try{return localStorage.getItem('sl-ui')!=='alt'}catch(e){return true}};
 (()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){localStorage.setItem('sl-ui',q.has('neu')?'neu':'alt');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
 let SUGRAW=false;
-const autoF=f=>!f.own&&!f.life&&!f.goal&&!/^(fd_|fx_|br_|bs_)/.test(f.id);
+const autoF=f=>!f.own&&!f.life&&!f.goal&&!/^(fd_|fx_|br_|bs_|bz_)/.test(f.id);
 const sugKey=f=>f.k||f.id;
 const sugPend=f=>uiNeu()&&S&&S.sugInit&&autoF(f)&&!(S.sugOk||{})[sugKey(f)];
 function sugList(){if(!S.onb)return [];SUGRAW=true;let L=[];try{L=fristen(S.onb)}finally{SUGRAW=false}const by={},out=[];L.forEach(f=>{if(!autoF(f)||(S.sugOk||{})[sugKey(f)])return;const g=by[f.t];if(g){if(!g.keys.includes(sugKey(f)))g.keys.push(sugKey(f));g.n2=(g.n2||1)+1;return}by[f.t]={...f,keys:[sugKey(f)]};out.push(by[f.t])});return out}
@@ -3641,7 +3644,8 @@ app.querySelector('#ra_scan').onclick=()=>{S.ready=0;SC=null;S.tab='scan';save()
 app.querySelector('#ra_x').onclick=()=>{S.ready=0;S.tab='home';save();render();window.scrollTo(0,0)}}
 /* Plus: etwas reintun */
 const IC_MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-if(window.Briefe&&window.BriefVorlagen&&window.BriefPdf)BRF=window.Briefe({S:()=>S,save,render:()=>render(),sheet,close,toast,esc,layer,app,IC,IC_MIC,TBACK,fmtD,rel,days,iso,parse,today,plus,lastWorkday,MONL,chf,money,moneyErr,NATIVE,capP,natTmp,dl,idbPut,idbGet,showFile,fileToCanvases,ocrText,region,smallJpeg,analyze,folders,backTo,openDoc,plzLoad,plz:z=>PLZ&&PLZ[z],voice:cb=>voiceSheet(true,false,cb),scan:()=>{SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}});
+if(window.Briefe&&window.BriefVorlagen&&window.BriefPdf)BRF=window.Briefe({S:()=>S,save,render:()=>render(),sheet,close,toast,esc,layer,app,IC,IC_MIC,TBACK,fmtD,rel,days,iso,parse,today,plus,lastWorkday,MONL,chf,money,moneyErr,NATIVE,capP,natTmp,dl,idbPut,idbGet,showFile,fileToCanvases,ocrText,region,smallJpeg,analyze,folders,backTo,openDoc,plzLoad,plz:z=>PLZ&&PLZ[z],voice:cb=>voiceSheet(true,false,cb),scan:()=>{SC=null;S.tab='scan';save();render();window.scrollTo(0,0)},...(window.Miete?{miete:()=>MIE.open(),mieteZeile:()=>MIE.zeileBriefe()}:{})});
+if(window.Miete&&BRF)MIE=window.Miete({S:()=>S,save,render:()=>render(),app,close,toast,esc,IC,TBACK,fmtD,chf,money,moneyErr,backTo,brief:()=>BRF.mieteBrief(),briefOpen:id=>BRF.openL(id),briefNeu:x=>BRF.start('miete',{miete:x})});
 function plusSheet(){vtipHide();addMenu('Was hast du?',[
 ['Sprechen',IC_MIC,'z. B. «Morgen um 10 Zahnarzt»',()=>{close();voiceSheet(true)},1],
 ['Fotografieren',IC.scan,'Rechnung, Brief, Police',()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}],
@@ -3697,8 +3701,8 @@ if(uiNeu()&&!S.sugInit)sugInitOld();
 if(scOf!==S)scanBack();scanKeep();
 tabs.hidden=false;
 if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;BMORE=false;BANK=null;scanDirect=!!SC}
-tabs.innerHTML=uiNeu()?TABS_NEU.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='plus'?'scan':''}" ${(S.tab==='frist'?'home':S.tab==='brief'?'bills':S.tab)===k?'aria-current="page"':''} ${k==='plus'?'aria-label="Etwas hinzufügen"':''}><span>${i}</span><span>${l}</span></button>`).join(''):TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${(S.tab==='brief'?'bills':S.tab)===k?'aria-current="page"':''} ${k==='scan'?'aria-label="Scannen. Gedrückt halten für Spracheingabe"':''}><span>${i}${k==='scan'?'<i class="scan-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>':''}</span><span>${l}</span></button>`).join('');
-(uiNeu()&&S.tab==='home'?heute:{home,bills,scan,frist,profil,budget,...(BRF?{brief:BRF.view}:{})}[S.tab]||home)();
+tabs.innerHTML=uiNeu()?TABS_NEU.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='plus'?'scan':''}" ${(S.tab==='frist'?'home':['brief','miete'].includes(S.tab)?'bills':S.tab)===k?'aria-current="page"':''} ${k==='plus'?'aria-label="Etwas hinzufügen"':''}><span>${i}</span><span>${l}</span></button>`).join(''):TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${(['brief','miete'].includes(S.tab)?'bills':S.tab)===k?'aria-current="page"':''} ${k==='scan'?'aria-label="Scannen. Gedrückt halten für Spracheingabe"':''}><span>${i}${k==='scan'?'<i class="scan-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>':''}</span><span>${l}</span></button>`).join('');
+(uiNeu()&&S.tab==='home'?heute:{home,bills,scan,frist,profil,budget,...(BRF?{brief:BRF.view}:{}),...(MIE?{miete:MIE.view}:{})}[S.tab]||home)();
 if(S.tab==='home'&&(SC&&SC.done&&(SC.thumb||SC.fileKey)||MB&&MB.items.length)){const tp=app.querySelector('.top');if(tp)tp.insertAdjacentHTML('afterend',scanCard())}
 if(uiNeu()&&S.tab==='frist'){const tp=app.querySelector('.top');if(tp){tp.insertAdjacentHTML('afterend',heuteSeg(true));heuteSegWire()}}
 if(!uiNeu()&&!S.name&&!render.na&&!layer.innerHTML){render.na=1;setTimeout(()=>{if(!layer.innerHTML&&!S.name&&S.onb)nameSheet(1)},900)}

@@ -16,6 +16,7 @@ handy:{l:'moneyland, Handy-Abo kündigen',u:'https://www.moneyland.ch/de/handy-a
 abo:{l:'Mobiliar, Abo kündigen',u:'https://www.mobiliar.ch/ratgeber/abo-kuendigen'},
 srf:{l:'SRF Espresso, «schriftlich» in Verträgen',u:'https://www.srf.ch/sendungen/kassensturz-espresso/espresso/e-mail-oder-brief-schriftlich-kuendigen-was-bedeutet-das-in-vertraegen'},
 umzug:{l:'ch.ch, An- und Abmelden',u:'https://www.ch.ch/de/wohnen/umzug/ab-und-anmelden-bei-der-wohngemeinde/'},
+senk:{l:'Gerichte Zürich, Mietzinssenkung (OR 270a)',u:'https://www.gerichte-zh.ch/de/themen/miete/mietzinsgestaltung/mietzinssenkung'},
 mangel:{l:'Gerichte Zürich, Mängel und Hinterlegung',u:'https://www.gerichte-zh.ch/de/themen/miete/rechte-und-pflichten/maengel-der-mietsache/hinterlegung'},
 zeugnis:{l:'SECO, Arbeitszeugnis',u:'https://www.seco.admin.ch/de/faq-arbeitszeugnis'},
 helsana:{l:'helsana.ch, Versicherung kündigen',u:'https://www.helsana.ch/content/helsana/de/private/services/versicherung/kuendigen.html'}};
@@ -170,6 +171,23 @@ ${NAECHST}
 @b Mit einer automatischen Verlängerung [bin ich|sind wir] nicht einverstanden.
 
 ${BEST}`}},
+{id:'miete',nr:11,g:'Wohnen',art:'miete',kind:'',lab:'brief',ein:1,src:Q.senk,folder:'Wohnen',ic:'Wohnen',rem:30,multi:'miete',
+ why:'Eine tiefere Miete musst du schriftlich verlangen, also auf Papier und von Hand unterschrieben (OR 270a).',
+ kw:'miete mietzins mietzinssenkung mietreduktion mietsenkung senken senkung tiefere tiefer weniger zinssatz referenzzinssatz',
+ tip:{t:'Die Senkung gilt ab dem nächsten Kündigungstermin. Der Brief muss ankommen, bevor die Kündigungsfrist dafür beginnt. Sende ihn darum bald.',src:{l:'Mobiliar, Mietzinsreduktion',u:'https://www.mobiliar.ch/ratgeber/mietzinsreduktion-referenzzinssatz'}},
+ F:[OBJEKT,['netto','Miete pro Monat, ohne Nebenkosten','money',{req:1}],['satz','Referenzzinssatz im Vertrag','select',{req:1,o:window.MietRechnung?window.MietRechnung.SAETZE.map(x=>[String(x),window.MietRechnung.proz(x)]):[]}],
+  ['vdat','Datum des Vertrags oder der letzten Anpassung','date',{req:1}]],
+ de:{t:'Tiefere Miete verlangen',s:'Mietzinssenkung: {objekt}',b:`Hiermit [verlange ich|verlangen wir] gestützt auf Art. 270a OR, den Mietzins für die oben genannte Wohnung auf den nächstmöglichen Kündigungstermin zu senken.
+
+Der heutige Nettomietzins von {nettot} beruht auf einem Referenzzinssatz von {satzt}. Dieser liegt jetzt bei {jetzt}. Daraus ergibt sich:
+
+{mrechn}
+
+@nf Bitte bestätigen Sie [mir|uns] die Senkung innert 30 Tagen schriftlich. Falls Sie nicht einverstanden sind, teilen Sie [mir|uns] bitte die Gründe und Ihre Berechnung mit.
+
+@b Bitte bestätigen Sie [mir|uns] die Senkung innert 30 Tagen schriftlich. Lehnen Sie ab oder antworten Sie nicht, [werde ich|werden wir] an die Schlichtungsbehörde gelangen.
+
+@f Vielen Dank für Ihre Prüfung.`}},
 {id:'mangel',nr:9,g:'Wohnen',art:'miete',kind:'',lab:'mail',src:Q.mangel,folder:'Wohnen',ic:'Wohnen',rem:7,multi:'miete',
  why:'Melden kannst du einen Mangel per E-Mail. Willst du eine Frist setzen und die Miete hinterlegen, braucht es einen Brief.',
  kw:'mangel schaden defekt kaputt heizung schimmel wasser reparatur vermieter wohnung',
