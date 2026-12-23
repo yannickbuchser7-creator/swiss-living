@@ -722,7 +722,7 @@ app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><
 <label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Ablage durchsuchen"></label>
 <div class="sec" style="padding-top:12px">${body}</div>
 ${f==='steuer'?'<p class="note">Ob ein Abzug möglich ist, hängt von Kanton und Situation ab.</p>':''}`;
-app.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{S.bf=b.dataset.bf;save();render()});
+app.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{/* «Dokumente» zeigt immer zuerst alle Ordner, nie den zuletzt offenen */if(b.dataset.bf==='docs'){S.folder=null;if(S.bf==='docs')S.q=''}S.bf=b.dataset.bf;save();render()});
 app.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tf=b.dataset.tf;save();render()});
 if(f==='docs')bindDocsView();if(f==='briefe')BRF.bindList();
 const nbS=app.querySelector('#nb_scan');if(nbS)nbS.onclick=()=>{SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};
@@ -3697,7 +3697,7 @@ tabs.addEventListener('touchcancel',()=>{clearTimeout(lpT);if(lpW){lpW.remove();
 tabs.addEventListener('mousedown',e=>{if(lpTouch)return;lpFired=false;if(e.target.closest('[data-tab="scan"]'))lpStart(e.clientX,e.clientY)});
 ['mouseup','mouseleave'].forEach(ev=>tabs.addEventListener(ev,()=>{if(!lpTouch)clearTimeout(lpT)}));
 tabs.addEventListener('contextmenu',e=>{if(!e.target.closest('[data-tab="scan"]'))return;e.preventDefault();if(lpTouch)return;lpGo()});
-tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(b.dataset.tab==='plus'){plusSheet();return}if(MB&&!MB.items.length)MB=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
+tabs.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(lpFired||Date.now()-lpSkip<500){lpFired=false;return}if(b.dataset.tab==='plus'){plusSheet();return}if(MB&&!MB.items.length)MB=null;if(b.dataset.tab==='bills')S.folder=null;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0)};
 app.addEventListener('click',e=>{
 const ui=e.target.closest('[data-ui]');if(ui){const n=ui.dataset.ui==='neu';if(n!==uiNeu())uiSet(n);return}
 const hz=e.target.closest('[data-hero]');if(hz){heroSheet(hz.dataset.hero);return}const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;save();render();window.scrollTo(0,0);return}
