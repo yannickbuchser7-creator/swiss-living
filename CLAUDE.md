@@ -29,6 +29,7 @@ Live: https://organisierd.ch/ (GitHub Pages mit eigener Domain, DNS bei Infomani
 - Wichtige Bereiche (per Suche finden): `render()`, `profil()` (Einstellungen), Fristen (`TAXF`, `FTPL`, `LIFE`), Budget (`BGROUPS`), Scan/OCR (`analyze`, `ocrText`), Sicherung (`buildBackup`, `backupImport`), Dropbox (`dbx*`), Push (`push*`), Login (`authScreen`, `afterLogin`).
 - Benutzertexte immer mit `esc()` in HTML einsetzen (Schutz vor eingeschleustem Code).
 - `briefe.js`, `briefe-vorlagen.js`, `briefe-pdf.js`: Briefe und E-Mails (Zustand `S.me`, `S.vtr`, `S.letters`, `S.brem` = eigene Tage bis zur Nachfrage). Die Vorlagen sind reine Daten, jede Regel mit Quelle. Mail-Adressen von Anbietern nie raten, nur mit Quelle eintragen. Die App sendet nie selbst: Web über `mailto:`, Android über `OrgShare.mail` mit PDF. Leere Platzhalter sperren das Senden (`missing`).
+- `schweiz.js`: Feiertage je Kanton, beschlossene Abstimmungen, Termine des Referenzzinssatzes (reine Daten mit Quelle). **Pflege:** neue Abstimmung in `ABST` eintragen, sobald der Bundesrat sie beschlossen hat, `REF` jedes Jahr beim BWO nachsehen. Genutzt von «Gut zu wissen» (`gutZuWissen`) und der täglichen Mitteilung «Dein Tag» (`dayPlan`, Einstellungen in `S.day`). Ist «Dein Tag» an, ersetzt es die einzelnen 8-Uhr-Erinnerungen, Termine mit Uhrzeit melden sich weiterhin selbst.
 - `sw.js`: Service Worker (Offline-Cache). **Bei jeder Veröffentlichung `const C='sl-vNN'` um 1 erhöhen**, sonst sehen Nutzer die alte Version. Neue Dateien in `FILES` eintragen. Bibliotheken (`lib/`, `fonts/`) liegen im eigenen Speicher `LIB='sl-lib-N'`, der Updates übersteht: **Nur wenn sich eine Datei in `lib/` oder `fonts/` ändert, `LIB` um 1 erhöhen.** Die Texterkennung (`lib/ocr/`) lädt die App nach dem Start im Hintergrund (nicht über mobile Daten), spätestens beim ersten Scannen.
 - `lib/`: lokale Bibliotheken (jsQR, pdf.js, Tesseract OCR, qrcode, supabase-js; `lib/sprache/` = Spracherkennung, `lib/vosk/` = kleine Reserve). Nichts von CDNs laden.
 - `fonts/`: Schrift lokal (keine Google-Verbindung).
@@ -41,5 +42,6 @@ Live: https://organisierd.ch/ (GitHub Pages mit eigener Domain, DNS bei Infomani
 python3 -m http.server 8765 &   # im Repo-Ordner
 node tests/smoke.mjs             # muss «OK» ausgeben
 node tests/briefe.mjs            # nur wenn Briefe betroffen sind, muss «OK» ausgeben
+node tests/tag.mjs               # nur wenn «Heute», Mitteilungen oder schweiz.js betroffen sind, muss «OK» ausgeben
 ```
 Der Test öffnet die App im Browser, klickt die Hauptseiten durch und meldet JavaScript-Fehler und CSP-Verstösse. Neue Funktionen zusätzlich von Hand oder mit eigenem Playwright-Skript prüfen. Screenshots nicht ins Repo legen.
