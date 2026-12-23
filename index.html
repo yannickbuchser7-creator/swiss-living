@@ -91,6 +91,7 @@ nav.tabs .scan:active{opacity:1}nav.tabs .scan span:first-child{transition:trans
 .rd-big{display:flex;align-items:baseline;gap:10px;margin-top:2px}.rd-big b{font-size:64px;line-height:1;letter-spacing:-2px;color:var(--head)}.rd-big span{font-size:22px;font-weight:700}
 .rd-in{animation:rdIn .45s ease-out both}@keyframes rdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.rd-in{animation:none}}
 html.neu .gear{display:none}
+.tgl{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;margin:0;border-radius:99px;background:light-dark(#8e8e93,#636368);position:relative;cursor:pointer;transition:background .15s}.tgl::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.tgl:checked{background:light-dark(#1c7533,#248a3d)}.tgl:checked::after{transform:translateX(20px)}@media(prefers-reduced-motion:reduce){.tgl,.tgl::after{transition:none}}
 .rb-f input{margin-top:6px}.rb-f input:focus-visible{outline-width:2px;outline-offset:2px;border-radius:6px}
 html.neu .hl [data-fe] .pz{display:none}
 .mm{position:relative;width:min(100%,330px,48vh);aspect-ratio:1/1.08;margin:34px auto 0}
@@ -316,6 +317,7 @@ input,select,textarea{scroll-margin-bottom:90px}
 <div id="app" aria-live="polite"><p class="empty">Wird geladen …</p></div>
 <nav class="tabs" id="tabs" hidden></nav>
 <div id="layer"></div>
+<script src="schweiz.js"></script>
 <script src="briefe-vorlagen.js"></script>
 <script src="briefe-pdf.js"></script>
 <script src="briefe.js"></script>
@@ -631,7 +633,7 @@ function toast(m,undo){if(saveBad&&Date.now()-saveBad<1500&&!/voll/.test(m)){m='
 const status=b=>{if(b.paid)return['Bezahlt','g'];const n=days(b.due);if(n<0)return[b.mahnung?'Mahnung':'Überfällig','r'];if(n<=7)return['Diese Woche','w'];return['Offen',''];};
 const billRow=b=>{const [l,c]=status(b);return `<button class="row" data-bill="${b.id}"><span class="ic">${IC[b.cat]||IC.bill}</span><span class="grow"><span class="t">${esc(b.who)}</span><br><span class="s">${b.paid?'bezahlt am '+fmtD(b.paid)+(b.via?' mit '+b.via:'')+((b.proofs||[]).length?' · Nachweis ✓':'')+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):''):'fällig '+fmtD(b.due)+' · '+rel(b.due)+(mem().length>1&&b.who2&&b.who2!=='me'?' · '+esc((mem().find(m=>m.id===b.who2)||{name:''}).name):'')}</span></span><span class="amt">${bAmt(b)}<br><span class="pill ${c}">${l}</span></span></button>`};
 const mapsUrl=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a+(/\b(schweiz|suisse|svizzera|switzerland)\b/i.test(a)?'':', Schweiz'));
-const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--headt);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?'<span class="pz"> · <span class="pill">angepasst</span></span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?'<span class="pz"> · <span class="pill g">geprüft</span></span>':''}</span>${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--headt);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span>${f.next?'':`<button class="chk" role="checkbox" aria-checked="${d}" aria-label="${f.sav?'Als gespart buchen':'Erledigt'}" data-done="${esc(f.id)}">${d?IC.check:''}</button>`}</div>`};
+const fristRow=(f,big)=>{const d=!!S.done[f.id];return `<div class="row${d?' done':''}"><span class="ic">${IC[f.cat]||IC.cal}</span><span class="grow" data-fe="${esc(f.id)}" style="cursor:pointer"><span class="t">${esc(f.t)}</span><br><span class="s">${fmtD(f.d)}${f.zt?', '+esc(f.zt)+(f.ze?'–'+esc(f.ze):'')+' Uhr':''} · ${rel(f.d)}${f.ort?' · <a href="'+mapsUrl(f.ort)+'" target="_blank" rel="noopener" style="color:var(--headt);text-decoration:underline" aria-label="'+esc(f.ort)+' in Google Maps öffnen">📍 '+esc(f.ort)+'</a>':''}${f.wer?' · 👤 '+esc(f.wer):''}${f.own?' · 🔔 '+(f.rem==null?'7 und 1 Tag vorher':f.rem<0?'aus':f.rem===0?'am Tag':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher'):''}${f.ovr?'<span class="pz"> · <span class="pill">angepasst</span></span>':''}${f.ex?' · <span class="pill">Beispiel</span>':f.ok?'<span class="pz"> · <span class="pill g">geprüft</span></span>':''}</span>${!big&&/^f(p)?3a/.test(f.id)&&days(f.d)>=0&&days(f.d)<=10?'<br><span class="s">Zahl einige Tage vorher ein, damit das Geld rechtzeitig ankommt.</span>':''}${big?`<br><span class="s">${esc(f.n)}</span>${f.src?`<br><a class="s" href="${f.src.u}" target="_blank" rel="noopener" style="color:var(--headt);text-decoration:underline">Quelle: ${esc(f.src.l)}</a>`:''}`:''}</span>${f.next?'':`<button class="chk" role="checkbox" aria-checked="${d}" aria-label="${f.sav?'Als gespart buchen':'Erledigt'}" data-done="${esc(f.id)}">${d?IC.check:''}</button>`}</div>`};
 
 /* ---------- Onboarding ---------- */
 const OQ=[
@@ -679,10 +681,11 @@ app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Or
 <div class="hero"><div data-hero="over" role="button" tabindex="0" style="cursor:pointer"><b>${over.length}</b><span>überfällig</span></div><div data-hero="week" role="button" tabindex="0" style="cursor:pointer"><b>${week.length+F.filter(f=>days(f.d)>=0&&days(f.d)<=7).length}</b><span>diese Woche</span></div><div data-hero="m30" role="button" tabindex="0" style="cursor:pointer"><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
 ${BRF?BRF.frageHtml():''}${bkCard()}<div class="sec"><h2>Offene Rechnungen</h2><div class="card list">${items.map(i=>billRow(i.b)).join('')||(S.bills.length?'<p class="empty">Alles bezahlt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
 ${nf.length?`<div class="sec"><h2>Anstehende Fristen</h2><button class="card fprev" data-go="frist">${nf.map(f=>{const d=parse(f.d),n=days(f.d);return `<span class="fp"><span class="fpd${n<0?' late':n<=7?' soon':''}"><b>${d.getDate()}</b>${MON[d.getMonth()]}</span><span class="grow fpt">${esc(f.t)}</span><span class="s">${n<0?'überfällig':n===0?'heute':'in '+n+' T.'}</span></span>`}).join('')}<span class="fpm">Alle Fristen ansehen ›</span></button></div>`:''}
+${gzHtml(F.filter(f=>days(f.d)<=90))}
 ${(()=>{const R=budCalc(iso(today()).slice(0,7));if(!R.inc&&!R.plan)return '';const neg=R.rest<0;
 return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button class="card" data-go="budget" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit"><span class="ic" style="background:var(--redsoft);color:var(--redt)">${IC.wallet}</span><span class="grow"><span class="t" style="${neg?'color:light-dark(#c62828,#ff8a80)':''}">Ende Monat übrig: ${neg?'− ':''}${chf(Math.abs(R.rest))}</span><br><span class="s">Einnahmen ${chf(R.inc)} · Kosten ${chf(R.plan+R.more)}</span></span><span class="chev">›</span></button></div>`})()}
 `;
-if(BRF)BRF.frageBind()}
+gzWire();if(BRF)BRF.frageBind()}
 
 /* Startseite: Zahlen antippen zeigt, was dahintersteckt (Diese Woche = Rechnungen und Termine/Fristen der nächsten 7 Tage) */
 function heroSheet(k){const open=S.bills.filter(b=>!b.paid),F=fristen(S.onb).filter(f=>!S.done[f.id]),by=(a,b)=>a.d<b.d?-1:1;
@@ -2492,12 +2495,22 @@ const d=q('#g_del');if(d)d.onclick=()=>{const i=S.goals.indexOf(g);S.goals.splic
 }
 
 /* ---------- Einstellungen ---------- */
+/* Einstellungen: «Dein Tag» */
+function daySet(){const c=dayCfg(),po=S.push&&S.push.on,sw=(k,l,h)=>`<label class="row" style="cursor:pointer"><span class="grow"><span class="t">${l}</span>${h?`<br><span class="s">${h}</span>`:''}</span><input type="checkbox" role="switch" class="tgl" data-day="${k}" ${c[k]?'checked':''}></label>`;
+return `<div class="sec" id="s-tag"><h2>Dein Tag</h2><p class="s" style="margin:-6px 4px 10px">Einmal am Tag das Wichtigste, nur wenn etwas ansteht.</p><div class="card list">${sw('on','Täglicher Bericht',c.on?'Eine Mitteilung für alles. Termine mit Uhrzeit melden sich zusätzlich kurz vorher.':'Aus. Erinnerungen kommen einzeln um 8 Uhr.')}
+${c.on?`<label class="row"><span class="grow t">Uhrzeit</span><input type="time" id="day_t" class="sel" style="width:auto;min-height:44px" value="${c.t}"></label>`:''}
+${c.on&&!po?`<div class="row"><span class="grow"><span class="t">Mitteilungen sind aus</span><br><span class="s">${pushSupported()?'Ohne sie siehst du den Bericht nur in der App.':pushInfo()}</span></span>${pushSupported()?'<button class="btn" type="button" style="min-height:44px;padding:0 12px;font-size:14px" id="day_push">Einschalten</button>':''}</div>`:''}</div>
+<h3 style="margin:18px 4px 10px">Was soll drinstehen?</h3><div class="card list">${c.on?sw('f','Termine und Fristen',c.f?'':'Kommen einzeln, nicht im Bericht')+sw('b','Rechnungen',c.b?'Ohne Betrag und Namen':'Kommen einzeln, nicht im Bericht'):''}${sw('h','Feiertage im Kanton',esc(S.onb.kanton))}${sw('v','Abstimmungen')}${sw('m',S.onb.wohnen==='Miete'?'Miete und Krankenkasse':'Krankenkasse',S.onb.wohnen==='Miete'?'Neuer Referenzzinssatz, neue Prämien':'Neue Prämien, Kündigungstermin')}</div>
+<p class="s" style="margin:12px 4px 0">Der Bericht entsteht auf deinem Handy. Deine Termine und Rechnungen werden nicht verschickt.</p></div>`}
+function dayWire(){const set=(k,v)=>{const y=scrollY;S.day={...(S.day||{}),[k]:v};save();render();window.scrollTo(0,y)};
+app.querySelectorAll('[data-day]').forEach(x=>x.onchange=()=>{const k=x.dataset.day;set(k,x.checked?1:0);const n=app.querySelector(`[data-day="${k}"]`);if(n)n.focus({preventScroll:true})});
+const t=app.querySelector('#day_t');if(t)t.onchange=()=>{if(!t.value)t.value=dayCfg().t;else{S.day={...(S.day||{}),t:t.value};save()}};const p=app.querySelector('#day_push');if(p)p.onclick=pushEnable}
 function profil(){
 const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${uiNeu()?'':TBACK}<span class="cross"></span>Organisierd</div><h1>${uiNeu()?'Mehr':'Einstellungen'}</h1></div>
 ${S.name?'':'<div class="sec" style="padding-bottom:0"><button class="card" id="nmhint" style="width:100%;text-align:left;border:2px solid var(--red);padding:14px 16px;font:inherit;color:inherit;cursor:pointer"><b>Wie heisst du?</b><br><span class="s">Trag deinen Vornamen ein, damit die App dich persönlich anspricht.</span></button></div>'}
-<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-lock','App-Sperre',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],...(BRF?[['s-brief','Briefe: Absender und Verträge',IC.Briefe]]:[]),['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-lock','App-Sperre',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],...(BRF?[['s-brief','Briefe: Absender und Verträge',IC.Briefe]]:[]),['s-erinn','Erinnerungen',IC.bell],['s-tag','Dein Tag: täglicher Bericht',IC.cal],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div><div class="sec" id="s-lock"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Vorname</dt><dd>${S.name?esc(S.name):'–'}</dd><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="nmedit">${S.name?'Vorname ändern':'Vorname eintragen'}</button><button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
@@ -2519,7 +2532,7 @@ ${NATIVE?'<!--':''}<div class="row"><span class="grow"><span class="t">Mitteilun
 ${PUSH_READY?'':'<!--'}<div class="row"><span class="grow"><span class="t">${NATIVE?'Erinnerungen aufs Handy':'Push-Erinnerungen'}</span><br><span class="s">${pushInfo()}</span></span>${S.push&&S.push.on?'<button class="btn alt" style="min-height:44px;padding:0 12px;font-size:14px" id="push_off">Ausschalten</button>':pushSupported()?'<button class="btn" style="min-height:44px;padding:0 12px;font-size:14px" id="push_on">Einschalten</button>':''}</div>
 ${NATIVE&&S.push&&S.push.on&&NATEX===false?'<button class="row" id="push_ex"><span class="grow"><span class="t">Pünktlich auf die Minute</span><br><span class="s">Erlaube «Wecker und Erinnerungen», sonst können Erinnerungen ein paar Minuten zu spät kommen</span></span><span class="chev">›</span></button>':''}${S.push&&S.push.on?'<button class="row" id="push_test"><span class="grow"><span class="t">Test-Erinnerung senden</span><br><span class="s">'+(NATIVE?'Kommt in etwa einer Minute':'Kommt innerhalb von etwa 10 Minuten')+', auch wenn die App geschlossen ist</span></span><span class="chev">›</span></button>':''}${PUSH_READY?'':'-->'}
 <div class="row"><span class="grow t">Standard-Erinnerung neuer Rechnungen</span><select class="sel" id="defrem" style="width:auto;min-height:44px">${['3 Tage vorher','1 Tag vorher','Am Fälligkeitstag','Keine'].map(x=>`<option ${(S.defRem||'3 Tage vorher')===x?'selected':''}>${x}</option>`).join('')}</select></div></div></div>
-<div class="sec" id="s-sprache"><h2>Spracheingabe</h2><p class="s" style="margin:-6px 4px 10px">Die Sprache wird immer nur auf deinem Handy erkannt, auch ohne Internet. Nichts wird gesendet.</p><div class="card list">
+${daySet()}<div class="sec" id="s-sprache"><h2>Spracheingabe</h2><p class="s" style="margin:-6px 4px 10px">Die Sprache wird immer nur auf deinem Handy erkannt, auch ohne Internet. Nichts wird gesendet.</p><div class="card list">
 ${[['w','Genau (empfohlen)','Versteht besser. Auch bei Lärm. Einmal ca. 95 MB laden, am besten im WLAN.'],['vosk','Schnell','Kleiner (ca. 45 MB), versteht aber weniger gut. Für ältere Handys.']].map(([k,l,h])=>`<label class="row" style="cursor:pointer"><input type="radio" name="asr" value="${k}" ${(S.asr==='vosk')===(k==='vosk')?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--red)"><span class="grow"><span class="t">${l}</span><br><span class="s">${h}</span></span></label>`).join('')}
 <div class="row"><span class="grow"><span class="t">Gelernte Wörter</span><br><span class="s">${Object.keys(S.vfix||{}).length?Object.keys(S.vfix).length+(Object.keys(S.vfix).length===1?' Korrektur':' Korrekturen')+' gemerkt. Wenn du ein falsch erkanntes Wort änderst, merkt sich die App das.':'Noch keine. Wenn du ein falsch erkanntes Wort änderst, merkt sich die App das.'}</span></span>${Object.keys(S.vfix||{}).length?'<button class="btn ghost" style="min-height:44px;padding:0 12px;font-size:14px" id="vfix_clr">Vergessen</button>':''}</div></div></div>
 ${NATIVE?'':`<div class="sec" id="s-vollbild"><h2>Vollbild</h2><div class="card list">
@@ -2548,7 +2561,7 @@ ${dbxTok()?`<div class="row"><span class="grow"><span class="t">Dropbox verbunde
 <a class="row" href="rechtliches.html#impressum" style="color:inherit;text-decoration:none"><span class="grow t">Impressum</span><span class="chev">›</span></a>
 <a class="row" href="rechtliches.html#lizenzen" style="color:inherit;text-decoration:none"><span class="grow t">Lizenzen</span><span class="chev">›</span></a></div></div><p class="s" id="appver" style="text-align:center;margin:14px 0 4px"></p>
 <p class="legal">Die App gibt allgemeine Hinweise und keine konkrete Finanz-, Steuer- oder Versicherungsberatung. Fristen ohne Gewähr, bitte bei Kanton, Versicherer oder Vermieter prüfen.</p>`;
-accountSection();lockSection();
+accountSection();lockSection();dayWire();
 const q=x=>app.querySelector(x);
 app.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const el=document.getElementById(b.dataset.jump);if(!el)return;const dm=el.closest('details');if(dm)dm.open=true;if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})});
 /* Weniger wichtige Einstellungen unter «Mehr» */
@@ -3175,19 +3188,54 @@ if(isIOS()&&!standalone())return 'Auf dem iPhone: Zuerst im Safari «Teilen › 
 if(!pushSupported())return 'Dieser Browser unterstützt keine Push-Mitteilungen.';
 return 'Mitteilungen vor Fristen und Rechnungen, auch wenn die App geschlossen ist. Gratis.'}
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
-function pushPlan(max=280){let P=[];const now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
+/* ---------- «Dein Tag»: eine Mitteilung am Tag statt vieler einzelner, dazu «Gut zu wissen» auf Heute. Alles wird auf dem Gerät berechnet. ---------- */
+const dayCfg=()=>{const c={on:1,t:'07:30',f:1,b:1,h:1,v:1,m:0,...(S.day||{})};if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(c.t))c.t='07:30';return c};
+const dayHi=h=>(h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend')+(S.name?' '+S.name:'');
+const WDL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const dPlus=(d,n)=>{const x=parse(d);x.setDate(x.getDate()+n);return iso(x)},dDiff=(a,b)=>Math.round((parse(a)-parse(b))/MS);
+const dWhen=(d,ref)=>{const n=dDiff(d,ref);return n===0?'Heute':n===1?'Morgen':n<7?'Am '+WDL[parse(d).getDay()]:n===7?'In einer Woche':'Am '+parse(d).getDate()+'. '+MONL[parse(d).getMonth()]};
+/* Allgemeine Schweizer Hinweise rund um den Tag ref. have = Fristen, die schon in der eigenen Liste stehen (nicht doppelt zeigen) */
+function gutZuWissen(ref=iso(today()),have=[]){const W=window.Schweiz,o=S.onb;if(!W||!o)return [];const c=dayCfg(),L=[],y=+ref.slice(0,4),bis=(d,n)=>{const x=dDiff(d,ref);return x>=0&&x<=n},hat=id=>have.some(f=>String(f.id).startsWith(id));
+if(c.h)[...W.feiertage(o.kanton,y),...W.feiertage(o.kanton,y+1)].filter(x=>bis(x.d,7)).forEach(x=>L.push({k:'h',d:x.d,ic:IC_SHOP,t:dWhen(x.d,ref)+' ist '+x.t,s:x.voll?'Viele Läden und Büros sind zu.':'Nicht überall im Kanton frei.',n:x.voll?'Feiertag im Kanton '+o.kanton+'. Viele Läden und Büros sind zu, Bahn und Bus fahren oft nach Sonntagsfahrplan. Ausnahmen gibt es zum Beispiel an Bahnhöfen.':'Im Kanton '+o.kanton+' ist dieser Tag nicht überall ein gesetzlicher Feiertag. Es kommt auf deine Gemeinde und deinen Arbeitgeber an.',src:W.SRC.fei}));
+if(c.v)W.ABST.filter(x=>bis(x.d,63)&&!hat(x.fid)).forEach(x=>{const n=dDiff(x.d,ref);L.push({k:'v',d:x.d,ic:IC_VOTE,t:x.t+(n===0?' heute':n===1?' morgen':' am '+parse(x.d).getDate()+'. '+MONL[parse(x.d).getMonth()]),s:x.s,n:x.s+' Für Stimmberechtigte. Die Unterlagen kommen per Post, brieflich abstimmen geht bis einige Tage vorher.',src:x.src})});
+if(c.m){if(o.wohnen==='Miete')W.REF.filter(d=>bis(d,14)&&!hat('fref')).forEach(d=>L.push({k:'m',d,ic:IC.Wohnen,t:'Neuer Referenzzinssatz',s:dWhen(d,ref)+'. Sinkt er, kannst du eine tiefere Miete prüfen.',n:'Der Bund gibt den Referenzzinssatz viermal im Jahr bekannt. Sinkt er, kannst du prüfen, ob du Anspruch auf eine tiefere Miete hast. Steigt er, kann die Miete steigen.',src:W.SRC.ref}));
+const wk=lastWorkday(y,11),bag=[{l:SRC_BAG.l,u:SRC_BAG.u}],wt=parse(wk).getDate()+'. November';
+if(ref.slice(5,7)==='10'&&!hat('fkkn'))L.push({k:'m',d:y+'-10-31',ic:IC.Krankenkasse,t:'Neue Krankenkassenprämie',s:'Die Kasse teilt sie dir bis 31. Oktober mit.',n:'Die Krankenkasse muss dir die neue Prämie bis spätestens 31. Oktober mitteilen. Danach kannst du vergleichen und entscheiden.',src:bag});
+if(ref.slice(5,7)==='11'&&ref<=wk&&!hat('fkkk'))L.push({k:'m',d:wk,ic:IC.Krankenkasse,t:'Krankenkasse wechseln',s:'Die Kündigung muss bis '+wt+' dort sein.',n:'Willst du die Grundversicherung per 1. Januar wechseln, muss die Kündigung am '+wt+' beim Versicherer eingetroffen sein. Schick sie früh genug und eingeschrieben.',src:bag})}
+return L.sort((a,b)=>a.d<b.d?-1:1)}
+const IC_SHOP=P+'<path d="M4 9l1.5-5h13L20 9M5 9v11h14V9M4 9h16M10 20v-6h4v6"/></svg>',IC_VOTE=P+'<path d="M4 12v8h16v-8M8 12V4h8v8M2 12h20M10.5 8l1 1 2-2"/></svg>';
+let GZ=[];const gzHtml=have=>{GZ=gutZuWissen(undefined,have);return GZ.length?`<div class="sec"><h2>Gut zu wissen</h2><div class="card list">${GZ.map((x,i)=>`<button class="row" type="button" data-gz="${i}"><span class="ic">${x.ic}</span><span class="grow"><span class="t">${esc(x.t)}</span><br><span class="s">${esc(x.s)}</span></span><span class="chev">›</span></button>`).join('')}</div></div>`:''};
+const gzWire=()=>app.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{const x=GZ[+b.dataset.gz];sheet(`<h2>${esc(x.t)}</h2><p style="margin:8px 0 14px">${esc(x.n)}</p>${x.src.map(q=>`<p class="s" style="margin:6px 0"><a href="${q.u}" target="_blank" rel="noopener" style="color:var(--headt)">Quelle: ${esc(q.l)}</a></p>`).join('')}<p class="s" style="margin:12px 0">Allgemeiner Hinweis ohne Gewähr.</p><button class="btn ghost w" type="button" id="gz_x">Schliessen</button>`);layer.querySelector('#gz_x').onclick=close});
+/* Tägliche Mitteilungen im Voraus: [{at,title,body,go,day,ser}]. Beträge und Rechnungssteller stehen nicht drin, weil man sie auf dem gesperrten Handy sieht. Die Vorläufe der einzelnen Einträge gelten weiter, «Keine» heisst keine Mitteilung. */
+function dayPlan(){const c=dayCfg(),T0=iso(today()),M={},[hh,mm]=c.t.split(':').map(Number),abend=hh>=17;
+const put=(D,p,x,ser)=>{if(D<T0)return;const m=M[D]=M[D]||{L:[],ser:true};if(!ser)m.ser=false;if(!m.L.some(y=>y.x===x))m.L.push({p,x})};
+if(c.b){const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1},B={};
+S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;new Set([-1,0,l,...(l||abend?[1]:[])]).forEach(n=>{const D=dPlus(b.due,-n);if(D>=T0)(B[D]=B[D]||{})[n]=((B[D]||{})[n]||0)+1})});
+Object.keys(B).forEach(D=>Object.keys(B[D]).map(Number).forEach(n=>{const z=B[D][n],e=z===1;put(D,n<0?0:n===0?2:n===1?4:6,n<0?(e?'Eine Rechnung ist überfällig.':z+' Rechnungen sind überfällig.'):(n===0?'Heute':n===1?'Morgen':'In '+n+' Tagen')+(e?' ist eine Rechnung fällig.':' sind '+z+' Rechnungen fällig.'))}))}
+if(c.f&&S.onb){const n1=fristen(S.onb).filter(f=>!S.done[f.id]&&!f.sav),ids=new Set(n1.map(f=>f.id));
+[...n1,...fristen(S.onb,false,true).filter(f=>f.ser&&!f.sav&&!S.done[f.id]&&!ids.has(f.id))].forEach(f=>{if(f.rem<0)return;new Set([0,...(f.rem==null?(/^f(p)?3a/.test(f.id)?[7,3,1]:[7,1]):[+f.rem]),...(abend?[1]:[])]).forEach(n=>{if(n===0&&f.zt&&f.zt<c.t)return;const z=f.zt?' um '+f.zt.replace(/^0/,'').replace(':00','').replace(':','.')+' Uhr':'';
+put(dPlus(f.d,-n),n===0?1:n===1?3:5,(n===0?'Heute':n===1?'Morgen':n===7?'In einer Woche':'In '+n+' Tagen')+z+': '+f.t,!!f.ser&&!ids.has(f.id))})});
+(S.goals||[]).filter(g=>g.rem!==0).forEach(g=>goalPlan(g).slice(0,12).forEach(x=>{if(x.due>0&&!(S.fdel||{})['gr_'+g.id+'_'+x.m])put(x.d,7,'Heute für «'+g.name+'» sparen')}))}
+/* Schweizer Hinweise nur an wenigen Tagen, sonst wird es zu viel */
+if(S.onb&&window.Schweiz){const W=window.Schweiz,y=today().getFullYear(),have=fristen(S.onb),hat=id=>have.some(f=>String(f.id).startsWith(id));
+if(c.h){const F=[...W.feiertage(S.onb.kanton,y),...W.feiertage(S.onb.kanton,y+1)],zu=new Set(F.map(x=>x.d));F.forEach(x=>{if(parse(x.d).getDay()===0)return;/* am letzten offenen Tag davor, damit man noch einkaufen kann */let D=dPlus(x.d,-1);while(zu.has(D)||parse(D).getDay()===0)D=dPlus(D,-1);put(D,8,dWhen(x.d,D)+' ist '+x.t+(x.voll?', viele Läden sind zu.':', nicht überall frei.'))})}
+if(c.v)W.ABST.filter(x=>!hat(x.fid)).forEach(x=>put(dPlus(x.d,-10),9,'In 10 Tagen: '+x.t+'. Jetzt brieflich abstimmen.'));
+if(c.m){if(S.onb.wohnen==='Miete'&&!hat('fref'))W.REF.forEach(d=>put(d,9,'Heute kommt der neue Referenzzinssatz für Mieten.'));
+[y,y+1].forEach(j=>{if(!hat('fkkn'))put(j+'-10-01',9,'Bis Ende Oktober kommt deine neue Krankenkassenprämie.');if(!hat('fkkk')){const w=lastWorkday(j,11);put(dPlus(w,-14),9,'Krankenkasse wechseln: Die Kündigung muss bis '+parse(w).getDate()+'. November dort sein.')}})}}
+return Object.keys(M).map(D=>{const x=parse(D),L=M[D].L.sort((a,b)=>a.p-b.p).map(y=>y.x);x.setHours(hh,mm,0,0);return {at:x.getTime(),title:dayHi(hh),body:(L.length>5?[...L.slice(0,4),'und '+(L.length-4)+' weitere']:L).join('\n'),go:'h',day:D,ser:M[D].ser}})}
+function pushPlan(max=280){let P=[];const DC=dayCfg(),oneB=!(DC.on&&DC.b),oneF=!(DC.on&&DC.f),DP=DC.on?dayPlan():[];const now=Date.now(),at8=(d,n)=>{const x=parse(d);x.setDate(x.getDate()-n);x.setHours(8,0,0,0);return x.getTime()};
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
-S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:bAmt(b)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:bAmt(b)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
+if(oneB)S.bills.filter(b=>!b.paid&&b.due).forEach(b=>{const l=lead[b.rem||S.defRem||'3 Tage vorher'];if(l<0)return;P.push({at:at8(b.due,l),title:'Rechnung '+b.who,body:bAmt(b)+' fällig am '+fmtD(b.due)+'. Tippe, um zu bezahlen.',go:'b:'+b.id});P.push({at:at8(b.due,-1),title:'Überfällig: '+b.who,body:bAmt(b)+', war fällig am '+fmtD(b.due)+'. Schon bezahlt? Dann in der App abhaken.',go:'b:'+b.id})});
 /* Sparziele: jede Monatsrate der nächsten 12 Monate, damit die Erinnerung auch kommt, wenn die App lange zu bleibt */
-if(S.onb)(S.goals||[]).filter(g=>g.rem!==0).forEach(g=>goalPlan(g).slice(0,12).forEach(x=>{const id='gr_'+g.id+'_'+x.m;if(x.due>0&&!(S.fdel||{})[id])P.push({at:at8(x.d,0),title:'Heute '+gcf(x.due)+' für '+g.name+' zurücklegen',body:'Ziel: '+gcf(g.target)+' bis '+fmtD(g.until)+'. Tippe, um den Betrag als gespart zu buchen.',go:'f:'+id})}));
+if(oneF&&S.onb)(S.goals||[]).filter(g=>g.rem!==0).forEach(g=>goalPlan(g).slice(0,12).forEach(x=>{const id='gr_'+g.id+'_'+x.m;if(x.due>0&&!(S.fdel||{})[id])P.push({at:at8(x.d,0),title:'Heute '+gcf(x.due)+' für '+g.name+' zurücklegen',body:'Ziel: '+gcf(g.target)+' bis '+fmtD(g.until)+'. Tippe, um den Betrag als gespart zu buchen.',go:'f:'+id})}));
 const addF=f=>{/* genaue Uhrzeit: z. B. 14:00 mit «30 Min. vorher» → Mitteilung um 13:30 */if(f.zt&&/^\d{1,2}:\d{2}$/.test(f.zt)){const m=f.remM==null?30:+f.remM;if(m>=0){const x=parse(f.d),[hh,mm]=f.zt.split(':').map(Number);x.setHours(hh,mm,0,0);const at=x.getTime()-m*6e4;P.push({at,title:(m===0?'Jetzt: ':m<60?'In '+m+' Min.: ':'In '+(m/60)+' Std.: ')+f.t,body:f.zt+' Uhr'+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:'')+(f.n&&!/^Eigene Frist/.test(f.n)?' · '+f.n:''),go:'f:'+f.id})}}
- (f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)+(f.zt?', '+f.zt+' Uhr':'')+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:''),go:'f:'+f.id}))};
-const F0=S.onb?fristen(S.onb).filter(f=>!S.done[f.id]&&!f.sav):[];F0.forEach(addF);
+ if(oneF)(f.rem==null?[7,1]:f.rem<0?[]:[f.rem]).forEach(n=>P.push({at:at8(f.d,n),title:n===0?'Heute: '+f.t:n===1?'Morgen: '+f.t:'In '+n+' Tagen: '+f.t,body:(f.n||'')+' · '+fmtD(f.d)+(f.zt?', '+f.zt+' Uhr':'')+(f.ort?' · '+f.ort:'')+(f.wer?' · mit '+f.wer:''),go:'f:'+f.id}))};
+const F0=S.onb?fristen(S.onb).filter(f=>!S.done[f.id]&&!f.sav):[];F0.forEach(addF);P.push(...DP.filter(x=>!x.ser));
 if(S.push&&S.push.test&&S.push.test>now-36e5)P.push({at:S.push.test,title:'Test: Erinnerungen funktionieren',body:'So meldet sich Organisierd vor Fristen und Rechnungen.'});
 const fit=L=>L.filter(x=>x.at>now&&x.at<now+3456e7).sort((a,b)=>a.at-b.at),out=fit(P).slice(0,max);
 /* Serien: auch die weiteren Termine im Voraus planen, damit die Erinnerung kommt, wenn die App länger zu bleibt. Alles andere hat Vorrang, der Rest der Plätze wird auf die Serien verteilt. */
 if(S.onb&&out.length<max){const have=new Set(F0.map(f=>f.id)),by={};fristen(S.onb,false,true).forEach(f=>{if(f.ser&&f.cid&&!f.sav&&!S.done[f.id]&&!have.has(f.id))(by[f.cid]=by[f.cid]||[]).push(f)});
-const Q=Object.values(by).map(L=>{P=[];L.forEach(addF);return fit(P)});let room=max-out.length;const part=Math.floor(room/Math.max(1,Q.length)),rest=[];
+const Q=Object.values(by).map(L=>{P=[];L.forEach(addF);return fit(P)});{const Z=fit(DP.filter(x=>x.ser));if(Z.length)Q.push(Z)}let room=max-out.length;const part=Math.floor(room/Math.max(1,Q.length)),rest=[];
 Q.forEach(L=>{out.push(...L.slice(0,part));room-=Math.min(part,L.length);rest.push(...L.slice(part))});out.push(...fit(rest).slice(0,room))}
 return out.sort((a,b)=>a.at-b.at)}
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),4000)}
@@ -3200,7 +3248,7 @@ try{const pm=await LN.checkPermissions();if(pm.display!=='granted')return false;
 const P=pushPlan(200),h=P.map(x=>x.at+'|'+x.title+'|'+x.body+'|'+(x.go||'')).join('\n');
 if(!force&&S.push.hash===h)return true;
 const pend=await LN.getPending();if(pend&&pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
-const ex=await natExact();if(P.length)await LN.schedule({notifications:P.map((x,i)=>({id:i+1,title:x.title,body:x.body,isExactNotification:ex,schedule:{at:new Date(x.at),allowWhileIdle:true},extra:{go:x.go||'h'},smallIcon:'ic_stat_organisierd'}))});
+const ex=await natExact();if(P.length)await LN.schedule({notifications:P.map((x,i)=>({id:i+1,title:x.title,body:x.body,...(x.day?{largeBody:x.body}:{}),isExactNotification:ex,schedule:{at:new Date(x.at),allowWhileIdle:true},extra:{go:x.go||'h'},smallIcon:'ic_stat_organisierd'}))});
 S.push.hash=h;S.push.last=new Date().toISOString();localStorage.setItem(userKey(),stJSON(S));return true}catch(e){console.warn('erinnerungen',e);return false}}
 async function pushSync(force){if(!S.push||!S.push.on||!pushSupported())return false;if(NATIVE)return natSync(force);
 try{const P=pushPlan();await idbPut('__reminders',P);
@@ -3222,6 +3270,7 @@ try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManage
 S.push={on:false};save();idbDel('__reminders');render();toast('Push-Erinnerungen aus')}
 async function checkReminders(force){
 if(!('Notification' in window)||Notification.permission!=='granted'||!S.onb)return;
+if(!force&&S.push&&S.push.on&&dayCfg().on)return;/* «Dein Tag» meldet das schon */
 const key=iso(today());if(!force&&S.lastNotif===key)return;
 const lead={'3 Tage vorher':3,'1 Tag vorher':1,'Am Fälligkeitstag':0,'Keine':-1};
 const due=S.bills.filter(b=>!b.paid&&lead[b.rem||'3 Tage vorher']>=0&&days(b.due)<=lead[b.rem||'3 Tage vorher']);
@@ -3627,15 +3676,18 @@ const B=S.bills.filter(b=>!b.paid).map(b=>({d:b.due,b:1,h:billRow(b)}));
 const BQ=BRF?BRF.fragen():[],BI=new Set(BQ.map(l=>'br_'+l.id+'_'+l.rem));/* «Hast du eine Antwort bekommen?» steht als eigene Karte oben */
 const F=fristen(S.onb).filter(f=>!S.done[f.id]&&!BI.has(f.id)).map(f=>({d:f.d,h:fristRow(f)}));
 const L=[...B,...F].sort((a,b)=>a.d<b.d?-1:1);
-const G=[['Überfällig',x=>days(x.d)<0],['Diese Woche',x=>days(x.d)>=0&&days(x.d)<=7],['Später',x=>days(x.d)>7&&(x.b||days(x.d)<=90)]];
-const nWeek=L.filter(x=>days(x.d)<=7).length+BQ.length,more=L.filter(x=>!x.b&&days(x.d)>90).length,nS=sugList().length;
-const sum=!L.length&&!BQ.length?'Schön, dass du da bist.':nWeek?'Diese Woche: '+nWeek+(nWeek===1?' Sache':' Sachen'):'Diese Woche ist nichts fällig.';
-app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><small>${WD[t.getDay()]}, ${t.getDate()}. ${MONL[t.getMonth()]}</small><h1 style="margin-top:4px">${S.name?'Hallo '+esc(S.name):'Hallo'}</h1><p style="margin:4px 0 0;font-size:17px;font-weight:600">${sum}</p></div>
-${heuteSeg(false)}${BRF?BRF.frageHtml():''}${bkCard()}
-${nS?`<div class="sec" style="padding-bottom:0"><button class="card" id="h_sug" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit;font:inherit;cursor:pointer"><span class="ic">${IC.bell}</span><span class="grow"><span class="t">${nS} ${nS===1?'Vorschlag':'Vorschläge'} für dich</span><br><span class="s">Steuern, Krankenkasse, Miete … Du wählst, was du brauchst.</span></span><span class="chev">›</span></button></div>`:''}
-${L.length?G.map(([lab,fn])=>{const X=L.filter(fn);return X.length?`<div class="sec"><h2>${lab}</h2><div class="card list hl">${X.map(x=>x.h).join('')}</div></div>`:''}).join(''):`<div class="sec"><div class="card"><p class="empty">Noch nichts geplant. Tippe unten auf das Plus und wirf rein, was dir im Kopf herumgeht.</p></div></div>`}
+const G=[['Überfällig',x=>days(x.d)<0],['Heute',x=>days(x.d)===0],['Bald',x=>days(x.d)>0&&days(x.d)<=7],['Später',x=>days(x.d)>7&&(x.b||days(x.d)<=90)]];
+const nDay=L.filter(x=>days(x.d)===0).length+BQ.length,nOver=L.filter(x=>days(x.d)<0).length,ruhig=!!L.length&&!BQ.length&&!L.some(x=>days(x.d)<=7),more=L.filter(x=>!x.b&&days(x.d)>90).length,nS=sugList().length,PO=S.push&&S.push.on&&dayCfg().on;
+const sum=!L.length&&!BQ.length?'Schön, dass du da bist.':nDay?(nDay===1?'Heute steht eine Sache an.':'Heute stehen '+nDay+' Sachen an.'):nOver?(nOver===1?'Eine Sache ist überfällig.':nOver+' Sachen sind überfällig.'):'Heute steht nichts an.';
+const grp=k=>{const [lab,fn]=G.find(g=>g[0]===k),X=L.filter(fn);return X.length?`<div class="sec"><h2>${ruhig&&k==='Später'?'Als Nächstes':lab}</h2><div class="card list hl">${X.map(x=>x.h).join('')}</div></div>`:''};
+const ruhe=ruhig?`<div class="sec"><div class="card" style="padding:24px 20px;text-align:center"><span class="ic" style="width:56px;height:56px;border-radius:50%;margin:0 auto 12px;background:var(--oksoft);color:var(--ok)">${IC.check}</span><b style="font-size:18px">Alles erledigt</b><p class="s" style="font-size:15px;margin-top:4px">Die nächsten 7 Tage ist nichts fällig.${PO?' An ruhigen Tagen bekommst du keine Mitteilung.':''}</p></div></div>`:'';
+const sug=nS?`<div class="sec" style="padding-bottom:0"><button class="card" id="h_sug" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit;font:inherit;cursor:pointer"><span class="ic">${IC.bell}</span><span class="grow"><span class="t">${nS} ${nS===1?'Vorschlag':'Vorschläge'} für dich</span><br><span class="s">Steuern, Krankenkasse, Miete … Du wählst, was du brauchst.</span></span><span class="chev">›</span></button></div>`:'';
+app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><small>${WD[t.getDay()]}, ${t.getDate()}. ${MONL[t.getMonth()]}</small><h1 style="margin-top:4px">${esc(dayHi(new Date().getHours()))}</h1><p style="margin:4px 0 0;font-size:17px;font-weight:600">${sum}</p></div>
+${heuteSeg(false)}${BRF?BRF.frageHtml():''}${L.length?'':bkCard()+sug}
+${L.length?grp('Überfällig')+grp('Heute')+grp('Bald')+ruhe:`<div class="sec"><div class="card"><p class="empty">Noch nichts geplant. Tippe unten auf das Plus und wirf rein, was dir im Kopf herumgeht.</p></div></div>`}
+${gzHtml(fristen(S.onb).filter(f=>days(f.d)<=90))}${L.length?bkCard()+sug:''}${grp('Später')}
 ${more?`<div class="sec"><button class="btn ghost w" type="button" data-hv="alle">Alle Fristen ansehen (${more} weitere)</button></div>`:''}`;
-heuteSegWire();if(BRF)BRF.frageBind();const sg=app.querySelector('#h_sug');if(sg)sg.onclick=sugSheet}
+heuteSegWire();gzWire();if(BRF)BRF.frageBind();const sg=app.querySelector('#h_sug');if(sg)sg.onclick=sugSheet}
 function render(){
 document.documentElement.classList.toggle('neu',uiNeu());/* Einstieg ohne Konto-Zwang. Wer schon ein Konto auf dem Gerät hatte oder sich anmelden will, sieht die Anmeldung */if(uiNeu()&&!USER&&!authMode()&&!authScreen.want&&!hadUser())setAuthMode('guest');
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
@@ -3718,7 +3770,8 @@ if(!NATIVE&&'serviceWorker' in navigator&&window.isSecureContext){const had=!!na
 function showVer(){const el=document.getElementById('appver');if(el&&NATIVE){fetch('sw.js').then(r=>r.text()).then(t=>{const m=t.match(/sl-v(\d+)/);if(m&&el.isConnected)el.textContent='Android-App, Version '+m[1]}).catch(()=>{});return}if(!el||!window.caches)return;caches.keys().then(k=>{const v=k.filter(x=>/^sl-v\d+$/.test(x)).map(x=>+x.slice(4)).sort((a,b)=>b-a)[0];if(v&&el.isConnected)el.textContent='Version '+v}).catch(()=>{})}
 new MutationObserver(()=>{micFields(layer)}).observe(layer,{childList:true,subtree:true});new MutationObserver(()=>{micFields(app)}).observe(app,{childList:true});new MutationObserver(()=>{const el=document.getElementById('appver');if(el&&!el.textContent)showVer()}).observe(app,{childList:true});showVer();
 setTimeout(()=>checkReminders(false),1500);
-if(NATIVE){setTimeout(()=>{if(S&&S.push&&S.push.on)pushSync(false)},2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.push&&S.push.on)pushSync(false)})}
+setTimeout(()=>{if(S&&S.push&&S.push.on)pushSync(false)},2500);
+if(NATIVE){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.push&&S.push.on)pushSync(false)})}
 }
 </script>
 </body>
