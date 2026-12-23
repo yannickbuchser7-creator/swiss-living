@@ -274,6 +274,8 @@ background-image:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5p
 .ybars button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;border-radius:6px}
 .ybars button.on{background:var(--chip)}.ybars span{display:flex;gap:2px;align-items:flex-end}.ybars i{display:block;width:7px;border-radius:3px 3px 0 0;min-height:2px}.ybars small{font-size:11px;color:var(--mute)}
 .cp .cpi{font-size:13px;font-weight:700;color:var(--redt);white-space:nowrap}.cp.copied .cpi{color:var(--ok)}.cp.copied .cpi::before{content:'✓ '}
+.bf-c{width:24px;height:24px;flex:none;accent-color:var(--head)}#bfprint{display:none}
+@media print{@page{size:A4;margin:0}html,body{background:#fff!important}body:has(#bfprint)>*:not(#bfprint){display:none!important}#bfprint{display:block}#bfprint img{display:block;width:210mm;height:296.5mm;break-after:page}#bfprint img:last-child{break-after:auto}}
 .warnbox{background:var(--warnsoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:500;margin-top:12px}
 .sheet input,.sheet select,.sheet textarea{scroll-margin:24px 0 90px}
 input,select,textarea{scroll-margin-bottom:90px}
@@ -314,6 +316,9 @@ input,select,textarea{scroll-margin-bottom:90px}
 <div id="app" aria-live="polite"><p class="empty">Wird geladen …</p></div>
 <nav class="tabs" id="tabs" hidden></nav>
 <div id="layer"></div>
+<script src="briefe-vorlagen.js"></script>
+<script src="briefe-pdf.js"></script>
+<script src="briefe.js"></script>
 <script>
 /* Echte App (Android, Capacitor): gleiche Seite, aber Erinnerungen und Speichern laufen über das Handy */
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -332,6 +337,7 @@ if(NATIVE){
 }
 {
 const KEY='swissliving-proto-v1';
+let BRF=null;/* Briefe und E-Mails (briefe.js), wird weiter unten gestartet */
 const MS=864e5;
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const possName=n=>{n=String(n).trim();return /[sßxz]$/i.test(n)?n+'’':n+'s'};
@@ -512,7 +518,7 @@ const D=S.docs||{};
 [['id','Identitätskarte läuft ab'],['pass','Pass läuft ab'],['bew','Aufenthaltsbewilligung läuft ab']].forEach(([k,t])=>{if(D[k])L.push({id:'fd_'+k+D[k],cat:'Ausweise',t,d:D[k],n:'Erneuerung früh genug bei Gemeinde oder Passbüro beantragen.'})});
 (S.files||[]).filter(x=>x.frist).forEach(x=>L.push({id:'fx_'+x.id+x.frist,cat:'Dokumente',t:(x.fristLabel||'Frist')+': '+x.title,d:x.frist,n:x.type+(x.note?' · '+x.note:'')}));
 (S.custom||[]).forEach(c=>{if(c.rep&&c.rep!=='y'){serOcc(c,all,ser).forEach(d=>L.push({id:c.id+'_'+d,cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+' · '+repLab(c),own:true,ser:1,rem:c.rem,remM:c.remM,ort:c.ort,zt:c.zt,ze:c.ze,wer:c.wer}));return}let d=c.d;if(c.rep==='y'){const x=parse(c.d);d=nextDate(x.getMonth()+1,x.getDate())}L.push({id:c.id+(c.rep==='y'?'_'+d.slice(0,4):''),cid:c.id,cat:c.cat||'Eigene',t:c.t,d,n:(c.n||'Eigene Frist')+(c.rep==='y'?' · jährlich':''),own:true,rem:c.rem,remM:c.remM,ort:c.ort,zt:c.zt,ze:c.ze,wer:c.wer})});
-L.push(...lifeFristen(),...goalFristen(all,ser));
+L.push(...lifeFristen(),...goalFristen(all,ser),...(BRF?BRF.fristen():[]));
 if(o.wohnen==='Miete'){
 [['fref',3,2],['fref6',6,1],['fref9',9,1],['fref12',12,1]].forEach(([id,m,d])=>L.push({id,cat:'Wohnen',t:'Neuer Referenzzinssatz wird publiziert',d:nextDate(m,d),n:'Der Bund publiziert den Referenzzinssatz vierteljährlich (März, Juni, September, Dezember). Bei einer Senkung kann man eine Mietzinsreduktion prüfen. Datum ungefähr.',ex:true}));
 }
@@ -575,6 +581,9 @@ L('files',d=>idOk(d.id)&&typeof d.title==='string'&&(!d.frist||day(d.frist))&&(!
 L('custom',c=>idOk(c.id)&&typeof c.t==='string'&&day(c.d)&&(!c.until||day(c.until))&&str(c,'cat','n','rep','ort','zt','ze','wer')&&(c.skip==null||Array.isArray(c.skip)));
 L('tx',e=>idOk(e.id)&&num(e.amt)&&day(e.date)&&str(e,'kind','cat','note'));
 L('goals',g=>idOk(g.id)&&typeof g.name==='string'&&num(g.target)&&(!g.until||day(g.until)));L('people',p=>idOk(p.id)&&typeof p.name==='string'&&str(p,'tel','mail','adr'));L('members',m=>idOk(m.id)&&typeof m.name==='string'&&!!m.name);
+L('vtr',v=>idOk(v.id)&&typeof v.who==='string'&&!!v.who&&(!v.ende||day(v.ende))&&str(v,'art','nr','tel','kf','zus','str','plz','ort','mail','msrc','murl','anr','kon','form','dienst','vart','bez','objekt','tm')&&(!v.murl||/^https:\/\//.test(v.murl)));
+L('letters',l=>idOk(l.id)&&typeof l.tpl==='string'&&['entwurf','offen','gesendet','antwort'].includes(l.st)&&obj(l.to)&&str(l.to,'name','zus','str','plz','ort','mail','msrc','murl','anr','kon')&&(!l.to.murl||/^https:\/\//.test(l.to.murl))&&obj(l.f)&&obj(l.src)&&str(l,'ton','lang','txt','esubj','ssubj','via','ans','tryT','pid','fid','qk','bid','vid')&&['sent','rem','due','tdue','sby'].every(k=>!l[k]||day(l[k]))&&['mit','rec','hist'].every(k=>l[k]==null||Array.isArray(l[k])&&l[k].every(obj)));
+if(x.me!=null&&!(obj(x.me)&&str(x.me,'vor','nach','str','plz','ort','mail','tel')&&(!x.me.sig||/^data:image\/(jpeg|png);base64,[\w+\/=]+$/.test(x.me.sig))&&(x.me.mit==null||Array.isArray(x.me.mit)&&x.me.mit.every(p=>obj(p)&&idOk(p.id)&&typeof p.n==='string')))){delete x.me;n++}
 L('folders',f=>typeof f.name==='string'&&col(f.color)&&str(f,'icon'));
 for(const k of ['ctypes','ccats','places'])if(x[k]!=null&&!(Array.isArray(x[k])&&x[k].every(e=>typeof e==='string'))){delete x[k];n++}
 for(const k of ['done','draft','fov','fhide','fnote','fdel','budget','byear','vfix','docs','sugOk','bankRules','bhide','bhideC','push'])if(x[k]!=null&&typeof x[k]!=='object'){delete x[k];n++}
@@ -696,7 +705,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#bk_now'))backupExpor
 
 /* ---------- Rechnungen ---------- */
 function bills(){
-const f=['docs','steuer'].includes(S.bf)?S.bf:'offen',q=(S.q||'').toLowerCase();
+const f=['docs','steuer'].includes(S.bf)||BRF&&S.bf==='briefe'?S.bf:'offen',q=(S.q||'').toLowerCase();
 const files=S.files||[];
 const mB=b=>!q||(b.who+' '+(b.what||'')+' '+b.cat).toLowerCase().includes(q);
 const mD=d=>!q||(d.title+' '+d.type+' '+d.cat+' '+(d.note||'')).toLowerCase().includes(q);
@@ -705,16 +714,17 @@ if(f==='offen'){const L=S.bills.filter(b=>!b.paid&&mB(b)).sort((a,b)=>a.due<b.du
 const g={};P.forEach(b=>{const d=parse(b.paid),k=MONL[d.getMonth()]+' '+d.getFullYear();(g[k]=g[k]||[]).push(b)});
 body=`<div class="row-btns" style="margin:0 0 12px"><button class="btn" id="nb_scan">Rechnung scannen</button><button class="btn alt" id="nb_man">Von Hand erfassen</button></div><p class="mhead" style="margin-top:0">Offen</p><div class="card list">${L.map(billRow).join('')||'<p class="empty">Keine offenen Rechnungen.</p>'}</div>${P.length?`<h2 style="margin:26px 4px 4px">Bezahlt</h2>`+Object.entries(g).map(([k,v])=>`<p class="mhead">${k}</p><div class="card list">${v.map(billRow).join('')}</div>`).join(''):''}`}
 else if(f==='docs'){const V=docsView(q,mD);sub=V.sub;body=V.body}
+else if(f==='briefe'){const V=BRF.list(q);sub=V.sub;body=V.body}
 else{const B=S.bills.filter(b=>b.tax&&mB(b)),D=files.filter(d=>d.tax&&mD(d));sub=`${B.length+D.length} Belege für die Steuern`;
 body=`<button class="btn ghost" id="stback" style="min-height:44px;margin:0 0 8px;padding:0 14px">‹ Alle Ordner</button>`+(B.length?`<p class="mhead">Rechnungen</p><div class="card list">${B.map(billRow).join('')}</div>`:'')+(D.length?`<p class="mhead">Dokumente</p><div class="card list">${D.map(docRow).join('')}</div>`:'')||'<p class="empty">Noch nichts markiert.</p>'}
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><h1>${uiNeu()?'Ordner':'Ablage'}</h1><p style="margin-top:8px;opacity:.92">${sub}</p></div>
-<div style="height:14px"></div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="group" aria-label="Ansicht">${[['offen','Rechnungen'],['docs','Dokumente']].map(([k,l])=>`<button aria-pressed="${f===k||(k==='docs'&&f==='steuer')}" data-bf="${k}">${l}</button>`).join('')}</div>
+<div style="height:14px"></div><div class="seg" style="grid-template-columns:repeat(${BRF?3:2},minmax(0,1fr))" role="group" aria-label="Ansicht">${[['offen','Rechnungen'],['docs','Dokumente'],...(BRF?[['briefe','Briefe']]:[])].map(([k,l])=>`<button aria-pressed="${f===k||(k==='docs'&&f==='steuer')}" data-bf="${k}">${l}</button>`).join('')}</div>
 <label class="search"><input id="q" type="search" placeholder="Suchen, z. B. Krankenkasse" value="${esc(S.q||'')}" aria-label="Ablage durchsuchen"></label>
 <div class="sec" style="padding-top:12px">${body}</div>
 ${f==='steuer'?'<p class="note">Ob ein Abzug möglich ist, hängt von Kanton und Situation ab.</p>':''}`;
 app.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{S.bf=b.dataset.bf;save();render()});
 app.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tf=b.dataset.tf;save();render()});
-if(f==='docs')bindDocsView();
+if(f==='docs')bindDocsView();if(f==='briefe')BRF.bindList();
 const nbS=app.querySelector('#nb_scan');if(nbS)nbS.onclick=()=>{SC=null;S.tab='scan';save();render();window.scrollTo(0,0)};
 const nbM=app.querySelector('#nb_man');if(nbM)nbM.onclick=()=>{SC={name:'',steps:[],fields:{},src:{},done:true,manual:true,kind:'bill'};S.tab='scan';save();render();window.scrollTo(0,0)};
 const rt=app.querySelector('#rtile');if(rt)rt.onclick=()=>{S.bf='steuer';save();render();window.scrollTo(0,0)};const sb=app.querySelector('#stback');if(sb)sb.onclick=()=>{S.bf='docs';save();render();window.scrollTo(0,0)};
@@ -738,12 +748,13 @@ ${bCcy(b)!=='CHF'?`<div class="card" style="margin-top:12px"><div class="field" 
 ${b.paid?proofCard(b):''}
 <div class="row-btns"><button class="btn alt" id="pdf">Beleg ansehen</button><button class="btn alt" id="tax">${b.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
 ${b.paid?'':'<button class="btn w" style="margin-top:12px" id="pay_e">Bezahlt</button>'}
-${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als offen markieren</button>':''}<button class="btn ghost w" style="margin-top:10px" id="rmb">Rechnung löschen</button>
+${BRF?`<button class="btn alt w" style="margin-top:10px" id="b_brf">Brief schreiben${b.paid?'':': falsch, Raten …'}</button>`:''}${b.paid?'<button class="btn alt w" style="margin-top:10px" id="pay">Wieder als offen markieren</button>':''}<button class="btn ghost w" style="margin-top:10px" id="rmb">Rechnung löschen</button>
 ${b.paid?'':'<p class="note" style="padding:10px 4px 0">Die App überweist kein Geld. Kopiere IBAN, Referenz und Betrag oder scanne die Rechnung direkt in TWINT bzw. im E-Banking und hake sie danach hier ab.</p>'}`);
 layer.querySelectorAll('[data-copy]').forEach(c=>c.onclick=()=>{navigator.clipboard?.writeText(c.dataset.copy.replace(/ /g,'')).then(()=>toast('Kopiert, im E-Banking einfügen'),()=>toast('Kopieren nicht möglich'))});
 const ag=layer.querySelector('#asg');if(ag)ag.onchange=()=>{b.who2=ag.value;save();toast('Zuständig: '+ag.selectedOptions[0].textContent)};
 const bc=layer.querySelector('#bchf');if(bc)bc.onchange=()=>{const er=bc.value.trim()&&moneyErr(bc.value);if(er){toast(er);return}const v=money(bc.value);if(v>0)b.chf=v;else delete b.chf;const ok=save();render();if(ok)toast(v>0?'Zählt im Budget mit '+chf(v):'Zählt nicht im Budget')};
 const r=layer.querySelector('#rem');if(r)r.onchange=()=>{b.rem=r.value;save();toast('Erinnerung: '+r.value)};
+{const bw=layer.querySelector('#b_brf');if(bw)bw.onclick=()=>BRF.pick({bill:b})}
 layer.querySelector('#tax').onclick=()=>{b.tax=!b.tax;save();close();render();openBill(id)};
 const py=layer.querySelector('#pay');if(py)py.onclick=()=>{b.paid=b.paid?undefined:iso(today());b.via=undefined;save();close();render();toast(b.paid?'Als bezahlt markiert und archiviert':'Wieder offen')};
 const pn=layer.querySelector('#paynow');if(pn)pn.onclick=()=>payBill(b);
@@ -946,9 +957,9 @@ ${docPrev(d)}
 <div class="card" style="margin-top:14px"><dl class="kv"><dt>Typ</dt><dd>${esc(d.type)}</dd><dt>Kategorie</dt><dd>${esc(d.cat)}</dd>${d.date?`<dt>Datum</dt><dd>${fmtD(d.date)}</dd>`:''}${d.frist?`<dt>${esc(d.fristLabel||'Frist')}</dt><dd>${fmtD(d.frist)} (${rel(d.frist)})</dd>`:''}${d.note?`<dt>Notiz</dt><dd>${esc(d.note)}</dd>`:''}</dl></div>
 <div class="row-btns"><button class="btn alt" id="dv">Beleg ansehen</button><button class="btn alt" id="dt">${d.tax?'Aus Steuer-Ordner':'Für Steuern markieren'}</button></div>
 <div class="card list" style="margin-top:12px"><div class="row"><span class="grow t">Ordner</span><select class="sel" id="dmv" style="width:auto;min-height:44px" aria-label="Ordner">${folders().map(f=>`<option ${f.name===d.cat?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div></div>
-<button class="btn w" style="margin-top:10px" id="de">Bearbeiten</button>${d.type==='Rechnung'||/rechnung|quittung/i.test(d.type)?'<button class="btn alt w" style="margin-top:10px" id="d2b">Als offene Rechnung erfassen</button>':'<button class="btn ghost w" style="margin-top:10px" id="d2b">Ist eine Rechnung? Als offen erfassen</button>'}<button class="btn ghost w" style="margin-top:10px" id="dd">Löschen</button>`);
+<button class="btn w" style="margin-top:10px" id="de">Bearbeiten</button>${BRF&&!/^Brief: /.test(d.title)?'<button class="btn alt w" style="margin-top:10px" id="d_brf">Brief dazu schreiben</button>':''}${d.type==='Rechnung'||/rechnung|quittung/i.test(d.type)?'<button class="btn alt w" style="margin-top:10px" id="d2b">Als offene Rechnung erfassen</button>':'<button class="btn ghost w" style="margin-top:10px" id="d2b">Ist eine Rechnung? Als offen erfassen</button>'}<button class="btn ghost w" style="margin-top:10px" id="dd">Löschen</button>`);
 const q=x=>layer.querySelector(x);
-q('#d2b').onclick=()=>docToBill(d);
+q('#d2b').onclick=()=>docToBill(d);{const bw=q('#d_brf');if(bw)bw.onclick=()=>BRF.pick({doc:d})}
 q('#dv').onclick=()=>showFile(d);{const pv=q('#dpv');if(pv){pv.onclick=()=>showFile(d);bigPreview(d,pv)}}
 q('#dmv').onchange=e=>{d.cat=e.target.value;save();render();toast('Verschoben nach '+d.cat)};
 q('#dt').onclick=()=>{d.tax=!d.tax;save();close();render();openDoc(id)};
@@ -2486,13 +2497,14 @@ const o=S.onb,D=S.docs||{};
 const notif=('Notification' in window)?Notification.permission:'unsupported';
 app.innerHTML=`<div class="top" style="padding-bottom:20px"><div class="brand">${uiNeu()?'':TBACK}<span class="cross"></span>Organisierd</div><h1>${uiNeu()?'Mehr':'Einstellungen'}</h1></div>
 ${S.name?'':'<div class="sec" style="padding-bottom:0"><button class="card" id="nmhint" style="width:100%;text-align:left;border:2px solid var(--red);padding:14px 16px;font:inherit;color:inherit;cursor:pointer"><b>Wie heisst du?</b><br><span class="s">Trag deinen Vornamen ein, damit die App dich persönlich anspricht.</span></button></div>'}
-<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-lock','App-Sperre',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
+<div class="sec"><div class="card list menu">${[['s-konto','Konto',IC.lock],['s-lock','App-Sperre',IC.lock],['s-angaben','Meine Angaben',IC.user],['s-pers','Meine Personen',IC.user],...(BRF?[['s-brief','Briefe: Absender und Verträge',IC.Briefe]]:[]),['s-erinn','Erinnerungen',IC.bell],['s-sprache','Spracheingabe',IC.user],['s-design','Design und Farbe',IC.paint],['s-daten','Sicherung und Daten',IC.lock],['s-mehr','Mehr: Ausweise, Haushalt, Kalender, Vollbild, Rechtliches',IC.folder]].map(([id,l,i])=>`<button class="row" data-jump="${id}"><span class="ic">${i}</span><span class="grow t">${l}</span><span class="chev">›</span></button>`).join('')}</div></div>
 <div class="sec" id="s-konto"></div><div class="sec" id="s-lock"></div>
 <div class="sec" id="s-angaben"><h2>Meine Angaben</h2><div class="card"><dl class="kv"><dt>Vorname</dt><dd>${S.name?esc(S.name):'–'}</dd><dt>Kanton</dt><dd>${esc(o.kanton)}</dd><dt>Wohnen</dt><dd>${esc(o.wohnen)}</dd><dt>Auto</dt><dd>${o.auto?'Ja':'Nein'}</dd><dt>Haushalt</dt><dd>${esc(o.familie)}</dd></dl></div>
 <button class="btn alt w" style="margin-top:10px" id="nmedit">${S.name?'Vorname ändern':'Vorname eintragen'}</button><button class="btn alt w" style="margin-top:10px" id="edit">Angaben ändern</button></div>
 <div class="sec" id="s-pers"><h2>Meine Personen</h2><p class="s" style="margin:-6px 4px 10px">Freunde, Familie, Ärztin … Sagst du «mit Lukas» oder «bei Lukas», erkennt die Spracheingabe die Person. «Bei Lukas» übernimmt seine Adresse als Ort. Alles bleibt nur auf deinem Handy.</p><div class="card list">${(S.people||[]).map(x=>`<button class="row" data-pers="${x.id}"><span class="ic">${IC.user}</span><span class="grow"><span class="t">${esc(x.name)}</span>${x.tel||x.adr?`<br><span class="s">${esc([x.tel,x.adr].filter(Boolean).join(' · '))}</span>`:''}</span><span class="chev">›</span></button>`).join('')||'<p class="s" style="margin:12px 14px">Noch keine Personen.</p>'}</div>
 ${HASCT?'<button class="btn alt w" style="margin-top:10px" id="pers_ct">Aus Kontakten wählen</button>':''}<button class="btn alt w" style="margin-top:10px" id="pers_vcf">Kontakte importieren (.vcf)</button><input type="file" id="pers_vf" accept=".vcf,.vcard,text/vcard,text/x-vcard" hidden><button class="btn ghost w" style="margin-top:10px" id="pers_add">Person von Hand hinzufügen</button>
 <p class="s" style="margin:10px 4px 0">So bekommst du die Kontaktdatei: <b>iPhone</b> Kontakte › Listen › «Alle Kontakte» lange drücken › Exportieren. <b>Android</b> Kontakte › Einstellungen › Exportieren. <b>Google</b> contacts.google.com › Exportieren › vCard. Die Datei wird nur auf deinem Handy gelesen.</p></div>
+${BRF?`<div class="sec" id="s-brief">${BRF.profilHtml()}</div>`:''}
 <div class="sec" id="s-ausweise"><h2>Ausweise</h2><div class="card list">${[['id','Identitätskarte'],['pass','Pass'],['bew','Aufenthaltsbewilligung']].map(([k,l])=>`<div class="row"><span class="grow t">${l}</span><span class="s">${D[k]?'gültig bis '+fmtD(D[k]):'nicht erfasst'}</span></div>`).join('')}</div>
 <button class="btn alt w" style="margin-top:10px" id="docs2">Ablaufdaten eintragen</button></div>
 <div class="sec" id="s-familie"><h2>Haushalt</h2><div class="card list">${mem().map((m,i)=>`<div class="row">${avatar(m,i)}<span class="grow"><span class="t">${esc(m.name)}</span></span>${m.id==='me'?'<span class="pill g">du</span>':`<button class="btn ghost" style="min-height:44px;padding:0 12px;font-size:14px" data-mem="${m.id}">Ändern</button>`}</div>`).join('')}</div>
@@ -2560,7 +2572,7 @@ const ph=q('#ph'),pa=q('#pa');
 ph.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',head:ph.value,light:0};applyTheme();save()};
 pa.oninput=()=>{S.theme={...(S.theme||{head:'#0d5c63',acc:'#e8553a'}),name:'Eigene',acc:pa.value,light:0};applyTheme();save()};
 ph.onchange=pa.onchange=()=>render();
-q('#nmedit').onclick=()=>nameSheet();app.querySelectorAll('input[name=asr]').forEach(r=>r.onchange=()=>{S.asr=r.value==='vosk'?'vosk':'';WFAIL=0;save();toast(r.value==='vosk'?'Schnelle Erkennung eingestellt':'Genaue Erkennung eingestellt');if(r.value!=='vosk')asrW().catch(()=>{})});{const vc=q('#vfix_clr');if(vc)vc.onclick=()=>{S.vfix={};save();render();toast('Gelernte Wörter vergessen')}}q('#pers_add').onclick=()=>persSheet();{const vb=q('#pers_vcf'),vf=q('#pers_vf');if(vb)vb.onclick=()=>vf.click();if(vf)vf.onchange=async()=>{const f=vf.files[0];vf.value='';if(!f)return;let L=[];try{L=vcfParse(await f.text())}catch(e){}if(!L.length){toast('Keine Kontakte in der Datei gefunden');return}vcfPick(L)}}{const pc=q('#pers_ct');if(pc)pc.onclick=async()=>{const n=await pickContacts(true);if(n){render();toast(n+(n===1?' Person':' Personen')+' übernommen')}}}app.querySelectorAll('[data-pers]').forEach(b=>b.onclick=()=>persSheet((S.people||[]).find(x=>x.id===b.dataset.pers)));const nh=q('#nmhint');if(nh)nh.onclick=()=>nameSheet();q('#edit').onclick=()=>{S.draft={...o};S.step=1;S.onb=null;save();render()};
+q('#nmedit').onclick=()=>nameSheet();if(BRF)BRF.profilBind();app.querySelectorAll('input[name=asr]').forEach(r=>r.onchange=()=>{S.asr=r.value==='vosk'?'vosk':'';WFAIL=0;save();toast(r.value==='vosk'?'Schnelle Erkennung eingestellt':'Genaue Erkennung eingestellt');if(r.value!=='vosk')asrW().catch(()=>{})});{const vc=q('#vfix_clr');if(vc)vc.onclick=()=>{S.vfix={};save();render();toast('Gelernte Wörter vergessen')}}q('#pers_add').onclick=()=>persSheet();{const vb=q('#pers_vcf'),vf=q('#pers_vf');if(vb)vb.onclick=()=>vf.click();if(vf)vf.onchange=async()=>{const f=vf.files[0];vf.value='';if(!f)return;let L=[];try{L=vcfParse(await f.text())}catch(e){}if(!L.length){toast('Keine Kontakte in der Datei gefunden');return}vcfPick(L)}}{const pc=q('#pers_ct');if(pc)pc.onclick=async()=>{const n=await pickContacts(true);if(n){render();toast(n+(n===1?' Person':' Personen')+' übernommen')}}}app.querySelectorAll('[data-pers]').forEach(b=>b.onclick=()=>persSheet((S.people||[]).find(x=>x.id===b.dataset.pers)));const nh=q('#nmhint');if(nh)nh.onclick=()=>nameSheet();q('#edit').onclick=()=>{S.draft={...o};S.step=1;S.onb=null;save();render()};
 q('#reset').onclick=()=>sheet(`<h2>Alle Daten löschen?</h2><p style="margin:12px 0 18px">Alle Rechnungen, Dokumente, Belege, Erinnerungen und Einstellungen auf diesem Gerät werden gelöscht${USER?', auch was du ohne Konto erfasst hast':''}. Dropbox wird getrennt, Sicherungen in deiner Dropbox bleiben.${otherStates().length?' Daten anderer Konten auf diesem Gerät bleiben.':''} Exportiere vorher eine Sicherung, wenn du etwas behalten willst.</p><div class="row-btns"><button class="btn alt" id="no">Abbrechen</button><button class="btn" id="yes">Löschen</button></div>`)||(layer.querySelector('#no').onclick=close,layer.querySelector('#yes').onclick=async()=>{busyDel();const ok=await wipeDevice();close();render();toast(ok?'Alle Daten gelöscht':'Nicht alles konnte gelöscht werden. Bitte nochmals versuchen.')});
 }
 
@@ -2966,7 +2978,7 @@ async function dictateW(inp,btn){btn.classList.add('load');if(!WH)toast('Genaue 
  /* lange Notizen in Stücke an leisen Stellen teilen, das braucht weniger Speicher */let pi=0;for(const pc of parts){let x='';try{x=wClean(await asrText(pc))}catch(e){}if(!inp.isConnected)break;if(!x)continue;x=voiceFix(x);const base=inp.value.trim();if(!base||pi)x=x[0].toUpperCase()+x.slice(1);inp.value=base+(base?(pi&&!/[.!?,:;]$/.test(base)?'. ':' '):'')+x;pi++;inp.dispatchEvent(new Event('input',{bubbles:true}))}btn.classList.remove('load')}
 function wSplit(a){const SR=16000,MAX=28*SR,out=[];let st=0;while(a.length-st>MAX){let best=st+MAX,bv=1e9;const W=SR/4;for(let i=st+18*SR;i+W<=st+MAX;i+=W/2){let e=0;for(let k=i;k<i+W;k+=8)e+=a[k]*a[k];if(e<bv){bv=e;best=i+W/2}}out.push(a.slice(st,best));st=best}out.push(a.slice(st));return out.filter(x=>x.length>SR*.5)}
 /* Notizen per Sprache: Mikrofon-Knopf neben jedem Notizfeld, Text wird lokal erkannt (Vosk) und angehängt */
-const NOTE_IDS=['a_n','d_note','fe_n','t_note','c_what','lf_nt'];let DIC=null;
+const NOTE_IDS=['bf_mangel','bf_gtext','bf_warum','a_n','d_note','fe_n','t_note','c_what','lf_nt'];let DIC=null;
 function dicStop(){if(!DIC)return;const a=DIC;DIC=null;if(a.w){a.ctl.stop(false);return}try{a.rec.retrieveFinalResult()}catch(e){}a.btn.classList.remove('on');a.btn.setAttribute('aria-label','Notiz sprechen');
  setTimeout(()=>{try{a.proc.disconnect();a.src.disconnect()}catch(e){}a.stream.getTracks().forEach(t=>t.stop());try{a.ctx.close()}catch(e){}try{a.rec.remove()}catch(e){}a.inp.dispatchEvent(new Event('input',{bubbles:true}))},400)}
 async function dictate(inp,btn){if(DIC){const same=DIC.inp===inp;dicStop();if(same)return}
@@ -2988,16 +3000,16 @@ function micFields(root){NOTE_IDS.forEach(id=>{const inp=root.querySelector('#'+
  /* X: Text schnell löschen und neu sprechen */const x=document.createElement('button');x.type='button';x.className='mic-x';x.setAttribute('aria-label','Text löschen');x.textContent='×';x.onclick=()=>{if(DIC&&DIC.inp===inp){if(DIC.w)DIC.ctl.stop(true);else{dicStop();setTimeout(()=>{inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}))},450)}}inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}))};w.insertBefore(x,inp.nextSibling);w.appendChild(b);
  const upd=()=>{x.hidden=!inp.value;if(inp.tagName==='TEXTAREA'){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight+2,window.innerHeight*.45)+'px'}};inp.addEventListener('input',upd);setTimeout(upd,0)})}
 function voskModel(){if(VOSK)return Promise.resolve(VOSK);if(!VOSKP)VOSKP=(async()=>{await loadJS('lib/vosk/vosk.js');VOSK=await window.Vosk.createModel(new URL('lib/vosk/model-de.tar.gz',location.href).href);return VOSK})().catch(e=>{VOSKP=null;throw e});return VOSKP}
-function voiceSheet(auto,typ){/* typ: zum Schreiben geöffnet, Mikrofon startet nicht von selbst */
+function voiceSheet(auto,typ,brf){/* typ: zum Schreiben geöffnet, Mikrofon startet nicht von selbst. brf: Funktion, die den Text für einen Brief bekommt (statt einer Erinnerung) */
 const OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)&&window.WebAssembly),MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-sheet(`<h2>${typ?'Nicht vergessen':'Erinnerung sprechen'}</h2><p class="s" style="margin:6px 0 8px;font-size:15px">${typ?'Schreib':'Sag'} zum Beispiel: «Morgen um halb 3 Zahnarzt in Winterthur, 1 Tag vorher erinnern».</p>
-<div class="card"><div class="field"><label for="vo_t">Was und wann?</label><textarea id="vo_t" rows="3" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. In 3 Wochen Fitnessabo kündigen"></textarea></div></div>
+sheet(`<h2>${brf?'Welcher Brief?':typ?'Nicht vergessen':'Erinnerung sprechen'}</h2><p class="s" style="margin:6px 0 8px;font-size:15px">${typ?'Schreib':'Sag'} zum Beispiel: ${brf?'«Ich will mein Handy-Abo bei Swisscom kündigen».':'«Morgen um halb 3 Zahnarzt in Winterthur, 1 Tag vorher erinnern».'}</p>
+<div class="card"><div class="field"><label for="vo_t">${brf?'Was brauchst du?':'Was und wann?'}</label><textarea id="vo_t" rows="3" style="width:100%;font:inherit;font-size:18px;border:0;background:none;color:inherit;resize:none" placeholder="z. B. ${brf?'Die Heizung in der Wohnung ist kaputt':'In 3 Wochen Fitnessabo kündigen'}"></textarea></div></div>
 <div class="s" id="vo_p" style="margin:10px 4px 0;min-height:22px;font-size:15px"></div>
 <p class="note" style="margin-top:6px">🔒 Die Sprache wird nur hier auf deinem Handy erkannt. Nichts wird gesendet.</p>
 <div class="vo-dock"><div class="vo${typ?' typ':''}" id="vo"><button class="vo-orb" id="vo_mic" aria-label="Sprechen"><i></i><i></i><i></i>${MIC}</button><div class="vo-bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="vo-st" id="vo_st">${!OK?'Tippe ins Feld und schreibe':typ?'Oder tippe auf das Mikrofon und sprich':'Tippe auf das Mikrofon und sprich'}</div><button class="vo-x" id="vo_x" type="button">✕ Aufnahme abbrechen</button></div>
-<div class="row-btns" style="margin-top:10px"><button class="btn ghost" id="vo_scan">Scannen</button><button class="btn" id="vo_ok">Weiter</button></div></div>`);
+<div class="row-btns" style="margin-top:10px"><button class="btn ghost" id="vo_scan">${brf?'Abbrechen':'Scannen'}</button><button class="btn" id="vo_ok">Weiter</button></div></div>`);
 const q=x=>layer.querySelector(x),ta=q('#vo_t'),box=q('#vo'),st=q('#vo_st'),orb=q('#vo_mic'),bars=[...box.querySelectorAll('.vo-bars b')];let A=null,busy=false,abort=false,heard='';
-const prev=()=>{const r=voiceParse(ta.value),P=q('#vo_p');if(!ta.value.trim()){P.innerHTML='';return}const row=(k,v,miss)=>`<span style="display:flex;gap:10px;padding:3px 0"><b style="min-width:84px;font-weight:600;color:var(--mute)">${k}</b><span style="${miss?'color:light-dark(#c62828,#ff8a80)':''}">${esc(v)}</span></span>`;
+const prev=()=>{if(brf){const t=BRF.intent(ta.value+' brief');q('#vo_p').textContent=ta.value.trim()&&t?'Verstanden: '+t.de.t:'';return}const r=voiceParse(ta.value),P=q('#vo_p');if(!ta.value.trim()){P.innerHTML='';return}const row=(k,v,miss)=>`<span style="display:flex;gap:10px;padding:3px 0"><b style="min-width:84px;font-weight:600;color:var(--mute)">${k}</b><span style="${miss?'color:light-dark(#c62828,#ff8a80)':''}">${esc(v)}</span></span>`;
 P.innerHTML=row('Was',r.t||'(fehlt noch)',!r.t)+row('Datum',r.d?fmtD(r.d):'fehlt noch',!r.d)+(r.bad?row('Achtung',r.bad,1):'')+(r.zt?row('Uhrzeit',r.zt+(r.ze?' bis '+r.ze:'')+' Uhr'):'')+(r.ort?row('Ort',r.ort):'')+(r.wer?row('Mit wem',r.wer):'')+(r.rep?row('Wiederholt',(REPS.find(x=>x[0]===r.rep)||['',''])[1]):'')+row('Erinnerung',remLab(r.rem).replace('Erinnerung ',''))+(r.cat&&r.cat!=='Eigene'?row('Kategorie',r.cat):'')};
 ta.oninput=prev;
 const lvl=v=>{box.style.setProperty('--lv',v.toFixed(3));orb.style.transform='scale('+(1.04+v*.28).toFixed(3)+')';bars.forEach((b,k)=>{b.style.height=(6+Math.min(30,v*(60+((k*37)%23))*(.6+Math.random()*.6))).toFixed(0)+'px'})};
@@ -3030,16 +3042,16 @@ async function listenW(){busy=true;abort=false;
  box.classList.add('load');st.textContent='Wird erkannt … einen Moment';busy=true;let txt='',err=0;try{txt=await asrText(await to16k(r.ch,r.sr))}catch(e){err=1}busy=false;
  box.classList.remove('load');if(!layer.contains(ta))return;if(abort){ta.value=fin0;prev();st.textContent='Abgebrochen. Tippe aufs Mikrofon, um neu zu sprechen.';return}txt=wClean(txt);if(!txt){ta.value=fin0;prev();st.textContent=err?'Das hat nicht geklappt. Tippe nochmals aufs Mikrofon.':'Nichts verstanden. Halte das Handy näher zum Mund und versuche es nochmals.';return}
  ta.value=voiceFix((fin0+' '+txt).trim());heard=ta.value;prev();st.textContent='Fertig. Bitte kurz kontrollieren …';setTimeout(()=>{if(layer.contains(ta))review()},700)}
-const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}voiceLearn(heard,ta.value);const r=voiceParse(ta.value);if(r.bad)setTimeout(()=>toast(r.bad),50);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,zt:r.zt,ze:r.ze,wer:r.wer,rep:r.rep||'',rem:r.rem==null?0:r.rem,cat:r.cat,voice:1})};
+const review=()=>{if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}voiceLearn(heard,ta.value);if(brf){brf(ta.value.trim());return}const r=voiceParse(ta.value);if(r.bad)setTimeout(()=>toast(r.bad),50);addFrist({t:r.t||ta.value.trim(),d:r.d,n:r.n,ort:r.ort,zt:r.zt,ze:r.ze,wer:r.wer,rep:r.rep||'',rem:r.rem==null?0:r.rem,cat:r.cat,voice:1,said:ta.value.trim()})};
 const doSave=()=>{const r=voiceParse(ta.value),t=r.t||ta.value.trim();if(!ta.value.trim()){toast('Bitte etwas sagen oder schreiben');return}voiceLearn(heard,ta.value);
 if(!r.d){toast('Wann? Bitte noch das Datum wählen');addFrist({t,d:'',n:r.n,ort:r.ort,zt:r.zt,ze:r.ze,wer:r.wer,rem:r.rem==null?0:r.rem,cat:'Eigene'});return}
 const rm=r.rem==null?0:r.rem;placeRemember(r.ort);S.custom=S.custom||[];S.custom.push({id:'c'+Date.now(),t,d:r.d,cat:'Eigene',n:r.n,ort:r.ort,zt:r.zt,ze:r.ze,wer:r.wer,rep:r.rep||'',rem:rm});close();S.tab='frist';fGo(r.d);save();render();window.scrollTo(0,0);toast('Eingetragen: '+t+', '+fmtD(r.d)+(rm>0?' · '+remLab(rm):'')+(S.push&&S.push.on?'':' · Push unter Einstellungen einschalten'))};
 orb.onclick=listen;if(auto&&OK)listen();q('#vo_x').onclick=()=>{if(A)stop('x');else if(busy){abort=true;box.classList.remove('load');st.textContent='Abgebrochen. Tippe aufs Mikrofon, um neu zu sprechen.'}};q('#vo_ok').onclick=()=>{if(A&&A.w){stop(true);return}if(busy&&useW()){toast('Einen Moment, wird noch erkannt …');return}stop(false);review()};
-q('#vo_scan').onclick=()=>{stop(false);close();S.tab='scan';save();render();window.scrollTo(0,0)};
+q('#vo_scan').onclick=()=>{stop(false);close();if(brf)return;S.tab='scan';save();render();window.scrollTo(0,0)};
 const bg=layer.querySelector('#bg');if(bg)bg.addEventListener('click',e=>{if(e.target.id==='bg')stop(false)});
 plzLoad();if(typ)ta.focus();else if(OK&&useW()){if(WH&&!auto)setTimeout(listen,120);else if(!WH&&!auto)listen()}else if(OK&&VOSK)setTimeout(listen,120);else if(OK)voskModel().catch(()=>{})}
 function addFrist(c){c=c||{};const ed=!!c.id;
-sheet(`${c.voice?'<i hidden data-dirty></i>':''}<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.voice?'<p class="s" style="margin:6px 0 0;font-size:15px">Das habe ich verstanden. Korrigiere, was nicht passt, und tippe auf «Eintragen».</p>':''}${c.tpl?'<button class="btn ghost" style="min-height:44px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
+sheet(`${c.voice?'<i hidden data-dirty></i>':''}<h2>${c.voice?'Stimmt das so?':ed?'Eigene Frist bearbeiten':'Eigene Frist'}</h2>${c.voice?'<p class="s" style="margin:6px 0 0;font-size:15px">Das habe ich verstanden. Korrigiere, was nicht passt, und tippe auf «Eintragen».</p>':''}${c.said&&BRF&&BRF.intent(c.said)?`<button type="button" class="card" id="a_brf" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:12px 14px;margin-top:12px;font:inherit;color:inherit;cursor:pointer"><span class="ic">${IC.Briefe}</span><span class="grow"><b>Gleich den Brief schreiben?</b><br><span class="s">${esc(BRF.intent(c.said).de.t)}</span></span><span class="chev">›</span></button>`:''}${c.tpl?'<button class="btn ghost" style="min-height:44px;padding:0;font-size:14px" id="a_back">‹ Andere Vorlage</button>':''}
 <div class="card" style="margin-top:14px"><div class="field"><label for="a_t">Was?</label><input id="a_t" value="${esc(c.t||'')}" placeholder="z. B. Kündigung Fitnessabo" autocomplete="off"><div id="a_ts" class="card list" style="display:none;margin-top:6px;max-height:232px;overflow:auto"></div></div>
 <div class="field"><label for="a_d">Datum</label><input type="date" id="a_d" value="${c.d||''}"></div>
 <div style="display:flex;gap:0"><div class="field" style="flex:1;min-width:0"><label for="a_z">Uhrzeit (optional)</label><input type="time" id="a_z" value="${c.zt||''}"></div><div class="field" id="a_zew" style="flex:1;min-width:0;display:${c.zt?'block':'none'}"><label for="a_ze">bis (optional)</label><input type="time" id="a_ze" value="${c.ze||''}"></div></div>
@@ -3052,7 +3064,7 @@ sheet(`${c.voice?'<i hidden data-dirty></i>':''}<h2>${c.voice?'Stimmt das so?':e
 <div class="field" id="a_mw" style="display:${c.zt?'block':'none'}"><label for="a_m">Erinnerung vor der Uhrzeit</label><select id="a_m">${REMM.map(([k,l])=>`<option value="${k}" ${k===(c.remM==null?'30':String(c.remM))?'selected':''}>${l}</option>`).join('')}</select></div>
 <div class="field"><label for="a_n">Notiz</label><textarea id="a_n" rows="2" placeholder="optional">${esc(c.n||'')}</textarea></div></div>
 <button class="btn w" style="margin-top:14px" id="a_ok">${c.voice?'Eintragen':'Speichern'}</button>${c.voice?'<button class="btn ghost w" style="margin-top:10px" id="a_again">🎙️ Nochmals sprechen</button>':''}${ed?'<button class="btn ghost w" style="margin-top:10px" id="a_del">Frist löschen</button>':''}`);
-const q=x=>layer.querySelector(x);/* Was: beim Tippen passende Vorlagen und früher eingetragene Fristen vorschlagen */{const ti=q('#a_t'),ts=q('#a_ts');const nz=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const q=x=>layer.querySelector(x);{const ab=q('#a_brf');if(ab)ab.onclick=()=>BRF.start(BRF.intent(c.said).id,{name:BRF.provOf(c.said)})}/* Was: beim Tippen passende Vorlagen und früher eingetragene Fristen vorschlagen */{const ti=q('#a_t'),ts=q('#a_ts');const nz=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const A=[];const seen=new Set();const add=x=>{const k=nz(x.t);if(!k||seen.has(k))return;seen.add(k);A.push(x)};
  (S.custom||[]).slice().reverse().forEach(x=>add({t:x.t,cat:x.cat,rep:x.rep,own:1}));FTPL.forEach(([,cat,L])=>L.forEach(x=>add({t:x[0],cat,rep:x[1]||'',n:x[2]||'',d:x[3]||''})));
  const show=()=>{const t=nz(ti.value.trim());if(t.length<2){ts.style.display='none';return}const W=t.split(/\s+/);
@@ -3081,7 +3093,7 @@ const dl_=q('#a_del');if(dl_)dl_.onclick=()=>{S.custom=S.custom.filter(x=>x.id!=
 /* Anzeige eines eigenen Termins: alles auf einen Blick, Ort und Adresse der Person führen zu Google Maps */
 const personOf=n=>{n=String(n||'').trim().toLowerCase();if(!n)return null;const P=S.people||[];return P.find(p=>p.name.toLowerCase()===n)||P.find(p=>p.name.toLowerCase().split(' ')[0]===n.split(' ')[0])||null};
 const mapA=a=>`<a href="${mapsUrl(a)}" target="_blank" rel="noopener" style="color:var(--headt);text-decoration:underline" aria-label="${esc(a)} in Google Maps öffnen">📍 ${esc(a)}</a>`;
-function fristView(id){const go=(S.goals||[]).find(g=>id==='gz_'+g.id+'_'+g.until||id.startsWith('gr_'+g.id+'_'));if(go){goalSheet(go.id);return}
+function fristView(id){if(BRF&&BRF.fristOpen(id))return;const go=(S.goals||[]).find(g=>id==='gz_'+g.id+'_'+g.until||id.startsWith('gr_'+g.id+'_'));if(go){goalSheet(go.id);return}
 const f=fristen(S.onb,1).find(x=>x.id===id);if(!f)return;const c=(S.custom||[]).find(x=>x.id===f.cid);if(!c){fristEdit(id);return}
 const d=!!S.done[f.id],p=personOf(f.wer),rem=f.rem==null?'7 und 1 Tag vorher':f.rem<0?'keine':f.rem===0?'am Tag selbst':f.rem===1?'1 Tag vorher':f.rem+' Tage vorher';
 const L=(k,v)=>`<div class="fv-r" style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="s" style="min-width:86px">${k}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${v}</span></div>`;
@@ -3461,7 +3473,7 @@ if(SC.kind==='doc'&&!SC.auto)return()=>{SC.kind=null;render();window.scrollTo(0,
 return askDiscard}
 if(MB){if(!MB.items.length)return()=>{MB=null;render();window.scrollTo(0,0)};return()=>{const b=document.getElementById('mb_x');if(b)b.click()}}
 return()=>backTo()}
-if(t==='profil')return()=>backTo();
+if(t==='profil')return()=>backTo();if(t==='brief'&&BRF)return BRF.back();
 if(t==='bills'&&S.bf==='docs'&&S.folder)return()=>{S.folder=null;save();render();window.scrollTo(0,0)};
 if(t==='bills'&&S.bf==='steuer')return()=>{S.bf='docs';save();render();window.scrollTo(0,0)};
 if(t==='budget'&&BANK)return()=>{BANK=null;render();window.scrollTo(0,0)};
@@ -3489,7 +3501,7 @@ if(NATIVE){const LN=capP('LocalNotifications');if(LN&&LN.addListener)LN.addListe
 const uiNeu=()=>{try{return localStorage.getItem('sl-ui')!=='alt'}catch(e){return true}};
 (()=>{try{const q=new URLSearchParams(location.search);if(q.has('neu')||q.has('alt')){localStorage.setItem('sl-ui',q.has('neu')?'neu':'alt');history.replaceState(history.state,'',location.pathname)}}catch(e){}})();
 let SUGRAW=false;
-const autoF=f=>!f.own&&!f.life&&!f.goal&&!/^(fd_|fx_)/.test(f.id);
+const autoF=f=>!f.own&&!f.life&&!f.goal&&!/^(fd_|fx_|br_|bs_)/.test(f.id);
 const sugKey=f=>f.k||f.id;
 const sugPend=f=>uiNeu()&&S&&S.sugInit&&autoF(f)&&!(S.sugOk||{})[sugKey(f)];
 function sugList(){if(!S.onb)return [];SUGRAW=true;let L=[];try{L=fristen(S.onb)}finally{SUGRAW=false}const by={},out=[];L.forEach(f=>{if(!autoF(f)||(S.sugOk||{})[sugKey(f)])return;const g=by[f.t];if(g){if(!g.keys.includes(sugKey(f)))g.keys.push(sugKey(f));g.n2=(g.n2||1)+1;return}by[f.t]={...f,keys:[sugKey(f)]};out.push(by[f.t])});return out}
@@ -3580,11 +3592,13 @@ app.querySelector('#ra_scan').onclick=()=>{S.ready=0;SC=null;S.tab='scan';save()
 app.querySelector('#ra_x').onclick=()=>{S.ready=0;S.tab='home';save();render();window.scrollTo(0,0)}}
 /* Plus: etwas reintun */
 const IC_MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+if(window.Briefe&&window.BriefVorlagen&&window.BriefPdf)BRF=window.Briefe({S:()=>S,save,render:()=>render(),sheet,close,toast,esc,layer,app,IC,IC_MIC,TBACK,fmtD,rel,days,iso,parse,today,plus,lastWorkday,MONL,chf,money,moneyErr,NATIVE,capP,natTmp,dl,idbPut,idbGet,showFile,fileToCanvases,ocrText,region,smallJpeg,analyze,folders,backTo,openDoc,plzLoad,plz:z=>PLZ&&PLZ[z],voice:cb=>voiceSheet(true,false,cb),scan:()=>{SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}});
 function plusSheet(){vtipHide();addMenu('Was hast du?',[
 ['Sprechen',IC_MIC,'z. B. «Morgen um 10 Zahnarzt»',()=>{close();voiceSheet(true)},1],
 ['Fotografieren',IC.scan,'Rechnung, Brief, Police',()=>{close();SC=null;S.tab='scan';save();render();window.scrollTo(0,0)}],
 ['Nicht vergessen',IC.cal,'Termin oder Aufgabe aufschreiben',()=>{close();voiceSheet(false,true)}],
 ['Ausgabe',IC.wallet,'fürs Budget',()=>{close();txSheet({kind:'out'})}],
+...(BRF?[['Brief schreiben',IC.Briefe,'Kündigen, melden, reklamieren',()=>BRF.open()]]:[]),
 ['Von Hand',IC.folder,'Rechnung, Dokument, Frist …',()=>{close();const t=S.tab;S.tab='home';try{fab.onclick()}finally{S.tab=t}}]])}
 /* Einmaliger Hinweis über dem Plus: man kann auch sprechen (S.vtip = gesehen) */
 let vtipEl=null,vtipT=null;
@@ -3630,8 +3644,8 @@ if(uiNeu()&&!S.sugInit)sugInitOld();
 if(scOf!==S)scanBack();scanKeep();
 tabs.hidden=false;
 if(S.tab!==curTab){if(curTab)prevTab=curTab;curTab=S.tab;BMORE=false;BANK=null;scanDirect=!!SC}
-tabs.innerHTML=uiNeu()?TABS_NEU.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='plus'?'scan':''}" ${(S.tab==='frist'?'home':S.tab)===k?'aria-current="page"':''} ${k==='plus'?'aria-label="Etwas hinzufügen"':''}><span>${i}</span><span>${l}</span></button>`).join(''):TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${S.tab===k?'aria-current="page"':''} ${k==='scan'?'aria-label="Scannen. Gedrückt halten für Spracheingabe"':''}><span>${i}${k==='scan'?'<i class="scan-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>':''}</span><span>${l}</span></button>`).join('');
-(uiNeu()&&S.tab==='home'?heute:{home,bills,scan,frist,profil,budget}[S.tab]||home)();
+tabs.innerHTML=uiNeu()?TABS_NEU.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='plus'?'scan':''}" ${(S.tab==='frist'?'home':S.tab==='brief'?'bills':S.tab)===k?'aria-current="page"':''} ${k==='plus'?'aria-label="Etwas hinzufügen"':''}><span>${i}</span><span>${l}</span></button>`).join(''):TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k==='scan'?'scan':''}" ${(S.tab==='brief'?'bills':S.tab)===k?'aria-current="page"':''} ${k==='scan'?'aria-label="Scannen. Gedrückt halten für Spracheingabe"':''}><span>${i}${k==='scan'?'<i class="scan-mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>':''}</span><span>${l}</span></button>`).join('');
+(uiNeu()&&S.tab==='home'?heute:{home,bills,scan,frist,profil,budget,...(BRF?{brief:BRF.view}:{})}[S.tab]||home)();
 if(S.tab==='home'&&(SC&&SC.done&&(SC.thumb||SC.fileKey)||MB&&MB.items.length)){const tp=app.querySelector('.top');if(tp)tp.insertAdjacentHTML('afterend',scanCard())}
 if(uiNeu()&&S.tab==='frist'){const tp=app.querySelector('.top');if(tp){tp.insertAdjacentHTML('afterend',heuteSeg(true));heuteSegWire()}}
 if(!uiNeu()&&!S.name&&!render.na&&!layer.innerHTML){render.na=1;setTimeout(()=>{if(!layer.innerHTML&&!S.name&&S.onb)nameSheet(1)},900)}
@@ -3662,7 +3676,7 @@ if(S.folder){addMenu('In «'+esc(S.folder)+'»',[['Dokument',IC.folder,'ohne Sca
 addMenu('Hinzufügen',[O.doc,O.folder,O.bill,O.scanIt]);return}
 if(t==='budget'){addMenu('Budget',[O.out,O.inc,O.goal,['Budget bearbeiten',IC.wallet,'Lohn und Beträge pro Bereich',()=>{close();budgetSheet()}]]);return}
 if(t==='frist'){addMenu('Hinzufügen',[O.frist,O.list]);return}
-addMenu('Neuer Eintrag',[O.bill,O.doc,O.frist,O.out,O.inc,O.goal,O.list,O.scanIt]);
+addMenu('Neuer Eintrag',[...(BRF?[['Brief',IC.Briefe,'Kündigen, melden',()=>BRF.open()]]:[]),O.bill,O.doc,O.frist,O.out,O.inc,O.goal,O.list,O.scanIt]);
 };
 /* Scan-Knopf gedrückt halten: Erinnerung per Sprache (Diktat der Handy-Tastatur, keine eigene Verbindung) */
 let lpT=null,lpFired=false,lpX=0,lpY=0,lpTouch=false,lpW=null,lpHot=false,lpM=null;

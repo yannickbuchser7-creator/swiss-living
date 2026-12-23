@@ -1,9 +1,21 @@
 package ch.organisierd.app;
 
+import android.content.ClipData;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
 import android.provider.OpenableColumns;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -12,11 +24,14 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import androidx.core.content.FileProvider;
 
 /**
@@ -70,6 +85,133 @@ public class OrgSharePlugin extends Plugin {
         } catch (Exception e) {
             call.reject(e.getMessage());
         }
+    }
+
+    /**
+     * Öffnet eine neue E-Mail in der Mail-App, ausgefüllt mit Empfänger, Betreff, Text und PDF.
+     * Gesendet wird nichts: Das macht die Person selbst in der Mail-App.
+     * Nur Apps, die «mailto:» verstehen, kommen in Frage (keine Messenger).
+     */
+    @PluginMethod
+    @SuppressWarnings("deprecation")
+    public void mail(PluginCall call) {
+        String to = call.getString("to", "");
+        String subject = call.getString("subject", "");
+        String body = call.getString("body", "");
+        JSArray paths = call.getArray("paths", new JSArray());
+        try {
+            ArrayList<Uri> uris = new ArrayList<>();
+            for (int k = 0; k < paths.length(); k++) uris.add(fileUri(paths.getString(k)));
+            Intent plain = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to, "@")
+                + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body.replace("\n", "\r\n"))));
+            PackageManager pm = getContext().getPackageManager();
+            Intent frage = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+            ResolveInfo std = pm.resolveActivity(frage, PackageManager.MATCH_DEFAULT_ONLY);
+            String standard = std == null || std.activityInfo == null ? "" : std.activityInfo.packageName;
+            Set<String> apps = new LinkedHashSet<>();
+            for (ResolveInfo r : pm.queryIntentActivities(frage, PackageManager.MATCH_DEFAULT_ONLY)) {
+                if (r.activityInfo != null) apps.add(r.activityInfo.packageName);
+            }
+            List<Intent> list = new ArrayList<>();
+            if (!uris.isEmpty()) {
+                for (String app : apps) {
+                    Intent i = new Intent(uris.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
+                    i.setType("application/pdf");
+                    i.setPackage(app);
+                    if (i.resolveActivity(pm) == null) continue;
+                    i.putExtra(Intent.EXTRA_EMAIL, new String[] {to});
+                    i.putExtra(Intent.EXTRA_SUBJECT, subject);
+                    i.putExtra(Intent.EXTRA_TEXT, body);
+                    if (uris.size() > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                    else i.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                    ClipData clip = ClipData.newRawUri("", uris.get(0));
+                    for (int k = 1; k < uris.size(); k++) clip.addItem(new ClipData.Item(uris.get(k)));
+                    i.setClipData(clip);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    // Hat die Person eine Standard-Mail-App gewählt, wird nicht nochmals gefragt.
+                    if (app.equals(standard)) { list.clear(); list.add(i); break; }
+                    list.add(i);
+                }
+            }
+            JSObject out = new JSObject();
+            out.put("attached", !list.isEmpty());
+            if (list.size() == 1) {
+                getActivity().startActivity(list.get(0));
+            } else if (list.size() > 1) {
+                Intent erste = list.remove(0);
+                Intent chooser;
+                if (list.size() <= 2) {
+                    chooser = Intent.createChooser(erste, "Mit welcher Mail-App?");
+                    chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, list.toArray(new Intent[0]));
+                } else {
+                    // Android zeigt höchstens zwei zusätzliche Einträge: Bei mehr Apps sucht das System selbst.
+                    erste.setPackage(null);
+                    erste.setSelector(frage);
+                    chooser = Intent.createChooser(erste, "Mit welcher Mail-App?");
+                }
+                chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                getActivity().startActivity(chooser);
+            } else {
+                getActivity().startActivity(plain);
+            }
+            call.resolve(out);
+        } catch (android.content.ActivityNotFoundException e) {
+            call.reject("NOMAIL");
+        } catch (Exception e) {
+            call.reject(e.getMessage() == null ? "Fehler" : e.getMessage());
+        }
+    }
+
+    /** PDF mit dem Druckdialog von Android drucken. */
+    @PluginMethod
+    public void print(PluginCall call) {
+        String path = call.getString("path");
+        String name = call.getString("name", "Brief.pdf");
+        if (path == null) { call.reject("Kein Pfad"); return; }
+        final File file = new File(Uri.parse(path).getPath());
+        getActivity().runOnUiThread(() -> {
+            try {
+                PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                if (pm == null) { call.reject("Drucken nicht möglich"); return; }
+                PrintAttributes a4 = new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build();
+                pm.print(name, new PdfAdapter(file, name), a4);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("Drucken nicht möglich");
+            }
+        });
+    }
+
+    private static class PdfAdapter extends PrintDocumentAdapter {
+        private final File file;
+        private final String name;
+
+        PdfAdapter(File file, String name) {
+            this.file = file;
+            this.name = name;
+        }
+
+        @Override
+        public void onLayout(PrintAttributes alt, PrintAttributes neu, CancellationSignal stop, LayoutResultCallback cb, Bundle extras) {
+            if (stop.isCanceled()) { cb.onLayoutCancelled(); return; }
+            cb.onLayoutFinished(new PrintDocumentInfo.Builder(name).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), !neu.equals(alt));
+        }
+
+        @Override
+        public void onWrite(PageRange[] pages, ParcelFileDescriptor ziel, CancellationSignal stop, WriteResultCallback cb) {
+            try (InputStream in = new FileInputStream(file); OutputStream out = new FileOutputStream(ziel.getFileDescriptor())) {
+                byte[] buf = new byte[16384];
+                int r;
+                while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+                cb.onWriteFinished(new PageRange[] {PageRange.ALL_PAGES});
+            } catch (Exception e) {
+                cb.onWriteFailed(e.getMessage());
+            }
+        }
+    }
+
+    private Uri fileUri(String path) {
+        return FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", new File(Uri.parse(path).getPath()));
     }
 
     @SuppressWarnings("deprecation")
