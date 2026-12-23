@@ -162,6 +162,19 @@ public class OrgSharePlugin extends Plugin {
         }
     }
 
+    /** Öffnet das Postfach in der Mail-App. Gelesen oder übergeben wird nichts. */
+    @PluginMethod
+    public void inbox(PluginCall call) {
+        try {
+            Intent i = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("NOMAIL");
+        }
+    }
+
     /** PDF mit dem Druckdialog von Android drucken. */
     @PluginMethod
     public void print(PluginCall call) {

@@ -28,9 +28,9 @@ const NAECHST='?termin Sollte die Kündigung auf dieses Datum nicht möglich sei
 const OBJEKT=['objekt','Welche Wohnung?','text',{req:1,ph:'z. B. 3.5-Zimmer-Wohnung, 2. Stock, Musterstrasse 1, 8000 Zürich'}];
 
 /* Felder: [Kürzel, Frage, Art (text, date, select, money, area), {req = nötig, reqIf, when = nur zeigen wenn, o = Auswahl, def = Vorgabe, hint, ph = Beispiel, re = Seite neu zeichnen}]
-   kind 'k' = Kündigung. art = Art des Vertrags, der gemerkt wird. rem = Erinnerung nach Tagen ohne Antwort. */
+   kind 'k' = Kündigung. art = Art des Vertrags, der gemerkt wird. rem = nach so vielen Tagen fragt die App, ob eine Antwort da ist (eigene Richtwerte, keine Fristen; änderbar über S.brem). */
 const TPL=[
-{id:'handy',nr:1,g:'Telefon und Internet',art:'handy',kind:'k',lab:'unklar',src:Q.handy,folder:'Telekom',ic:'Telekom',rem:14,
+{id:'handy',nr:1,g:'Telefon und Internet',art:'handy',kind:'k',lab:'unklar',src:Q.handy,folder:'Telekom',ic:'Telekom',rem:10,
  why:'Jeder Anbieter regelt das anders. Beim eingeschriebenen Brief hast du einen Beweis.',
  kw:'handy handyabo natel abo mobile mobil telefon internet tv festnetz swisscom sunrise salt wingo yallo',
  tip:{t:'Nimmst du deine Nummer zum neuen Anbieter mit? Dann kündigt der neue Anbieter für dich, mit deiner Vollmacht. Du musst nicht selbst kündigen.',src:Q.handy},
@@ -52,7 +52,7 @@ ${NAECHST}
 @b Mit einer Verlängerung des Vertrags [bin ich|sind wir] nicht einverstanden.
 
 ${BEST}`}},
-{id:'kk',nr:2,g:'Krankenkasse',art:'kk',kind:'k',lab:'unklar',src:Q.bag,folder:'Versicherung',ic:'Gesundheit',rem:21,multi:'kk',
+{id:'kk',nr:2,g:'Krankenkasse',art:'kk',kind:'k',lab:'unklar',src:Q.bag,folder:'Versicherung',ic:'Gesundheit',rem:30,multi:'kk',
  why:'Der Bund empfiehlt den eingeschriebenen Brief oder A-Post Plus. Einige Kassen nehmen auch ein Foto des unterschriebenen Briefs an.',
  kw:'krankenkasse krankenversicherung grundversicherung kvg okp prämie kasse css helsana swica',
  tip:{t:'Hast du noch offene Prämien oder Kostenbeteiligungen? Dann kannst du die Grundversicherung nicht wechseln. Bezahle sie zuerst.',src:Q.bag},
@@ -105,7 +105,7 @@ Neue Adresse:
 Bitte senden Sie [mir|uns] eine kurze Bestätigung.
 
 @f Vielen Dank für Ihre Hilfe.`}},
-{id:'rechnung',nr:5,g:'Geld und Rechnungen',art:'',kind:'',lab:'mail',own:1,folder:'Sonstiges',ic:'bill',rem:10,
+{id:'rechnung',nr:5,g:'Geld und Rechnungen',art:'',kind:'',lab:'mail',own:1,folder:'Sonstiges',ic:'bill',rem:7,
  why:'Für eine Rückfrage ist keine Unterschrift vorgeschrieben (eigene Einschätzung).',
  kw:'rechnung falsch falsche fehler reklamation reklamieren hoch doppelt mahnung bestreiten',
  F:[['betrag','Betrag der Rechnung','money',{req:1}],['rdat','Datum der Rechnung','date',{}],['nr','Rechnungs- oder Kundennummer','text',{}],
@@ -120,7 +120,7 @@ Bitte senden Sie [mir|uns] eine kurze Bestätigung.
 @b [Ich bin|Wir sind] mit dieser Rechnung nicht einverstanden. Bitte prüfen Sie sie und senden Sie [mir|uns] bis am {antwort} eine korrigierte Rechnung. Bis dahin [bezahle ich|bezahlen wir] den strittigen Betrag nicht. Bitte sehen Sie in dieser Zeit von Mahnungen ab.
 
 @f Vielen Dank für Ihre Hilfe.`}},
-{id:'raten',nr:6,g:'Geld und Rechnungen',art:'',kind:'',lab:'mail',own:1,folder:'Sonstiges',ic:'wallet',rem:7,
+{id:'raten',nr:6,g:'Geld und Rechnungen',art:'',kind:'',lab:'mail',own:1,folder:'Sonstiges',ic:'wallet',rem:14,
  why:'Für eine Anfrage ist keine Unterschrift vorgeschrieben (eigene Einschätzung). Die Abmachung gilt erst, wenn die Firma zustimmt.',
  kw:'raten ratenzahlung aufschub später zahlen stundung zahlungsfrist abzahlen abzahlung',
  tip:{t:'Mit dieser Bitte anerkennst du die Rechnung in der Regel. Stimmt sie nicht, nimm zuerst die Vorlage «Falsche Rechnung melden».'},
@@ -139,7 +139,7 @@ Bitte senden Sie [mir|uns] eine kurze Bestätigung.
 Bitte bestätigen Sie [mir|uns] bis am {antwort}, dass Sie einverstanden sind, und verzichten Sie bis dahin auf Mahnungen und Gebühren.
 
 @f Vielen Dank für Ihr Verständnis.`}},
-{id:'vers',nr:7,g:'Versicherungen',art:'vers',kind:'k',lab:'mail',src:Q.vvg,folder:'Versicherung',ic:'Versicherung',rem:14,
+{id:'vers',nr:7,g:'Versicherungen',art:'vers',kind:'k',lab:'mail',src:Q.vvg,folder:'Versicherung',ic:'Versicherung',rem:30,
  why:'Seit 2022 genügt Text ohne Unterschrift, also auch eine E-Mail (VVG Art. 35a). Verlange immer eine Bestätigung.',
  kw:'versicherung hausrat hausratversicherung haftpflicht haftpflichtversicherung auto autoversicherung rechtsschutz police mobiliar axa',
  tip:{t:'Lange Verträge kannst du auf das Ende des 3. Jahres und danach jedes Jahr kündigen, mit 3 Monaten Frist.',src:Q.vvg},
@@ -155,7 +155,7 @@ ${NAECHST}
 @b Mit einer Verlängerung des Vertrags [bin ich|sind wir] nicht einverstanden.
 
 ${BEST}`}},
-{id:'abo',nr:8,g:'Freizeit und Abos',art:'abo',kind:'k',lab:'unklar',src:Q.abo,folder:'Sonstiges',ic:'cal',rem:14,
+{id:'abo',nr:8,g:'Freizeit und Abos',art:'abo',kind:'k',lab:'unklar',src:Q.abo,folder:'Sonstiges',ic:'cal',rem:10,
  why:'Es kommt auf den Vertrag an. Steht dort «schriftlich», reicht eine gewöhnliche E-Mail nicht.',
  kw:'fitness fitnessabo gym verein mitgliedschaft zeitschrift zeitung streaming abo abonnement',
  F:[['bez','Was kündigst du?','text',{req:1,ph:'z. B. Fitnessabo, Zeitschrift, Mitgliedschaft'}],['nr','Mitglied- oder Kundennummer','text',{}],['ende','Ende der Laufzeit','date',{hint:'Falls im Vertrag ein Enddatum steht.'}],['kf','Kündigungsfrist','select',{o:KF}],FORM],

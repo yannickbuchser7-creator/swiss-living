@@ -586,7 +586,7 @@ L('letters',l=>idOk(l.id)&&typeof l.tpl==='string'&&['entwurf','offen','gesendet
 if(x.me!=null&&!(obj(x.me)&&str(x.me,'vor','nach','str','plz','ort','mail','tel')&&(!x.me.sig||/^data:image\/(jpeg|png);base64,[\w+\/=]+$/.test(x.me.sig))&&(x.me.mit==null||Array.isArray(x.me.mit)&&x.me.mit.every(p=>obj(p)&&idOk(p.id)&&typeof p.n==='string')))){delete x.me;n++}
 L('folders',f=>typeof f.name==='string'&&col(f.color)&&str(f,'icon'));
 for(const k of ['ctypes','ccats','places'])if(x[k]!=null&&!(Array.isArray(x[k])&&x[k].every(e=>typeof e==='string'))){delete x[k];n++}
-for(const k of ['done','draft','fov','fhide','fnote','fdel','budget','byear','vfix','docs','sugOk','bankRules','bhide','bhideC','push'])if(x[k]!=null&&typeof x[k]!=='object'){delete x[k];n++}
+for(const k of ['done','draft','fov','fhide','fnote','fdel','budget','byear','vfix','docs','sugOk','bankRules','bhide','bhideC','push','brem'])if(x[k]!=null&&typeof x[k]!=='object'){delete x[k];n++}
 if(Array.isArray(x.done))delete x.done;if(x.theme!=null&&!(obj(x.theme)&&(!x.theme.head||col(x.theme.head))&&(!x.theme.acc||col(x.theme.acc)))){delete x.theme;n++}
 if(x.members&&!x.members.length)delete x.members;if(x.onb!=null&&!(obj(x.onb)&&KANTONE.includes(x.onb.kanton))){x.onb=null;n++}
 if(x.scan0!=null&&!obj(x.scan0))delete x.scan0;for(const k in base)if(x[k]==null)x[k]=base[k];
@@ -677,12 +677,12 @@ const t=today(),m=t.getMonth(),yy=t.getFullYear();
 const inMonth=S.bills.filter(b=>{const d=parse(b.due);return b.rec&&d.getMonth()===m&&d.getFullYear()===yy||b.rec&&b.cat==='Wohnen'&&!b.paid});
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd<button class="gear" data-go="profil" aria-label="Einstellungen">${IC.gear}</button></div><div style="display:flex;justify-content:space-between;align-items:center"><small>${t.getDate()}. ${MONL[m]} ${yy}</small>${mem().length>1?`<span class="av">${mem().map(avatar).join("")}</span>`:""}</div><h1 style="margin-top:4px">Was steht an?</h1>
 <div class="hero"><div data-hero="over" role="button" tabindex="0" style="cursor:pointer"><b>${over.length}</b><span>überfällig</span></div><div data-hero="week" role="button" tabindex="0" style="cursor:pointer"><b>${week.length+F.filter(f=>days(f.d)>=0&&days(f.d)<=7).length}</b><span>diese Woche</span></div><div data-hero="m30" role="button" tabindex="0" style="cursor:pointer"><b>${F.filter(f=>days(f.d)<=30).length}</b><span>Fristen in 30 Tagen</span></div></div></div>
-${bkCard()}<div class="sec"><h2>Offene Rechnungen</h2><div class="card list">${items.map(i=>billRow(i.b)).join('')||(S.bills.length?'<p class="empty">Alles bezahlt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
+${BRF?BRF.frageHtml():''}${bkCard()}<div class="sec"><h2>Offene Rechnungen</h2><div class="card list">${items.map(i=>billRow(i.b)).join('')||(S.bills.length?'<p class="empty">Alles bezahlt.</p>':'<p class="empty">Noch keine Rechnungen. Tippe unten auf Scannen und fotografiere deine erste Rechnung.</p>')}</div></div>
 ${nf.length?`<div class="sec"><h2>Anstehende Fristen</h2><button class="card fprev" data-go="frist">${nf.map(f=>{const d=parse(f.d),n=days(f.d);return `<span class="fp"><span class="fpd${n<0?' late':n<=7?' soon':''}"><b>${d.getDate()}</b>${MON[d.getMonth()]}</span><span class="grow fpt">${esc(f.t)}</span><span class="s">${n<0?'überfällig':n===0?'heute':'in '+n+' T.'}</span></span>`}).join('')}<span class="fpm">Alle Fristen ansehen ›</span></button></div>`:''}
 ${(()=>{const R=budCalc(iso(today()).slice(0,7));if(!R.inc&&!R.plan)return '';const neg=R.rest<0;
 return `<div class="sec"><h2>Budget ${MONL[today().getMonth()]}</h2><button class="card" data-go="budget" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit"><span class="ic" style="background:var(--redsoft);color:var(--redt)">${IC.wallet}</span><span class="grow"><span class="t" style="${neg?'color:light-dark(#c62828,#ff8a80)':''}">Ende Monat übrig: ${neg?'− ':''}${chf(Math.abs(R.rest))}</span><br><span class="s">Einnahmen ${chf(R.inc)} · Kosten ${chf(R.plan+R.more)}</span></span><span class="chev">›</span></button></div>`})()}
 `;
-}
+if(BRF)BRF.frageBind()}
 
 /* Startseite: Zahlen antippen zeigt, was dahintersteckt (Diese Woche = Rechnungen und Termine/Fristen der nächsten 7 Tage) */
 function heroSheet(k){const open=S.bills.filter(b=>!b.paid),F=fristen(S.onb).filter(f=>!S.done[f.id]),by=(a,b)=>a.d<b.d?-1:1;
@@ -3624,17 +3624,18 @@ function heuteSeg(kal){return `<div class="sec" style="padding-top:12px;padding-
 function heuteSegWire(){app.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{if(b.dataset.hv==='alle'){S.tab='frist';S.fview='list'}else if(b.dataset.hv==='kal'){S.tab='frist';S.fview='month';S.fcm=iso(today()).slice(0,7)}else S.tab='home';save();render();window.scrollTo(0,0)})}
 function heute(){const t=today(),WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const B=S.bills.filter(b=>!b.paid).map(b=>({d:b.due,b:1,h:billRow(b)}));
-const F=fristen(S.onb).filter(f=>!S.done[f.id]).map(f=>({d:f.d,h:fristRow(f)}));
+const BQ=BRF?BRF.fragen():[],BI=new Set(BQ.map(l=>'br_'+l.id+'_'+l.rem));/* «Hast du eine Antwort bekommen?» steht als eigene Karte oben */
+const F=fristen(S.onb).filter(f=>!S.done[f.id]&&!BI.has(f.id)).map(f=>({d:f.d,h:fristRow(f)}));
 const L=[...B,...F].sort((a,b)=>a.d<b.d?-1:1);
 const G=[['Überfällig',x=>days(x.d)<0],['Diese Woche',x=>days(x.d)>=0&&days(x.d)<=7],['Später',x=>days(x.d)>7&&(x.b||days(x.d)<=90)]];
-const nWeek=L.filter(x=>days(x.d)<=7).length,more=L.filter(x=>!x.b&&days(x.d)>90).length,nS=sugList().length;
-const sum=!L.length?'Schön, dass du da bist.':nWeek?'Diese Woche: '+nWeek+(nWeek===1?' Sache':' Sachen'):'Diese Woche ist nichts fällig.';
+const nWeek=L.filter(x=>days(x.d)<=7).length+BQ.length,more=L.filter(x=>!x.b&&days(x.d)>90).length,nS=sugList().length;
+const sum=!L.length&&!BQ.length?'Schön, dass du da bist.':nWeek?'Diese Woche: '+nWeek+(nWeek===1?' Sache':' Sachen'):'Diese Woche ist nichts fällig.';
 app.innerHTML=`<div class="top"><div class="brand"><span class="cross"></span>Organisierd</div><small>${WD[t.getDay()]}, ${t.getDate()}. ${MONL[t.getMonth()]}</small><h1 style="margin-top:4px">${S.name?'Hallo '+esc(S.name):'Hallo'}</h1><p style="margin:4px 0 0;font-size:17px;font-weight:600">${sum}</p></div>
-${heuteSeg(false)}${bkCard()}
+${heuteSeg(false)}${BRF?BRF.frageHtml():''}${bkCard()}
 ${nS?`<div class="sec" style="padding-bottom:0"><button class="card" id="h_sug" style="width:100%;text-align:left;padding:16px;display:flex;gap:14px;align-items:center;color:inherit;font:inherit;cursor:pointer"><span class="ic">${IC.bell}</span><span class="grow"><span class="t">${nS} ${nS===1?'Vorschlag':'Vorschläge'} für dich</span><br><span class="s">Steuern, Krankenkasse, Miete … Du wählst, was du brauchst.</span></span><span class="chev">›</span></button></div>`:''}
 ${L.length?G.map(([lab,fn])=>{const X=L.filter(fn);return X.length?`<div class="sec"><h2>${lab}</h2><div class="card list hl">${X.map(x=>x.h).join('')}</div></div>`:''}).join(''):`<div class="sec"><div class="card"><p class="empty">Noch nichts geplant. Tippe unten auf das Plus und wirf rein, was dir im Kopf herumgeht.</p></div></div>`}
 ${more?`<div class="sec"><button class="btn ghost w" type="button" data-hv="alle">Alle Fristen ansehen (${more} weitere)</button></div>`:''}`;
-heuteSegWire();const sg=app.querySelector('#h_sug');if(sg)sg.onclick=sugSheet}
+heuteSegWire();if(BRF)BRF.frageBind();const sg=app.querySelector('#h_sug');if(sg)sg.onclick=sugSheet}
 function render(){
 document.documentElement.classList.toggle('neu',uiNeu());/* Einstieg ohne Konto-Zwang. Wer schon ein Konto auf dem Gerät hatte oder sich anmelden will, sieht die Anmeldung */if(uiNeu()&&!USER&&!authMode()&&!authScreen.want&&!hadUser())setAuthMode('guest');
 if(!USER&&authMode()!=='guest'){if(authMode()==='account'){tabs.hidden=true;app.innerHTML='<p class="empty">Wird geladen …</p>';return}authScreen();return}
