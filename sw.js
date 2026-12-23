@@ -1,8 +1,8 @@
-const C='sl-v150';
+const C='sl-v151';
 // Grosse Bibliotheken liegen in einem eigenen Speicher, der bei Updates bleibt.
 // Nur erhöhen, wenn sich eine Datei in lib/ oder fonts/ ändert.
 const LIB='sl-lib-1';
-const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon-32.png','logo-96.png','rechtliches.html'];
+const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon-32.png','logo-96.png','rechtliches.html','briefe-vorlagen.js','briefe-pdf.js','briefe.js'];
 const LIBFILES=['fonts/fonts.css','fonts/pjs-latin.woff2','fonts/pjs-latin-ext.woff2','lib/jsQR.js','lib/qrcode.js','lib/supabase.js','lib/pdf.min.js','lib/pdf.worker.min.js','lib/plz.json'];
 // Texterkennung (lib/ocr/, rund 14 MB) lädt die App nach dem Start im Hintergrund (ocrPre) oder beim ersten Scannen und behält sie dann hier.
 const isLib=u=>u.origin===location.origin&&/\/(lib|fonts)\//.test(u.pathname);
