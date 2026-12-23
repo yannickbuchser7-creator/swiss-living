@@ -56,18 +56,27 @@ const quelle=s=>`<a href="${esc(s.u)}" target="_blank" rel="noopener" style="col
 const open=()=>{A.close();edit=0;S().tab='miete';save();render();window.scrollTo(0,0)};
 const kopf=(h,s)=>`<div class="top" style="padding-bottom:22px"><div class="brand">${TBACK}</div><h1 style="font-size:28px">${h}</h1>${s?`<p style="margin-top:8px">${s}</p>`:''}</div>`;
 function form(){const x=m()||{},opt=v=>SAETZE.map(s=>`<option value="${s}" ${s===v?'selected':''}>${proz(s)}</option>`).join('');
- app.innerHTML=kopf('Zahlst du zu viel Miete?','Drei Angaben aus deinem Mietvertrag genügen.')+`
+ app.innerHTML=kopf('Zahlst du zu viel Miete?','Nimm deinen Mietvertrag zur Hand. Es dauert eine Minute.')+`
 <div class="sec"><div class="card"><div class="field"><label for="mc_n">Miete pro Monat, ohne Nebenkosten</label><input id="mc_n" inputmode="decimal" placeholder="z. B. 1650" autocomplete="off" value="${x.netto?x.netto.toFixed(2).replace(/\.00$/,''):''}"></div>
-<div class="field"><label for="mc_d">Wann hast du den Vertrag unterschrieben?</label><input id="mc_d" type="date" max="${heutIso()}" value="${esc(x.dat||'')}"><p class="s" style="margin:4px 0 2px">Hat die Miete seither geändert? Dann nimm das Datum dieses Briefs.</p></div>
-<div class="field"><label for="mc_s">Referenzzinssatz im Vertrag</label><select id="mc_s"><option value="">Bitte wählen</option>${opt(x.satz)}</select><p class="s" id="mc_h" style="margin:4px 0 2px">Steht er nicht drin, gilt der Satz vom Tag der Unterschrift. Die App setzt ihn ein.</p></div></div>
+<div class="field"><label for="mc_d">Wann hast du den Vertrag unterschrieben?</label><input id="mc_d" type="date" max="${heutIso()}" value="${esc(x.dat||'')}"><p class="s" style="margin:4px 0 2px">Hat die Miete seither geändert? Dann nimm das Datum dieses Briefs.</p></div></div>
+<div id="mc_z" aria-live="polite"></div>
 <button class="btn w" style="margin-top:16px;min-height:54px;font-size:17px" id="mc_ok">Prüfen</button>${m()||S().mcx?'':'<button type="button" id="mc_x" style="display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-weight:600;color:var(--mute);min-height:44px;cursor:pointer">Brauche ich nicht</button>'}</div>
 <p class="note">Alles bleibt auf deinem Gerät.</p>`;
- const d=q('#mc_d'),s=q('#mc_s');s.onchange=()=>{s.dataset.man=s.value?'1':''};if(x.satz&&x.satz!==satzAm(x.dat))s.dataset.man='1';
- d.oninput=d.onchange=()=>{const z=/^(20|19)\d\d-/.test(d.value)&&satzAm(d.value);if(!s.dataset.man){s.value=z?String(z):'';if(z)q('#mc_h').textContent=`An diesem Tag galten ${proz(z)}. Steht in deinem Vertrag etwas anderes, ändere es.`}};
+ /* Zinssatz: Die App kennt den Satz vom Tag der Unterschrift, aber die Person muss ihn mit dem Vertrag vergleichen.
+    ok: '' = noch nicht beantwortet, 'ja' = verglichen, 'nein' = anderen Satz wählen, 'frei' = weiss es nicht */
+ const d=q('#mc_d');let satz=x.satz||0,ok=x.vgl?'ja':'',rot=0;
+ const btn=(k,l,c)=>`<button type="button" class="btn ${c} w" style="margin-top:10px" data-mz="${k}">${l}</button>`;
+ const box=()=>{const z=q('#mc_z'),t=d.value;/* «Prüfen» erst blau, wenn die Frage beantwortet ist */q('#mc_ok').classList.toggle('alt',!!t&&t>=ZINS[0][0]&&t<=heutIso()&&ok!=='ja'&&ok!=='frei');if(!t||t<ZINS[0][0]||t>heutIso()){z.innerHTML='';return}
+  if(ok==='ja'||ok==='frei'){z.innerHTML=`<div class="card" style="margin-top:12px;padding:14px 16px;display:flex;gap:12px;align-items:center"><span style="flex:1;min-width:0"><b>Zinssatz ${proz(satz)}</b><br><span class="s">${ok==='ja'?'Mit dem Vertrag verglichen ✓':'Nicht verglichen'}</span></span><button type="button" class="btn ghost" style="min-height:44px;padding:0 14px;font-size:14px" data-mz="neu">Ändern</button></div>`}
+  else z.innerHTML=`<div class="card" id="mc_q" role="group" aria-label="Zinssatz vergleichen" style="margin-top:12px;padding:16px;border:2px solid ${rot?'light-dark(#c62828,#ff8a80)':'var(--headt)'}">${rot?'<b style="color:light-dark(#c62828,#ff8a80)">Bitte zuerst beantworten</b><br>':''}${ok==='nein'?`<label for="mc_s" style="font-weight:700;font-size:18px">Welcher Zinssatz steht im Vertrag?</label><select id="mc_s" style="display:block;width:100%;min-height:50px;margin-top:10px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:none;font:inherit;font-weight:700;color:inherit"><option value="">Bitte wählen</option>${opt(0)}</select>${btn('neu','Zurück zur Frage','ghost')}`
+   :`<span style="font-size:18px;font-weight:700">Steht in deinem Vertrag ${proz(satz)}?</span><p class="s" style="margin:6px 0 4px">Schau im Mietvertrag nach. Such das Wort «Referenzzinssatz» oder «Hypothekarzinssatz».</p>${btn('ja','Ja, '+proz(satz),'')}${btn('nein','Nein, ein anderer','alt')}${btn('frei','Steht nicht drin oder weiss ich nicht','ghost')}`}</div>`;
+  z.querySelectorAll('[data-mz]').forEach(b=>b.onclick=()=>{const k=b.dataset.mz;rot=0;if(k==='neu'){ok='';satz=satzAm(d.value)}else ok=k;box()});
+  const s=q('#mc_s');if(s)s.onchange=()=>{if(s.value){satz=+s.value;ok='ja';rot=0;box()}}};
+ let alt=d.value;d.oninput=d.onchange=()=>{if(d.value===alt)return;alt=d.value;satz=satzAm(alt);ok='';rot=0;box()};box();
  const nx=q('#mc_x');if(nx)nx.onclick=()=>{S().mcx=1;A.backTo();toast('Du findest den Miet-Check unter Ordner › Briefe')};
  q('#mc_ok').onclick=()=>{const n=A.money(q('#mc_n').value),t=d.value;if(!(n>0)){toast(A.moneyErr(q('#mc_n').value));q('#mc_n').focus();return}if(!t||t>heutIso()||t<'1950'){toast('Bitte das Datum prüfen');d.focus();return}
-  if(t>=ZINS[0][0]&&!s.value){toast('Bitte den Zinssatz wählen');s.focus();return}
-  S().miete={netto:n,dat:t,satz:+s.value||0,z:jetzt()};edit=0;save();render();window.scrollTo(0,0)}}
+  if(t>=ZINS[0][0]&&ok!=='ja'&&ok!=='frei'){rot=1;box();q('#mc_q').scrollIntoView({block:'center'});return}
+  S().miete={netto:n,dat:t,satz:t<ZINS[0][0]?0:satz,z:jetzt(),vgl:ok==='ja'?1:0};edit=0;save();render();window.scrollTo(0,0)}}
 const zeile=(l,v,s)=>`<div style="display:flex;gap:12px;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)"><span style="min-width:0">${l}${s?`<br><span class="s">${s.replace(/ %/g,'\u00a0%')}</span>`:''}</span><b style="flex:none;white-space:nowrap">${v}</b></div>`;
 function ergebnis(){const x=m(),R=res(),alt=veraltet(),B=A.brief&&R.st==='ja'?A.brief():null,ns=((window.Schweiz||{}).REF||[]).find(d=>d>heutIso());
  const box=(gross,t,txt)=>`<div class="card" style="padding:22px 18px;"><span style="font-size:15px">${t}</span>${gross?`<br><b style="font-size:38px;color:var(--ok);letter-spacing:-.02em;line-height:1.2">${gross}</b>`:''}<p style="margin:6px 0 0;font-size:15.5px">${txt}</p></div>`;
@@ -76,11 +85,13 @@ function ergebnis(){const x=m(),R=res(),alt=veraltet(),B=A.brief&&R.st==='ja'?A.
  else h=box('',`<b style="font-size:21px">${{ok:'Deine Miete ist auf dem neusten Stand',null:'Im Moment lohnt es sich nicht',alt:'Das kann die App nicht rechnen'}[R.st]}</b>`,{ok:'Tiefer als '+proz(R.jetzt)+' ist der Referenzzinssatz heute nicht. '+wacht,null:'Der Zinssatz ist zwar gesunken, aber die Teuerung hebt das auf. Verlangst du jetzt eine Senkung, könnte der Vermieter sogar mehr verlangen. '+wacht,alt:'Vor September 2008 gab es noch keinen Referenzzinssatz. Frag den Mieterverband oder die Schlichtungsbehörde. Hat die Miete seither geändert, nimm das Datum dieses Briefs.'}[R.st]);
  app.innerHTML=kopf('Dein Miet-Check',`${chf(x.netto)} ohne Nebenkosten${x.satz?', Zinssatz '+proz(x.satz):''}, Stand ${fmtD(x.dat)}`)+`<div class="sec">${h}
 ${alt?`<div class="warnbox">Am ${fmtD(alt)} gab der Bund einen neuen Zinssatz bekannt. Er ist hier vielleicht noch nicht drin. Schau zuerst nach: ${quelle(SRC.bwo)}</div>`:''}
+${x.satz&&!x.vgl?`<div class="warnbox"><b>Zinssatz noch nicht verglichen.</b> Die App rechnet mit ${proz(x.satz)}, dem Satz vom Tag der Unterschrift. Steht in deinem Vertrag ein anderer, stimmt das Ergebnis nicht.<button type="button" class="btn alt w" style="margin-top:10px" id="mc_v">Jetzt vergleichen</button></div>`:''}
 ${R.st==='ja'?`<button class="btn w" style="margin-top:14px;min-height:56px;font-size:17px" id="mc_b">${B?'Zu deinem Brief':'Brief an die Verwaltung schreiben'}</button>
 <details class="card" style="margin-top:14px"><summary style="padding:15px 16px;cursor:pointer;font-weight:700">So ist es gerechnet</summary>${zeile('Zinssatz gesunken',`− ${chf(R.fz)}`,`von ${proz(x.satz)} auf ${proz(R.jetzt)}, das sind ${proz(R.zins)}`)}${zeile('Teuerung',`+ ${chf(R.ft)}`,`40 % darf der Vermieter anrechnen, das sind ${proz(R.teu)}`)}${zeile('Neue Miete',chf(R.neu),'ohne Nebenkosten')}
 <p class="s" style="margin:12px 16px 14px">Der Vermieter darf auch höhere Unterhaltskosten abziehen. Im Kanton Zürich rechnen die Behörden meist mit 0,25 % pro Jahr, bei dir etwa ${chf(R.fk)}. ${R.fk>=R.weniger?'Dann bliebe nichts übrig. ':''}Bei Streit muss er die Kosten beweisen.<br><br>Quellen: ${[SRC.bwo,SRC.teu,SRC.kost].map(quelle).join(' · ')}</p></details>
 <p class="s" style="margin:14px 4px 0">Gilt nicht bei Indexmiete, Staffelmiete, befristeten Verträgen und vergünstigten Wohnungen, zum Beispiel in einer Genossenschaft. Quelle: ${quelle(SRC.aus)}</p>`:''}
 <button class="btn ghost w" style="margin-top:14px" id="mc_e">Angaben ändern</button></div><p class="note">Richtwert, keine Rechtsberatung.</p>`;
+ const vg=q('#mc_v');if(vg)vg.onclick=()=>{edit=1;render();const e=q('#mc_q');if(e)e.scrollIntoView({block:'center'})};
  q('#mc_e').onclick=()=>{edit=1;render();window.scrollTo(0,0)};const b=q('#mc_b');if(b)b.onclick=()=>B?A.briefOpen(B):A.briefNeu({netto:x.netto,satz:x.satz,dat:x.dat});
  if(x.z!==jetzt()){x.z=jetzt();save()}}
 const view=()=>{m()&&!edit?ergebnis():form()};

@@ -22,10 +22,14 @@ const C=await p.evaluate(()=>{const c=MietRechnung.calc,x=(...a)=>{const r=c(...
 ok(C.a.join()==='ja,5.66,0.84,4.82,1903.6','2024, 1,75 %: '+C.a);ok(C.b[0]==='null','2018, 1,5 %: Teuerung hebt auf '+C.b);ok(C.c[0]==='ok','aktuell '+C.c);ok(C.d[0]==='alt','vor 2008 '+C.d);ok(C.e[0]==='ja'&&C.e[1]===2.91,'2025 '+C.e);
 ok(C.s.join()==='0,3.5,1.75,1.5,1.5,1.75,1.25','Sätze '+C.s);ok(C.n==='2026-11','Index '+C.n);ok(C.w.join()==='2.91,5.66,8.26,10.71','Tabelle '+C.w);
 /* Weg ab Heute */
-await shot(p,'1-heute');ok(await row(p).count()===1,'Hinweis auf Heute fehlt');await row(p).click();await p.waitForTimeout(250);ok((await txt(p)).includes('Drei Angaben'),'Seite öffnet nicht');
+await shot(p,'1-heute');ok(await row(p).count()===1,'Hinweis auf Heute fehlt');await row(p).click();await p.waitForTimeout(250);ok((await txt(p)).includes('Mietvertrag zur Hand'),'Seite öffnet nicht');
 await tap(p,'#mc_ok');ok(await p.locator('#mc_n').count()===1,'Leer geprüft');
-await p.fill('#mc_n','2000');await p.fill('#mc_d','2024-01-15');await p.waitForTimeout(100);ok(await p.inputValue('#mc_s')==='1.75','Satz nicht eingesetzt');await over(p,'Formular');await p.evaluate(()=>document.activeElement.blur());await shot(p,'2-angaben');
-await tap(p,'#mc_ok');let T=await txt(p);ok(/bis zu CHF 96/.test(T)&&/CHF 1'160 im Jahr/.test(T),'Ergebnis: '+T.slice(0,300));await over(p,'Ergebnis');await shot(p,'3-ergebnis');
+await p.fill('#mc_n','2000');await p.fill('#mc_d','2024-01-15');await p.waitForTimeout(100);ok(/Steht in deinem Vertrag 1,75 %/.test(await txt(p)),'Frage nach dem Zinssatz fehlt');await over(p,'Formular');await p.evaluate(()=>document.activeElement.blur());await shot(p,'2-angaben');
+/* ohne Antwort geht es nicht weiter */
+await tap(p,'#mc_ok');ok(/Bitte zuerst beantworten/.test(await txt(p))&&!(await get(p)).miete,'Ohne Vergleich geprüft');await shot(p,'2b-gesperrt');
+await tap(p,'[data-mz="nein"]');await p.selectOption('#mc_s','2');await p.waitForTimeout(100);ok(/Zinssatz 2,0 %/.test(await txt(p)),'Anderer Satz');await p.fill('#mc_d','2024-01-16');await p.waitForTimeout(100);ok(/Steht in deinem Vertrag 1,75 %/.test(await txt(p)),'Neues Datum fragt nicht neu');await p.fill('#mc_d','2024-01-15');
+await tap(p,'[data-mz="frei"]');await tap(p,'#mc_ok');ok(/Zinssatz noch nicht verglichen/.test(await txt(p)),'Hinweis bei «weiss nicht» fehlt');await over(p,'Nicht verglichen');await shot(p,'3b-nicht-verglichen');await tap(p,'#mc_v');await tap(p,'[data-mz="ja"]');await shot(p,'2c-verglichen');
+await tap(p,'#mc_ok');ok(!/noch nicht verglichen/.test(await txt(p)),'Hinweis bleibt nach Vergleich');let T=await txt(p);ok(/bis zu CHF 96/.test(T)&&/CHF 1'160 im Jahr/.test(T),'Ergebnis: '+T.slice(0,300));await over(p,'Ergebnis');await shot(p,'3-ergebnis');
 await tap(p,'summary');T=await txt(p);ok(/− CHF 113\.20/.test(T)&&/\+ CHF 16\.80/.test(T)&&/CHF 1'903\.60/.test(T),'Rechnung: '+T);ok(await p.evaluate(()=>[...document.querySelectorAll('details b')].every(b=>b.getBoundingClientRect().right<=b.closest('details').getBoundingClientRect().right-10)),'Betrag ragt aus der Karte');await shot(p,'4-rechnung');
 await tap(p,'#mc_e');ok(await p.inputValue('#mc_n')==='2000','Angaben weg');await p.goBack();await p.waitForTimeout(200);ok(await p.locator('#mc_b').count()===1,'Zurück falsch');
 /* Brief */
