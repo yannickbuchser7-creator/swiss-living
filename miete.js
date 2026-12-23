@@ -68,7 +68,7 @@ function form(){const x=m()||{},opt=v=>SAETZE.map(s=>`<option value="${s}" ${s==
  q('#mc_ok').onclick=()=>{const n=A.money(q('#mc_n').value),t=d.value;if(!(n>0)){toast(A.moneyErr(q('#mc_n').value));q('#mc_n').focus();return}if(!t||t>heutIso()||t<'1950'){toast('Bitte das Datum prüfen');d.focus();return}
   if(t>=ZINS[0][0]&&!s.value){toast('Bitte den Zinssatz wählen');s.focus();return}
   S().miete={netto:n,dat:t,satz:+s.value||0,z:jetzt()};edit=0;save();render();window.scrollTo(0,0)}}
-const zeile=(l,v,s)=>`<div style="display:flex;gap:12px;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)"><span>${l}${s?`<br><span class="s">${s}</span>`:''}</span><b style="white-space:nowrap">${v}</b></div>`;
+const zeile=(l,v,s)=>`<div style="display:flex;gap:12px;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)"><span style="min-width:0">${l}${s?`<br><span class="s">${s.replace(/ %/g,'\u00a0%')}</span>`:''}</span><b style="flex:none;white-space:nowrap">${v}</b></div>`;
 function ergebnis(){const x=m(),R=res(),alt=veraltet(),B=A.brief&&R.st==='ja'?A.brief():null,ns=((window.Schweiz||{}).REF||[]).find(d=>d>heutIso());
  const box=(gross,t,txt)=>`<div class="card" style="padding:22px 18px;"><span style="font-size:15px">${t}</span>${gross?`<br><b style="font-size:38px;color:var(--ok);letter-spacing:-.02em;line-height:1.2">${gross}</b>`:''}<p style="margin:6px 0 0;font-size:15.5px">${txt}</p></div>`;
  const wacht=`Der Bund prüft den Zinssatz viermal im Jahr${ns?', das nächste Mal am '+fmtD(ns):''}. Sinkt er, siehst du es hier in der App.`;
