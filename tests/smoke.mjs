@@ -13,7 +13,11 @@ for(const ui of ['','alt']){
 await p.evaluate(u=>{u?localStorage.setItem('sl-ui',u):localStorage.removeItem('sl-ui')},ui);await p.reload();await p.waitForTimeout(800);
 const T=await p.$$eval("#tabs [data-tab]",x=>x.map(e=>e.dataset.tab).filter(t=>t!=="scan"&&t!=="plus"));if(T.length<3)errs.push("Tabs fehlen");
 if(T.includes('profil')!==!ui)errs.push('Falsches Design bei sl-ui='+(ui||'leer'));
-for(const t of T){await p.click(`#tabs [data-tab="${t}"]`);await p.waitForTimeout(400)}}
+for(const t of T){await p.click(`#tabs [data-tab="${t}"]`);await p.waitForTimeout(400)}
+// «Dokumente» zeigt immer zuerst die Ordnerwahl
+const imOrdner=()=>p.locator('#fback').count(),auf=async()=>{await p.locator('[data-fold]').first().click();await p.waitForTimeout(150);if(!await imOrdner())errs.push('Ordner geht nicht auf')};
+await p.click('#tabs [data-tab="bills"]');
+for(const weg of [['[data-bf="docs"]'],['[data-bf="offen"]','[data-bf="docs"]'],['#tabs [data-tab="home"]','#tabs [data-tab="bills"]']]){await p.click('[data-bf="docs"]');await auf();for(const w of weg){await p.click(w);await p.waitForTimeout(150)}if(await imOrdner()||!await p.locator('[data-fold]').count())errs.push('Keine Ordnerwahl nach '+weg.join(' › '))}}
 await p.evaluate(()=>{localStorage.removeItem('sl-auth-mode')});await p.reload();await p.waitForTimeout(800);
 const auth=await p.$('#af');if(!auth)errs.push('Login-Seite fehlt');
 const p2=await b.newPage();p2.on('pageerror',e=>errs.push('JS rechtliches: '+e.message));await p2.goto(URL_+'rechtliches.html');
